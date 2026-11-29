@@ -295,6 +295,7 @@ data protection keychain はログインセッションの中でしか使えず�
 - なぜ守られるか: 項目の復号を求められた時に、Keychain が、求めたプロセスのコードの署名を ACL の requirement に照らす。満たさなければ、ダイアログを出すか (対話が許されている時)、失敗を返す
 - 確かめ方: 同じ作り方で試験用の項目を作り、ACL の外のバイナリ (`security find-generic-password -s <service> -a <account> -w`) から読んで、失敗するかダイアログになることを見る。ダイアログでは「拒否」を押す
 - 根拠: 観測 (2026-11-06 と 2026-11-15。Developer ID 署名のバイナリの項目と、ad-hoc 署名の試験用の項目)
+- バックアップと移行: macOS 26.4 以降、ファイル型の keychain のファイルは、`/var/db/SystemKeys` にある protected entropy file を参照することがあり、その場合は keychain のパスワードとそのファイルの両方が無いと開けない。keychain のファイルだけを写したり、バックアップから戻したりしても使えないことがある。`/var/db/SystemKeys` は root でも直接読めない (一次資料: TN3137 の "Backing up a file-based keychain"、2026-09-24 の改訂)。置き場を (b) にする時は、別の Mac への移行やバックアップからの復元でこの項目が使えるかを、前提として確かめる
 
 #### (a) と (b) に共通
 
