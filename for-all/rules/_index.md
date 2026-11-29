@@ -27,6 +27,7 @@
 - [[sloppy-ai-patterns]] — sleep / polling 等で症状に蓋をしかけたとき
 - [[test-integrity]] — テストが fail したとき / テストを追加・削除するとき
 - [[retreat-is-last-resort]] — 機能削除・仕様の限界として諦めたくなったとき
+- [[failure-conduct]] — 操作が失敗したとき (慌てて復旧しない、止まって報告する)
 - [[empirical-verification]] — 挙動を根拠にするとき (推測でなく実機で)
 - [[spec-careful-reading]] — POSIX / RFC / API doc を判断根拠にするとき
 - [[document-design-rationale]] — ベストプラクティスから外れる実装を書くとき
@@ -53,13 +54,10 @@
 
 ## レビュー
 
-- [[feedback-evaluation]] — ユーザの意見・提案を取り入れる前の賛否表明
-- [[questions-are-not-instructions]] — ユーザの質問・感想を受けたとき (評価を返して止まる。指示と取って動かない)
-- [[discussion-style]] — 議論レーンでの応答 (畳まない / 走らない)
 - [[report-and-decomposition-form]] — 状況・原因・複数案を報告する形
 - [[no-hard-wrap]] — md を書く・話すとき (文中改行しない)
 - [[no-md-html-comments]] — md に見えない記述 (HTML コメント) が紛れていないか
-- [[no-excessive-apology]] — 指摘・「なんで?」を受けたとき
+- [[failure-conduct]] — 失敗した時 (慌てて復旧しない、止まって報告する、反省文を書かない)
 - [[design-impl-bidirectional-check]] — 「設計済み = 実装済み」と推定しないため
 - [[test-integrity]] — テストの green / ignore の扱いを検分するため
 - [[typescript-typing]] — TypeScript の diff に `as` / `unknown` 引数 / 手書きの型ガードが無いか

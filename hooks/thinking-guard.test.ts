@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 
-const REMINDER = '(reminder) 直前の thinking でユーザの感情・意図を決めつけていた。no-excessive-apology rule を思い出す'
+const REMINDER = '(reminder) 直前の thinking でユーザの感情・意図を決めつけていた。reference の role-main/questions-are-not-instructions を思い出す'
 
 function response(thinking: string, agentId?: string) {
   return {
