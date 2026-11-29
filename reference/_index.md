@@ -28,7 +28,7 @@
 - [cli-design](cli-design/_index.md) — kawaz 製 CLI を設計する時に読む (好み、常駐プロセスの `daemon` / `service` サブコマンド体系)。
 - [duckdb](duckdb/_index.md) — 計測・ログを溜めて DuckDB で集計する置き方 (日次・月次の zstd Parquet、ブラウザの DuckDB-WASM のダッシュボード)。
 - [proxy-dump-design](proxy-dump-design/_index.md) — proxy / gateway / LB に通信の一時ダンプ (時限・容量上限・自動削除つきで request / response をファイルに残す口) を付ける実装パターン。
-- [auth-patterns](auth-patterns/_index.md) — 認証 (passkey 登録、peer 間相互認証、webhook 署名、自分の endpoint の確定) の設計パターン。
+- [auth-patterns](auth-patterns/_index.md) — 認証 (passkey 登録、複数タブの refresh、webhook 署名) の設計パターンと、今は使っていない peer 間相互認証・自分の endpoint の確定の記録。
 - [crypto-key-management-glossary](crypto-key-management-glossary/_index.md) — 暗号と鍵管理の用語集 (KDF、AEAD、鍵の包み方、HPKE、署名、PAKE、SE / TPM、FIDO。用語ごとの保証・弱点・新規開発での推奨)。
 - [macos-process-protection](macos-process-protection/_index.md) — macOS で秘密 (鍵、token、判定の結論) をメモリに持つ daemon / agent / CLI を、同じ uid の他のプロセスから守る最低限の条件と、守りを確かめる時の決まり (hardened runtime, entitlement, data protection keychain の access group, Keychain の ACL, 入力をコードとして実行する口)。
 - [bark-push](bark-push.md) — ユーザへのスマホ通知をアプリに組み込みたい時に読む。

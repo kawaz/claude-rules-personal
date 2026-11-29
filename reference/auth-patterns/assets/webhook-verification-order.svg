@@ -9,7 +9,7 @@
 <polygon points="571.7,299.0 828.3,299.0 842.3,315.0 828.3,331.0 571.7,331.0 557.7,315.0" fill="#fff8e6" stroke="#b7791f" stroke-width="1.4"/>
 <polygon points="202.4,380.0 557.6,380.0 571.6,405.0 557.6,430.0 202.4,430.0 188.4,405.0" fill="#fff8e6" stroke="#b7791f" stroke-width="1.4"/>
 <polygon points="645.4,479.0 754.6,479.0 768.6,495.0 754.6,511.0 645.4,511.0 631.4,495.0" fill="#fff8e6" stroke="#b7791f" stroke-width="1.4"/>
-<polygon points="591.4,565.0 808.6,565.0 822.6,590.0 808.6,615.0 591.4,615.0 577.4,590.0" fill="#fff8e6" stroke="#b7791f" stroke-width="1.4"/>
+<polygon points="554.0,565.0 846.0,565.0 860.0,590.0 846.0,615.0 554.0,615.0 540.0,590.0" fill="#fff8e6" stroke="#b7791f" stroke-width="1.4"/>
 <polygon points="606.0,665.0 794.0,665.0 808.0,690.0 794.0,715.0 606.0,715.0 592.0,690.0" fill="#fff8e6" stroke="#b7791f" stroke-width="1.4"/>
 <polygon points="616.0,760.0 784.0,760.0 798.0,785.0 784.0,810.0 616.0,810.0 602.0,785.0" fill="#fff8e6" stroke="#b7791f" stroke-width="1.4"/>
 <rect x="675.0" y="854.0" width="50.0" height="32.0" rx="6" fill="#e8f5ec" stroke="#2f855a" stroke-width="1.4"/>
@@ -37,8 +37,8 @@
 <path d="M280.0,430.0 L280.0,470.0 L207.0,470.0" fill="none" stroke="#4a5568" stroke-width="1.4" marker-end="url(#arr)"/>
 <path d="M440.0,430.0 L440.0,495.0 L631.4,495.0" fill="none" stroke="#4a5568" stroke-width="1.4" marker-end="url(#arr)"/>
 <path d="M768.6,495.0 L993.0,495.0" fill="none" stroke="#4a5568" stroke-width="1.4" marker-end="url(#arr)"/>
-<path d="M822.6,590.0 L993.0,590.0" fill="none" stroke="#4a5568" stroke-width="1.4" marker-end="url(#arr)"/>
-<path d="M577.4,590.0 L303.6,590.0" fill="none" stroke="#4a5568" stroke-width="1.4" marker-end="url(#arr)"/>
+<path d="M860.0,590.0 L993.0,590.0" fill="none" stroke="#4a5568" stroke-width="1.4" marker-end="url(#arr)"/>
+<path d="M540.0,590.0 L303.6,590.0" fill="none" stroke="#4a5568" stroke-width="1.4" marker-end="url(#arr)"/>
 <path d="M808.0,690.0 L996.4,690.0" fill="none" stroke="#4a5568" stroke-width="1.4" marker-end="url(#arr)"/>
 <path d="M798.0,785.0 L993.0,785.0" fill="none" stroke="#4a5568" stroke-width="1.4" marker-end="url(#arr)"/>
 <text x="700.0" y="44.0" text-anchor="middle" font-size="13" fill="#1a202c">受信 (path か iss で sender 設定を引く)</text>
@@ -50,8 +50,8 @@
 <text x="380.0" y="400.0" text-anchor="middle" font-size="13" fill="#1a202c">再取得して、もう一度引く</text>
 <text x="380.0" y="418.0" text-anchor="middle" font-size="13" fill="#1a202c">(jwks_url ごとの最小 interval の内なら再取得しない)</text>
 <text x="700.0" y="499.0" text-anchor="middle" font-size="13" fill="#1a202c">4. 署名が正しい</text>
-<text x="700.0" y="585.0" text-anchor="middle" font-size="13" fill="#1a202c">5. now が exp より前、</text>
-<text x="700.0" y="603.0" text-anchor="middle" font-size="13" fill="#1a202c">0 ≤ exp - iat ≤ 上限、nbf が無い</text>
+<text x="700.0" y="585.0" text-anchor="middle" font-size="13" fill="#1a202c">5. now が exp より前、0 ≤ exp - iat ≤ 上限、</text>
+<text x="700.0" y="603.0" text-anchor="middle" font-size="13" fill="#1a202c">iat ≤ now + 5 秒、nbf が無い</text>
 <text x="700.0" y="685.0" text-anchor="middle" font-size="13" fill="#1a202c">6. aud が設定値と完全一致、</text>
 <text x="700.0" y="703.0" text-anchor="middle" font-size="13" fill="#1a202c">iss は設定にあれば完全一致</text>
 <text x="700.0" y="780.0" text-anchor="middle" font-size="13" fill="#1a202c">7. jti が未使用で、</text>
@@ -96,11 +96,12 @@
 <text x="450.0" y="474.0" text-anchor="start" font-size="12" fill="#2d3748">ある</text>
 <rect x="858.8" y="485.0" width="44.0" height="20.0" fill="#ffffff" fill-opacity="0.92"/>
 <text x="880.8" y="499.0" text-anchor="middle" font-size="12" fill="#2d3748">いいえ</text>
-<rect x="879.4" y="580.0" width="56.7" height="20.0" fill="#ffffff" fill-opacity="0.92"/>
-<text x="907.8" y="594.0" text-anchor="middle" font-size="12" fill="#2d3748">exp 切れ</text>
-<rect x="376.4" y="571.0" width="128.2" height="38.0" fill="#ffffff" fill-opacity="0.92"/>
-<text x="440.5" y="585.0" text-anchor="middle" font-size="12" fill="#2d3748">exp - iat が範囲外、</text>
-<text x="440.5" y="603.0" text-anchor="middle" font-size="12" fill="#2d3748">nbf がある</text>
+<rect x="898.0" y="580.0" width="56.7" height="20.0" fill="#ffffff" fill-opacity="0.92"/>
+<text x="926.4" y="594.0" text-anchor="middle" font-size="12" fill="#2d3748">exp 切れ</text>
+<rect x="340.0" y="562.0" width="170.0" height="56.0" fill="#ffffff" fill-opacity="0.92"/>
+<text x="425.0" y="576.0" text-anchor="middle" font-size="12" fill="#2d3748">exp - iat が範囲外、</text>
+<text x="425.0" y="594.0" text-anchor="middle" font-size="12" fill="#2d3748">iat が now + 5 秒より先、</text>
+<text x="425.0" y="612.0" text-anchor="middle" font-size="12" fill="#2d3748">nbf がある</text>
 <rect x="880.2" y="680.0" width="44.0" height="20.0" fill="#ffffff" fill-opacity="0.92"/>
 <text x="902.2" y="694.0" text-anchor="middle" font-size="12" fill="#2d3748">いいえ</text>
 <rect x="849.5" y="775.0" width="92.0" height="20.0" fill="#ffffff" fill-opacity="0.92"/>

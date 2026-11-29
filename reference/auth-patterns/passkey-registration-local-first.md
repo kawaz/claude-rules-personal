@@ -14,7 +14,7 @@
 
 ![ホスト上の CLI、ブラウザ、authenticator、入口の間の登録の手順 1〜7](assets/passkey-registration-sequence.svg)
 
-受けた instance が発行者でない時、HMAC の検証と challenge の消費は発行者へ問い合わせる (「複数 instance に複製する」の節)。
+複数 instance に複製する構成 (今は使っていない) で、受けた instance が発行者でない時は、HMAC の検証と challenge の消費を発行者へ問い合わせる (「複数 instance に複製する」の節)。
 
 attestation は `none` で足りる。「この credential を作ってよい人か」は jwt が既に担保しており、authenticator の出自証明は要件に無い。attestation を要求すると証明書チェーンの検証と信頼リストという管理対象が増えるだけになる。
 
@@ -94,6 +94,8 @@ family を書けるのは **mint した instance だけ (単一 writer)**。複�
 認証済みの長命接続には access token の `exp` を接続の期限として持たせ、クライアントは `exp` の前に refresh して **同じ接続上の refresh op で期限を延ばす**。切断はしない。`exp` で必ず切ると画面が周期的に瞬く。切るのは延長を怠った接続だけで、切られた側は refresh → 再接続、refresh も無効なら passkey で認証し直す。
 
 ## 複数 instance に複製する
+
+**この節の構成は今は使っていない (試した方式の記録で、現役の標準ではない)。採るなら前提を確かめ直す。**
 
 credential record と token family を peer 間で複製すると、どの instance に来た利用者も認証できる。ただし **発行者にしか無いもの**があり、それを受けた instance は発行者へ問い合わせる (問い合わせは instance 間の転送経路に載せる)。要るのは 3 場面だけ:
 
