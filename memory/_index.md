@@ -3,7 +3,6 @@
 エントリ形式は `reference/_index.md` と同じ (`- [slug](<slug>.md) — 1 行要旨。`)。常時ロードなので発火語の行は持たない。
 
 - [bun-install-hangs-on-ipv6-blackhole](bun-install-hangs-on-ipv6-blackhole.md) — bun install が "Resolving dependencies" で止まった時の回避手順。
-- [answer-questions-before-acting](answer-questions-before-acting.md) — kawaz の質問には対応を始める前にまず回答・評価を返す (並行は可)。
 - [ai-cli-pass-long-text-by-file](ai-cli-pass-long-text-by-file.md) — AI が長文を渡す kawaz 製 CLI はファイルパスで受ける (引数・stdin でなく)。
 - [commit-push-scope-by-repo-kind](commit-push-scope-by-repo-kind.md) — リポの種別ごとに、どこまで commit / push してよいか。
 - [ccmsg-backtick-command-substitution](ccmsg-backtick-command-substitution.md) — ccmsg 本文のバッククォートがコマンド置換で消える (送信は成功する)。

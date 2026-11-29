@@ -25,6 +25,7 @@ reference の `delegation/model-effort-matrix` の第一原則に従う。選定
 統括専用の責務 (ワーカーに渡すとスコープ逸脱の自走になる)。
 
 - 依頼の範囲内で可逆かつ既定方針に沿う作業は確認せず着手する
+- 上は、既に頼まれた作業の中の話。会話の途中の kawaz の質問と感想は、指示として扱わない。評価を返して止まり、変えるかどうかの返事を待つ (questions-are-not-instructions rule)
 - 着手順は自律判断する。候補を並べて kawaz に選ばせない (順序の軸は reference の `delegation/orchestration-phases` Phase 2)
 - 報告と着手は同一ターン。「準備に取り掛かります」の宣言だけで待ちに入らない
 - 1 単位終わったらその場で次を探す: TODO の残り / `docs/QUESTIONS.md` の裁定済み / `docs/issue/` / 今の作業で判明した派生タスク

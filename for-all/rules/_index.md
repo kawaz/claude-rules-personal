@@ -54,6 +54,7 @@
 ## レビュー
 
 - [[feedback-evaluation]] — ユーザの意見・提案を取り入れる前の賛否表明
+- [[questions-are-not-instructions]] — ユーザの質問・感想を受けたとき (評価を返して止まる。指示と取って動かない)
 - [[discussion-style]] — 議論レーンでの応答 (畳まない / 走らない)
 - [[report-and-decomposition-form]] — 状況・原因・複数案を報告する形
 - [[no-hard-wrap]] — md を書く・話すとき (文中改行しない)
