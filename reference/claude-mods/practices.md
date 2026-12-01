@@ -31,11 +31,13 @@ mod を設計する時の判断軸。事実 (event の欄、`$` の制限) は r
 
 | 置き場 | 書くのは | 寿命 |
 |---|---|---|
-| `$.state` | plugin | session の間 (compact と hot reload は跨ぐ。`/clear`・`--resume` / `--continue`・終了で消える。session 内の `/resume <sid>` は未観測) |
+| `$.state` | plugin | session の間 (compact と hot reload は跨ぐ。`/clear`・`--resume` / `--continue`・終了で消える。session 内の `/resume <sid>` は未観測)。`$.state.set(ref, value, { lasts: 'transcript' })` で書いた値は会話と一緒に残る (下) |
+| `$.state` (`lasts: 'transcript'`) | plugin | 会話 (transcript) に付く。resume・fork で戻り、rewind ではその時点の値に戻り、compaction を跨ぎ、`/clear` では持ち越さない。最後の書き込みが決め、`lasts` 無しで書き直すと戻らなくなる。1 値 10 万字、plugin あたり 256 値・40 万字まで (型定義、2.1.333) |
 | `$.store` | plugin | config home 単位で永続。同じ config home の全 session で共有 |
 | plugin data dir | 利用者 | plugin の update を跨ぐ。利用者がエディタで直すファイル |
 
 - 実測: `/clear` の後、`classic.SessionStart (clear)` の hook の入口ではまだ前の session の `$.state` の一部が読めることがあり、次の `prompt.submit` の時点では全部消えている (2.1.299)。「この session で済ませた」の印は `prompt.submit` 以降で読む
+- 実測 (2.1.333): `lasts: 'transcript'` で書いた値は、`/compact` の後に `/exit` して別 process の `--resume <id>` で開くと `session.start` の前に engine の `state.set` (`next.origin` は engine、`ifVersion: 0`) として戻り、`session.start` の `$.state.get` で読めた (version は 1 から)。同時に `lasts` 無しで書いた値は戻らなかった。`$.session.load` の branch でも engine が同じ `state.set` を上げた。transcript には `name: 'state:kept'`・`data: { key, value }` の notice として残り、model も人も読み書きできる場所なので、秘密や権限の印を置かない。2.1.332 は `lasts` を黙って捨て、resume で戻らない。fork・rewind は未確認
 - `$.store` で session 別に持つものはキーに session id を含め、古いキーは掃除する (全体 4 MiB)
 - project ディレクトリは境界に無い。分けたいならキーに含める
 - `--plugin-dir` の開発版と install 版は plugin id が違い、`$.store` も data dir も別になる

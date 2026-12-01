@@ -1,6 +1,6 @@
 # Claude Mods の開発ループ
 
-一時読み込み、validate / test / hot-reload / 型定義の書き出し。Claude Code 2.1.299 の型定義と公式リポの `mods/` (README と built-in mod のテスト)、skill `plugin-authoring`、実機による (読み込み・hot-reload の mode ごとの挙動は 2.1.321)。隔離環境での起動手順は reference の `claude-mods/lab-setup`。
+一時読み込み、validate / test / hot-reload / 型定義の書き出し。Claude Code 2.1.299 の型定義と公式リポの `mods/` (README と built-in mod のテスト)、skill `plugin-authoring`、実機による (読み込み・hot-reload の mode ごとの挙動は 2.1.321、validate の `Runs` と登録名・行の名前の列挙は 2.1.333)。隔離環境での起動手順は reference の `claude-mods/lab-setup`。
 
 ## 読み込み
 
@@ -25,6 +25,10 @@
 - README に install の 1 行が無い時は貼る行を助言する。exit code は変えない (`--strict` でも)
 - `.ts` の module を `claude-code` の型で検査し、型エラーを警告で出す (`line 4, column 7: error TS2322: Type 'string' is not assignable to type 'number'.`。`$` の method の引数の型違い (`TS2345`) や `e` に無い欄 (`TS2339`) も型名付きで出る)。警告だけなら rc=0 で、`--strict` で rc=1。`--json` では `contents[]` の module の `warnings` に `{ path: "line 8, column 14", message: "error TS2345: ...", code: null }` で入り `success: true`。mod 側に tsconfig も `.claude-plugin/types/` も無くても型は解決され、validate は mod のフォルダにファイルを書かない。`.js` の module は JSDoc で型を付けても検査されない (2.1.323 で実測)
 - `engine.create` の hook ごとに `$` へ何をするかを列挙する: `adds to $: <noun>` / `withholds from $: <noun>` / `replaces on $: <noun>`。user tier で core の noun を差し止める・置き換えるものには `(the fold refuses this and unloads the module)` が付く。hook が validate の受け付ける形 (reference の `claude-mods/capabilities` の `engine.create` 行) を外れると `this engine.create hook is outside its form: ...` (`clock both withheld and written`、`a return that is not the one last statement of the hook's body`、`bound with let or var (const only)`、`the value of next(e) at engine.create is passed as an argument` 等) で失敗する。validate で落ちても読み込みは止まらない (最後以外の `return` を持つ hook は `--plugin-dir` でも git の marketplace からの install でも読まれ、noun が足された)。`*` / `engine.*` の hook には `adds to $` が出ない (2.1.323 で実測)
+- hook しない・呼ばないものも列挙する (2.1.333 で実測): `$.session.append` の `name` は `rows named: <名前>, ...`、`lasts: 'transcript'` で書く `$.state` は `state kept: <plugin>.<key>`、リテラルで書いた登録名は `spelled at $.tool.register: LitTool` (command / agent も同じ)、名前を計算する登録は `may register what it does not spell at: $.tool.register`。`--json` では module ごとの `uses.registers` が `{ command: [...], tool: [...], agent: [...], unread: ['tool.register'] }`、`uses.state.kept` に `lasts` の値が入る。plugin 名の外の行の名前 (`other.mark`) は error `$.session.append names a row other.mark, which is not under this plugin's name` (rc=1)。2.1.332 の validate はどれも出さない
+- `Runs:` の節は plugin (や marketplace) のファイルが名指して走らせるものを列挙する (2.1.333 で実測): `mcpServerEnv` (MCP server の `env` の変数名)、`mcpHeadersHelpers` (`headersHelper` の command)、`skillHooks` (skill の frontmatter の hooks)、`inlineShell` (skill・command の本文の `` !`cmd` ``)。`--json` の最上位の `runs` は `{ mcpServerEnv, mcpHeadersHelpers, mcpBundlesNotListed, lspServerEnv, skillHooks, inlineShell, subagentStatusLine, optionDefaults }` (2.1.332 は `runs: null`)。hooks.json の command hook と `.mcp.json` の server 自体は従来どおり `Provides:` に出る
+- `hooks.json` の `modules` に 2 つ目を書くと ``hooks.json `modules` names one hooks module per plugin; a second entry is refused`` で失敗する (2.1.332 / 2.1.333)
+- その版が知らない event を `on(...)` した module は、validate で `"session.state" is not an event; ...` の error になり、読み込みでも module ごと外れる (debug log の `[ERROR] ... hooks module did not load` と、対話の画面の `⏺ <plugin>: hooks module did not load: ...`)。2.1.333 の event (`session.state` / `session.load` / `ui.key`) を使う mod は `engines: { "claude-code": ">=2.1.333" }` で古い版を外すか、新しい event を別の plugin に分ける (2.1.332 で実測)
 - `plugin.json` の `engines: { "claude-code": "<範囲>" }` は、範囲の書式だけを検査する (範囲外でも何も言わない。`"not a range"` は error `Must be a version range such as ">=2.1.0"; ...`、rc=1)。効き方は下の「読み込み」 (2.1.323 で実測)
 
 ## test

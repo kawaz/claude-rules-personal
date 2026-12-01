@@ -85,6 +85,7 @@ trust の承諾前は `hooks modules not loaded until workspace trust is accepte
 作りの注意 (観測結果に効く):
 
 - `*` hook は `$` に触らない (`engine.create` の時点で `$` が空)。書き出しは `session.start` で始めた `$.clock.every(1000)` で行う
+- 2.1.333 から `*` は `session.state` (prompt・command ごとに busy と idle) と `session.load` も聞く (実測)。記録の量が増えるので、要らなければ hook の入口で落とす
 - `*` hook は `engine.create` を観測するだけで、`next(e)` 以外を返しても無視される (2.1.323 で実測)。観測 mod から noun を足す改造をするなら `on('engine.create', ...)` を別に名前で登録する
 - `*` hook を改造して `$` を `await` してから行を書くと、同じ ms に来た event の記録順が dispatch の順と入れ替わりうる。順を見るなら hook の入口 (最初の `await` の前) で連番を取る
 - 型定義は「installed plugin の `*` は telemetry の event (`telemetry.log` / `telemetry.mark`) を選ばない」と書く。user tier の `--plugin-dir` の mod も同じ扱いと読める (未確認)。見るなら `telemetry.*` を別に登録する

@@ -1,6 +1,6 @@
 # Claude Mods の event と発火順
 
-hook できる event の一覧、1 turn の実測時系列、対話と `-p` の差、意味論の注意。一覧と意味論は Claude Code 2.1.299 の型定義 (`EngineEventOf` / `OpEventOf` / `ClassicEventOf`)、時系列と対話 / `-p` の差は 2.1.284 の実機で `on('*')` を置いて採ったもの。event ごとの `e` / 結果 / 書き換えられる欄は reference の `claude-mods/capabilities`。
+hook できる event の一覧、1 turn の実測時系列、対話と `-p` の差、意味論の注意。一覧と意味論は Claude Code 2.1.299 の型定義 (`EngineEventOf` / `OpEventOf` / `ClassicEventOf`)、時系列と対話 / `-p` の差は 2.1.284 の実機で `on('*')` を置いて採ったもの。`session.state` / `session.load` / `ui.key` と `/clear`・`/resume`・`/compact` の 2.1.333 での挙動は 2.1.333 の型定義と実機 (代役の API に向けた対話と `-p`)。event ごとの `e` / 結果 / 書き換えられる欄は reference の `claude-mods/capabilities`。
 
 ## event の 3 系統
 
@@ -9,16 +9,16 @@ hook できる event の一覧、1 turn の実測時系列、対話と `-p` の�
 | 区分 | event |
 |---|---|
 | tool | `tool.call`, `tool.check`, `tool.describe` |
-| 描画・操作 | `ui.render`, `ui.resolve`, `ui.press`, `ui.input`, `ui.select`, `ui.message`, `ui.fault`, `ui.scroll`, `ui.focus` |
+| 描画・操作 | `ui.render`, `ui.resolve`, `ui.press`, `ui.input`, `ui.select`, `ui.message`, `ui.fault`, `ui.scroll`, `ui.focus`, `ui.key` (端末で prompt・pane・prompt の上で押されたキーを、名指した hook が通す・取る・編集や移動の動作に替える。型定義だけで実機は未確認) |
 | agent | `agent.offer`, `agent.spawn` |
 | prompt | `prompt.submit`, `prompt.fill`, `prompt.suggest`, `prompt.edit`, `prompt.autocomplete`, `prompt.section`, `prompt.context`, `prompt.compose`, `prompt.attachment`, `prompt.mention` |
 | command / config / skill | `command.run`, `command.describe`, `config.set`, `config.describe`, `skill.prompt`, `attribution.text` |
 | telemetry | `telemetry.log`, `telemetry.mark` |
-| session | `session.start`, `session.receive`, `session.append`, `session.send`, `session.compact`, `session.attach`, `session.detach`, `session.measure`, `session.end` |
+| session | `session.start`, `session.receive`, `session.append`, `session.send`, `session.compact`, `session.load`, `session.state`, `session.attach`, `session.detach`, `session.measure`, `session.end` |
 | 読み込み | `plugin.register`, `engine.create` |
 | turn | `turn.start`, `turn.step` (stream), `turn.complete` |
 
-このうち `tool.call` / `tool.check` / `prompt.submit` / `prompt.fill` / `prompt.suggest` / `prompt.compose` / `command.run` / `config.set` / `agent.spawn` / `session.send` / `session.compact` / `session.append` / `telemetry.log` / `telemetry.mark` / `ui.scroll` / `ui.focus` は plugin も `$` から呼べ、engine 自身の呼び出しと同じ chain を通る (呼んだ hook だけ飛ばされる)。
+このうち `tool.call` / `tool.check` / `prompt.submit` / `prompt.fill` / `prompt.suggest` / `prompt.compose` / `command.run` / `config.set` / `agent.spawn` / `session.send` / `session.compact` / `session.load` / `session.append` / `telemetry.log` / `telemetry.mark` / `ui.scroll` / `ui.focus` は plugin も `$` から呼べ、engine 自身の呼び出しと同じ chain を通る (呼んだ hook だけ飛ばされる)。
 
 ### `$` の操作 (op event)
 
@@ -125,13 +125,17 @@ Bash は `echo` で engine が allow したためダイアログ無し。`ui.ren
 
 - `session.start` は「プロセスごと・plugin の読み込みごとに 1 回」で、最初の 1 回は await される (ここでの `$.tool.register` は turn 1 に間に合う)。後の回 (enable・worker の再起動・hot-reload) はその plugin の hook だけが走る。reload では変わった module だけ (どれかが `engine.create` / `plugin.register` を hook していれば全部)。`e` に startup と resume を分ける欄は無い。実測: `--resume` / `--continue` は新しい process なので毎回起きる (2.1.299)
 - 実測: hot reload でも `register` → `engine.create` → `session.start` が走り、`$.state` は reload 前の値のまま残る (2.1.299)。`session.start` で無条件に会話へ足す処理は reload のたびに重複する
-- `/clear` では `session.start` は起きない (`session.end` が `reason: 'clear'` で起き、process は新しい session id で続く)。`/clear` と `/resume` を拾うには `session.end` の `reason` か、`command.run` を `{ command: ['clear', 'resume'] }` で hook して `await next(e)` の後に状態を捨てる (built-in `diff` の形)
+- `/clear` では `session.start` は起きない (`session.end` が `reason: 'clear'` で起き、process は新しい session id で続く)。`/clear` と `/resume` を拾うには `session.end` の `reason` か、`command.run` を `{ command: ['clear', 'resume'] }` で hook して `await next(e)` の後に状態を捨てる (built-in `diff` の形)。止めたいなら下の `session.load`
+- `session.load` は会話を差し替える直前に起きる: `/resume`・`/clear`・`/branch`・`/btw`・`/rewind`・plan の差し替えと、plugin の `$.session.load`。`e` は `{ id }` (resume) / `{ messages: [] }` (clear) / `{ messages }` (branch) / 両方 (rewind) で pinned。`next(e)` の前に `{ skip: reason }` を返すと差し替わらない。失敗した guard は飛ばされて差し替わるので、止める hook には `.catch(($, e, next) => next.called ? next(e) : { skip: 'no' })` を付ける (型定義)。実測 (2.1.333): `/clear` は `session.load` (`{ messages: [] }`、`next.origin` は engine) → `session.end (clear)` の順で、`{ skip: 'probe-333 veto' }` を返すと画面に `Not cleared · probe-333 veto` と出て session id も会話も変わらない。`/resume <sid>` は `{ id }`。`$.session.load({ messages })` (branch) は新しい session id に移り、元の id で `session.end (reason: resume)` が起き、画面に `Branched session. You're now in the new one (...)` と出る。`$.session.load` は turn・ダイアログの最中、端末以外では reject (型定義)。実機では command の hook が返った後に呼んだ
+- `session.state` は session のしていることが変わった時に起きる観測専用の event: `{ status: 'busy' | 'waiting' | 'idle', waitingFor? }` (`waitingFor` は `permission prompt` / `input needed` / `dialog open` / `goal proposal` / `sandbox request` / `worker request`)。変化の時だけ、束になったら最新に畳まれ、plugin の読み込み時の idle は上げない。hosted server では起きない。`$.session.info().state` が同じ値を hook の有無に関係なく返す (型定義)。実測 (2.1.333): 対話は idle で始まり、prompt・slash command・`/compact`・`/clear` ごとに busy → idle、permission ダイアログで `{ status: 'waiting', waitingFor: 'permission prompt' }`。`-p` は `session.start` の時点で既に busy (`$.session.info().state` も busy) で、終わりに idle。`turn.complete` の hook の中で読む `$.session.info().state` はまだ busy のことが多い (idle はその後に上がる)。background の agent が走る間と、入力を閉じた headless が background shell を待つ間も busy (型定義)
+- `*` と `session.*` の hook は `session.state` と `session.load` も聞く (2.1.333 で実測)。`session.state` は turn ごとに 2 回以上起きるので、全 event を記録する mod は量が増える
 - 実測: `/clear` は `command.run (clear)` → `classic.SessionEnd (reason: clear、前の id)` → `session.end (reason: clear)` → `classic.SessionStart (source: clear、新しい id)` → `command.run` の `next(e)` が resolve の順。module は読み直されず、`command.run` の after で読む `$.session.id()` は新しい id (2.1.299)
 - 実測: session の中の `/resume <sid>` は `command.run (resume)` → `classic.SessionEnd` → `session.end (reason: resume、前の id)` → `classic.SessionStart (source: resume、再開した id)` → `command.run` の resolve の順で、`session.start` は起きない。after で読む `$.session.id()` は再開した id (2.1.299)
 - 実測: `/compact` は `command.run (compact)` → `session.compact (trigger: manual)` → `classic.PreCompact` → `classic.SessionStart (source: compact、同じ id)` → `classic.PostCompact` → `session.compact` の resolve → `command.run` の resolve の順。自動 compact は `turn.start` の後、その turn の最初の request の前に起き、`command.run` を通らない (2.1.299)
+- 実測 (2.1.333): `/compact` が会話に残す行の `session.append` の door は、`compact_boundary` の notice と要約の user 行が `compaction`、`<local-command-caveat>` と `<command-name>/compact</command-name>` の行が `command`、`<local-command-stdout>Compacted ...</local-command-stdout>` の行が `compaction` (origin は engine)。`/compact` の出力を door `command` の matcher で拾っていた hook は、出力の行を取りこぼす
 - 実測: `/model` は picker でも引数付きでも `command.run (model)` を通り、after は `classic.PostModelSwitch` の後に resolve する。`config.set` (`key: 'model'`) は既定として保存する時だけ起き、picker の「この session だけ」では起きない (2.1.299)
 - 起動直後と reload 直後は `session.start` より先に `ui.render` hook が走る (reload では既存の全 UserMessage が再 render される)。`session.start` で初期化する module 変数は、`ui.render` hook では初期値のままのことがある (実測)
-- `session.end` の `reason` は `prompt_input_exit` (/exit・ctrl+c・ctrl+d) / `clear` / `resume` / `logout` / `other` (`-p` の完了・SIGINT / SIGTERM / SIGHUP)。予算は chain 全体で既定 1.5 秒。`kill -9` では起きない (実測)
+- `session.end` の `reason` は `prompt_input_exit` (/exit・ctrl+c・ctrl+d) / `clear` / `resume` / `logout` / `other` (`-p` の完了・SIGINT / SIGTERM / SIGHUP・`/tui` 等の自己再起動) / `unload` (その plugin だけが off・uninstall された。その plugin の hook だけが聞き、session は続く)。予算は chain 全体で既定 1.5 秒。`kill -9` では起きない (実測)。実測 (2.1.333): local folder の marketplace から入れた plugin を対話の `/plugin disable <name>@<marketplace>` で off にすると、menu に `Turned off <name>. Applies when you close this menu.` と出た時点で `reason: 'unload'` が届く。hooks.json から module を外す reload では起きない (型定義も reload・update では何も上げないと書く)
 - `turn.start` / `turn.step` / `turn.complete` は main loop と subagent・teammate の turn の両方で起きる。区別は `e.agentId` (main では無い)。agent の spawn の内側にいた hook はその agent の `turn.start` / `turn.step` を聞かないが、`turn.complete` は spawner を含む全 hook が聞く
 - `prompt.submit` の `next(e)` は model の応答を待たず、prompt が session に入り turn が始まった時点 (実測で数 ms)、または実行中の turn の後ろに queue された時点で resolve する
 - 実測: tool の実行中に人が Enter すると、その時点で `prompt.submit` と `classic.UserPromptSubmit` が起き、`next(e)` は 9〜15 ms で resolve する。queue された prompt は別の turn にならず、実行中の turn の次の request で tool_result と同じ user message に `The user sent a new message while you were working: ...` として入る (2.1.299)

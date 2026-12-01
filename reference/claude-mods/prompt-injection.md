@@ -10,6 +10,8 @@
 |---|---|
 | model が人の言葉として読めばよい | `$.prompt.submit({ text, asUser: true })` (session が idle になってから自前の turn) |
 | hook・transcript からも人の入力に見える (`origin.kind: 'composer'`)、`@file` も展開される | 下の手順 (composer に置いて端末から Enter) |
+| 走行中の turn の次の request に割り込ませる | `$.prompt.submit({ text, wait: false })` (model は role `system` の "sent a message while you were working" として読む。2.1.333 で実測、reference の `claude-mods/dollar-api` の「`$.prompt.submit`」節) |
+| 人の press・打った `/command` の続きとして、人が始めた turn として数えさせる | `$.prompt.submit({ text, consent: '<人の操作>' })` (`next.origin.isByPerson`。origin は `plugin` のまま。2.1.333) |
 
 `origin.kind` は閉じた集合で、plugin が `composer` を名乗る口は無い。`composer` を得るには composer に文を置き、Enter を端末のキー入力として送る。
 
