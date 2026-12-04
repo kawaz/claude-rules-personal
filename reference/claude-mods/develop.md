@@ -1,6 +1,6 @@
 # Claude Mods の開発ループ
 
-一時読み込み、validate / test / hot-reload / 型定義の書き出し。Claude Code 2.1.299 の型定義と公式リポの `mods/` (README と built-in mod のテスト)、skill `plugin-authoring`、実機による (読み込み・hot-reload の mode ごとの挙動は 2.1.321、validate の `Runs` と登録名・行の名前の列挙は 2.1.333)。隔離環境での起動手順は reference の `claude-mods/lab-setup`。
+一時読み込み、validate / test / hot-reload / 型定義の書き出し。Claude Code 2.1.299 の型定義と公式リポの `mods/` (README と built-in mod のテスト)、skill `plugin-authoring`、実機による (読み込み・hot-reload の mode ごとの挙動は 2.1.321、validate の `Runs` と登録名・行の名前の列挙は 2.1.333、知らない `classic.*` と入れ子の hook の扱いは 2.1.334〜2.1.336)。隔離環境での起動手順は reference の `claude-mods/lab-setup`。
 
 ## 読み込み
 
@@ -29,6 +29,8 @@
 - `Runs:` の節は plugin (や marketplace) のファイルが名指して走らせるものを列挙する (2.1.333 で実測): `mcpServerEnv` (MCP server の `env` の変数名)、`mcpHeadersHelpers` (`headersHelper` の command)、`skillHooks` (skill の frontmatter の hooks)、`inlineShell` (skill・command の本文の `` !`cmd` ``)。`--json` の最上位の `runs` は `{ mcpServerEnv, mcpHeadersHelpers, mcpBundlesNotListed, lspServerEnv, skillHooks, inlineShell, subagentStatusLine, optionDefaults }` (2.1.332 は `runs: null`)。hooks.json の command hook と `.mcp.json` の server 自体は従来どおり `Provides:` に出る
 - `hooks.json` の `modules` に 2 つ目を書くと ``hooks.json `modules` names one hooks module per plugin; a second entry is refused`` で失敗する (2.1.332 / 2.1.333)
 - その版が知らない event を `on(...)` した module は、validate で `"session.state" is not an event; ...` の error になり、読み込みでも module ごと外れる (debug log の `[ERROR] ... hooks module did not load` と、対話の画面の `⏺ <plugin>: hooks module did not load: ...`)。2.1.333 の event (`session.state` / `session.load` / `ui.key`) を使う mod は `engines: { "claude-code": ">=2.1.333" }` で古い版を外すか、新しい event を別の plugin に分ける (2.1.332 で実測)
+- 知らない `classic.*` は扱いが違う: 2.1.334 で `on('classic.Interrupt')` を持つ module は、validate では警告 (`"classic.Interrupt" is not an event of the engine's: the module loads only where a mod adds that method to $`、rc=0) で通るが、読み込みで `the $ build failed (registered "classic.Interrupt", which is not an event)` で外れる。2.1.335 / 2.1.336 の新しい口 (`classic.Interrupt`、`session.start` の中の `on()`、`process.open` 系) を使う mod は `engines` で古い版を外す (2.1.334 / 2.1.335 で実測)
+- hook の中に入れ子の hook を書いて `next` を同名で宣言し直すと、2.1.334 は validate と読み込みの両方で `"next" (the continuation) is declared again (shadowed); rename the inner binding` で拒み、2.1.335 / 2.1.336 は通す (実測)。2.1.336 の validate は、`$` の method を呼ばずに値として読む (`typeof $.process.open`)・event 名が文字列リテラルでない `on(name, ...)`・hook が関数リテラルか関数名でない `on('x', make())` を error で拒む (実測)
 - `plugin.json` の `engines: { "claude-code": "<範囲>" }` は、範囲の書式だけを検査する (範囲外でも何も言わない。`"not a range"` は error `Must be a version range such as ">=2.1.0"; ...`、rc=1)。効き方は下の「読み込み」 (2.1.323 で実測)
 
 ## test

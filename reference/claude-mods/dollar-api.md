@@ -1,6 +1,6 @@
 # Claude Mods の `$` (engine interface)
 
-mod が engine と外界に触れる唯一の口。呼び方は `$.noun.method(...)` に限られ、`claude plugin validate` が列挙した呼び出し以外は実行時に拒まれる。Claude Code 2.1.299 の型定義 (`CoreEngineInterface`) と公式リポの built-in mod、実機観測による (`tool.call` / `mcp.call` の permission は 2.1.321。`session.info` / `session.load` / `session.messages` の `name` と `id` / `session.append` の `name` と `data` / `prompt.submit` の `wait` と `consent` / `tool.register` の traits と `dispose` / `tool.run` の `content` と `isEnd` は 2.1.333 の型定義と実機)。どの呼び出しも同名の op event になり、上の plugin の hook が書き換え・拒否・代答できる (reference の `claude-mods/capabilities`)。
+mod が engine と外界に触れる唯一の口。呼び方は `$.noun.method(...)` に限られ、`claude plugin validate` が列挙した呼び出し以外は実行時に拒まれる。Claude Code 2.1.299 の型定義 (`CoreEngineInterface`) と公式リポの built-in mod、実機観測による (`tool.call` / `mcp.call` の permission は 2.1.321。`session.info` / `session.load` / `session.messages` の `name` と `id` / `session.append` の `name` と `data` / `prompt.submit` の `wait` と `consent` / `tool.register` の traits と `dispose` / `tool.run` の `content` と `isEnd` は 2.1.333 の型定義と実機。`process.open` と 5 つの動詞は 2.1.336 の型定義と実機)。どの呼び出しも同名の op event になり、上の plugin の hook が書き換え・拒否・代答できる (reference の `claude-mods/capabilities`)。
 
 ## noun とメソッド
 
@@ -24,7 +24,7 @@ mod が engine と外界に触れる唯一の口。呼び方は `$.noun.method(.
 | `state` | `get`, `set` | session の値を host が持つ (reload を跨ぐ。寿命は reference の `claude-mods/practices`)。key は `types/index.d.ts` の `PluginState` に宣言する (無いと読み込まれない。reference の `claude-mods/overview`)。`get` は `{ value, version }`、`set(ref, value, { ifVersion })` は `{ isSet, version }`。描画中の `get` は購読になり、`set` で再描画される。読むのは誰でも、書くのは持ち主だけ。描画中の `set` は拒否 (`onPress` 等から書く) |
 | `clock` | `now`, `sleep`, `after`, `every` | `after` / `every` は `cancel()` を返す。module の reload で落ちる。`sleep(ms, { signal: next.signal })` で dispatch と一緒に終わらせる |
 | `http` | `fetch` | host 経由。`init` は `{ method, headers, body, auth, socketPath }` |
-| `process` | `run`, `spawn` | host で user 権限のコマンドを argv で (shell なし)。CLI の session のみ |
+| `process` | `run`, `spawn`, `open`, `send`, `end`, `read`, `signal`, `close` | host で user 権限のコマンドを argv で (shell なし)。CLI の session のみ。`open` 以下は stdin を開いたまま持つ子 (下の「制限」節。2.1.336 から) |
 | `settings` | `read` | settings のマージ結果か 1 source 分 (`{ source: 'user' / 'project' / 'local' / 'flag' / 'policy' }`)。読み取り専用。`env` や helper コマンドも含めて全 key がそのまま渡る。`~/.claude.json` と OAuth は読まない |
 | `env` | `get`, `set` | プロセス環境。`set` は以後起動する Bash / MCP / `process.run` の子に継承される。`undefined` で unset |
 
@@ -119,7 +119,14 @@ plugin は `engine.create` で独自の noun を足せる。`on('engine.create',
 - hook が `next()` に渡す・返す・`$` に渡す値: 28,000 階層より深い入れ子は上限を名指して拒否。getter が `RangeError` を投げた key だけ拒否される。`__proto__` key は落ちない (data としての own key)。長い文字列は切り詰めて log される
 - `http.fetch` は http / https だけ (WebSocket・SSE・生 socket は無い)。応答は body を全部読んでから `{ status, ok, headers, text }` で返り、stream しない。body の上限は 4 MiB (`Content-Length` が超えると拒否。`HEAD` と `204` / `205` / `304` は除く)。長期接続を持つ・再接続する手段は `$` に無く、SSE の endpoint を叩けば「サーバが閉じるまで resolve しない fetch」になるだけ。長期接続が要るものは全部 `process.spawn` の子 (stdout を stream で読める) に置き、再接続も子の終了を見て spawn し直す module 側のループで行う。body は文字列。組織の web-fetch policy に従い、`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` の下では built-in の request と `auth` 付きの request を拒む。`socketPath` で Unix socket 越しの HTTP を話せる (絶対パス、約 100 byte まで。redirect も同じ socket、proxy 無し、`https:` は URL の host で TLS 検証)。timeout の記述は型定義に無い
 - `process.run(argv, { cwd, env, stdin, timeoutMs })` は終了後に出力をまとめて返す。`env` は host の process の環境の上に重ねる (`process.spawn` も同じ)。stdout / stderr はそれぞれ先頭 4 MiB (`isStdoutTruncated` / `isStderrTruncated`)。timeout は既定 30 秒、最大 10 分。背景に残って書き続ける子がいると timeout まで返らない。実測: stdio を ignore にし detached で孫を起こしてすぐ終わる子なら、孫を待たずに返る (25〜26 ms、2 回。孫が turn の後も生きていたことの確認は 1 回)。git は repo hooks 無効で走る。signal で終わった子は `exitCode: 1` (実測)
-- `process.spawn({ argv, cwd, env, input })` は出力を `{ stream, text }` の断片で stream し、最後に `{ code, signal }`。ループを抜ける・`return()`・`next.signal` の abort・module の unload で子が kill され、hook が return しても子は生きる (ループを終えて終わらせる)。`input` は 1 回書いて閉じるだけで、書き続ける stdin は無い。子が走った後に上の plugin が deny すると「走ったが plugin が結果を伏せた」旨で reject
+- `process.spawn({ argv, cwd, env, input })` は出力を `{ stream, text }` の断片で stream し、最後に `{ code, signal }`。ループを抜ける・`return()`・`next.signal` の abort・module の unload で子が kill され、hook が return しても子は生きる (ループを終えて終わらせる)。`input` は 1 回書いて閉じ、`input` 無しなら stdin は最初から閉じている (実測 2.1.336: `spawn({ argv: ['cat'] })` は出力なしで 4 ms で終わる)。stdin に書き続けるなら下の `process.open`。子が走った後に上の plugin が deny すると「走ったが plugin が結果を伏せた」旨で reject
+- `process.open(request)` (2.1.336 から) は `spawn` と同じ request (`input` を除く) で子を起こし、stdin と stdout / stderr を開いたまま `{ token, pid }` を返す (実測: token は `tok_` + 48 桁の 16 進の文字列)。動詞は token を渡して呼ぶ: `send({ token, text })` / `send({ token, base64 })` (1 回 4 MiB まで、呼んだ順に書き、待ちが 256 件か 16 MiB を超えると reject)、`end({ token })` (stdin を閉じる)、`read({ token, as? })` (次の 1 piece: `{ stream, text }`、`as: 'bytes'` で `{ stream, base64 }`、子が終わると `{ exit: { code, signal } }`)、`signal({ token, signal, to? })` (`to: 'group'` で子が率いる process group へ)、`close({ token })` (子の木ごと終わらせる)。2.1.336 の実測:
+  - piece は子の書き込みの単位で、行でも `send` の単位でもない (3 回 `send` した後の `read` は 1 行目だけを返し、残り 2 行は次の `read` に 1 piece で来た)。UTF-8 でない byte を text で読むと U+FFFD に置き換わる
+  - 子は開いた hook が返った後も生き、同じ load の別の hook (`turn.start`・`command.run`) から同じ token で使える。exit を読んだ後・`close` の後の動詞と、別の plugin が渡した token は `<plugin>: process.<動詞>: takes a token this hooks module holds open (host check)` で reject
+  - `close` と `signal(..., to: 'group')` は `sh -c 'sleep A & sleep B; wait'` の sh と 2 つの sleep を両方終わらせた。`signal` で終わった子の `read` は `{ exit: { code: null, signal: 'SIGTERM' } }`
+  - 寿命は token を持つ load: その plugin の hot reload (`--plugin-dir` の書き換え)、`/plugin disable` の unload、`-p` の完了、対話の `/exit` で子は終わっていた。型定義は worker を失った時も終わると書く
+  - `open` と各 `send` は `process.spawn` としても上がり (`e.child` に `hch_<uuid>`、send は `input` に text、UTF-8 でない byte は `base64` も)、そこで `input` を書き換えると子に届く値が変わり、`{ deny }` はその `send` だけを `$.process.spawn: <理由>` で reject する (子は次の `send` を受ける)。名前の `process.open` / `send` / `end` / `read` / `signal` / `close` の hook は `{ token, subject: { argv, cwd, pid } }` に動詞ごとの欄を受ける。`on('*')` は `open` と `send` を `process.spawn` としてだけ聞く
+  - 2.1.335 と 2.1.334 には無く、呼ぶと `$.process.open is not a function` の TypeError。使う mod は `engines: { "claude-code": ">=2.1.336" }` を書く
 - 予算: hook 自身のコードの時間が 1 回 10 秒まで。`$` 呼び出しと `next(e)` の待ちは数えない (`$.clock.sleep` は数える)。実測では `$.process.run` で 40 秒待っても、during 配置で `next(e)` を 20 秒保留しても超過しなかった。module 内の素の Promise (自前 Button の押下待ち等) を待つ時間は数えられると読める (定義文からの推測、未検証)
 - 実測: `$.clock.sleep` で 12 秒待つ `tool.call` hook は 10 秒で `tool.call hook skipped: ran past its 10s budget` になり、hook が無いものとして core に落ちる (`$.tool.register` した tool なら許可ダイアログが出て、Yes で `no tool.call hook answered` のエラー結果)。止まらずに走り続けると debug log に `hook overran: <plugin>: still running 5000ms after its budget ran out; ignores its signal` も出る
 - 実測: hook が `$.process.run` を待つ間に人が Esc を押すと、`$.process.run` は `aborted` で即 reject して子は kill され、`next.signal.aborted` は true、`turn.complete` は `reason: 'aborted'`
@@ -132,6 +139,7 @@ plugin は `engine.create` で独自の noun を足せる。`on('engine.create',
 |---|---|---|
 | CLI を叩く | `$.process.run(['tool', 'sub', ...])` | 往復 1 回 |
 | session 寿命の子を持つ | `session.start` から `$.process.spawn` し、`for await` で出力を読み続ける (hook は待たずに返す) | 外 → mod の stream |
+| session 寿命の子と双方向に話す | `session.start` で `$.process.open` し、token を module に持って `send` / `read` (2.1.336 から) | 双方向 |
 | HTTP server に訊く | `$.http.fetch(url, { socketPath })` | 往復 1 回 |
 | ファイルを poll | `session.start` から `$.clock.every(ms, () => $.fs.read(...))` | 外 → mod |
 | 別の Claude Code session へ送る | `$.session.send({ to, text })` | mod → 別 session |

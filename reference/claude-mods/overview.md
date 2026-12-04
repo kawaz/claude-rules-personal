@@ -51,6 +51,7 @@ export function register(on) {
 ```
 
 - `on(pattern, matcher?, hook)`、hook は `($, e, next)`。`$` は engine への唯一の口 (`$.noun.method(...)`)、`e` はその event の入力 (深く凍結された plain value。書き換えはコピーを `next` に渡す)、`next(e)` は下の hook と engine の既定動作を走らせて結果を返す。`register` の戻り値は捨てられ、Promise なら await される
+- `on()` を呼べるのは `register` の中と、その plugin の `session.start` の hook が走っている間 (2.1.335 から。2.1.334 は `register` の中だけ)。`session.start` で外部を見てから hook を足す形の制約と実測は reference の `claude-mods/events` の意味論の節。`register` と `session.start` の中で同じ event を matcher なしで登録するのも下の重複にあたり、validate が静的に落とす
 - 同じ pattern を matcher なしで 2 回 `on()` すると module ごと読み込まれない (validate もエラー。`on("session.start") is registered twice without a matcher; the first is at <file>:<line>`)。matcher 付きなら同じ pattern を何本登録してもよく、同じ matcher (`{}` 同士も) の重複も通る。`session.start` と `session.*` の組も重複ではない (実測: 2.1.308 / 2.1.309)。built-in `diff` も `command.run` を `{ command: 'diff' }` と `{ command: ['clear', 'resume'] }` に分けて登録している
 - pattern: event 名 (`tool.call`)、namespace の glob (`classic.*` / `telemetry.*`)、全部 (`*`)、否定 (`!tool.*` = それ以外全部)。`*` と否定は installed plugin には telemetry の event を選ばない (`telemetry.log` / `telemetry.*` と名指しする)
 - matcher は `e` の部分形: 葉は `===` か RegExp (`{ command: /^git / }`)、配列は any-of (`{ tool: ['Edit', 'Write'] }`)、object は入れ子の部分一致、配列の欄は要素のどれかが一致すれば当たる (`{ instructionFiles: { kind: ['project', 'local'] } }` は該当 kind の file を 1 つでも含む `e`)。8 階層まで。型付きの `e` では `{ startsWith }` のような書き方は型エラー

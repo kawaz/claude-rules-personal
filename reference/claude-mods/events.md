@@ -1,6 +1,6 @@
 # Claude Mods の event と発火順
 
-hook できる event の一覧、1 turn の実測時系列、対話と `-p` の差、意味論の注意。一覧と意味論は Claude Code 2.1.299 の型定義 (`EngineEventOf` / `OpEventOf` / `ClassicEventOf`)、時系列と対話 / `-p` の差は 2.1.284 の実機で `on('*')` を置いて採ったもの。`session.state` / `session.load` / `ui.key` と `/clear`・`/resume`・`/compact` の 2.1.333 での挙動は 2.1.333 の型定義と実機 (代役の API に向けた対話と `-p`)。event ごとの `e` / 結果 / 書き換えられる欄は reference の `claude-mods/capabilities`。
+hook できる event の一覧、1 turn の実測時系列、対話と `-p` の差、意味論の注意。一覧と意味論は Claude Code 2.1.299 の型定義 (`EngineEventOf` / `OpEventOf` / `ClassicEventOf`)、時系列と対話 / `-p` の差は 2.1.284 の実機で `on('*')` を置いて採ったもの。`session.state` / `session.load` / `ui.key` と `/clear`・`/resume`・`/compact` の 2.1.333 での挙動は 2.1.333 の型定義と実機 (代役の API に向けた対話と `-p`)。`session.stop` の `source` / `via`、`classic.Interrupt`、`session.start` の中の `on()` は 2.1.335 / 2.1.336 の型定義と実機、`process.open` 系の op event は 2.1.336 の型定義と実機。event ごとの `e` / 結果 / 書き換えられる欄は reference の `claude-mods/capabilities`。
 
 ## event の 3 系統
 
@@ -14,7 +14,7 @@ hook できる event の一覧、1 turn の実測時系列、対話と `-p` の�
 | prompt | `prompt.submit`, `prompt.fill`, `prompt.suggest`, `prompt.edit`, `prompt.autocomplete`, `prompt.section`, `prompt.context`, `prompt.compose`, `prompt.attachment`, `prompt.mention` |
 | command / config / skill | `command.run`, `command.describe`, `config.set`, `config.describe`, `skill.prompt`, `attribution.text` |
 | telemetry | `telemetry.log`, `telemetry.mark` |
-| session | `session.start`, `session.receive`, `session.append`, `session.send`, `session.compact`, `session.load`, `session.state`, `session.attach`, `session.detach`, `session.measure`, `session.end` |
+| session | `session.start`, `session.receive`, `session.append`, `session.send`, `session.compact`, `session.load`, `session.state`, `session.stop`, `session.attach`, `session.detach`, `session.measure`, `session.end` |
 | 読み込み | `plugin.register`, `engine.create` |
 | turn | `turn.start`, `turn.step` (stream), `turn.complete` |
 
@@ -31,13 +31,13 @@ plugin (engine 自身や built-in も含む) の `$` 呼び出しがそのまま
 | tool / command / config / agent | `tool.list`, `tool.register`, `command.list`, `command.register`, `config.list`, `agent.list`, `agent.register` |
 | ui | `ui.toast`, `ui.status`, `ui.log`, `ui.notice`, `ui.invalidate`, `ui.open`, `ui.close`, `ui.panes`, `ui.selection`, `ui.copy`, `ui.notify`, `ui.blit` |
 | fs / store / state | `fs.read`, `fs.write`, `fs.list`, `fs.exists`, `fs.stat`, `fs.ancestors`, `store.get`, `store.set`, `store.delete`, `store.keys`, `state.get`, `state.set` |
-| clock / http / process / settings / env | `clock.now`, `clock.sleep`, `clock.after`, `clock.every`, `http.fetch`, `process.run`, `process.spawn` (stream), `settings.read`, `env.get`, `env.set` |
+| clock / http / process / settings / env | `clock.now`, `clock.sleep`, `clock.after`, `clock.every`, `http.fetch`, `process.run`, `process.spawn` (stream), `process.open`, `process.send`, `process.end`, `process.read`, `process.signal`, `process.close` (2.1.336 から), `settings.read`, `env.get`, `env.set` |
 
 plugin が `engine.create` で足した noun の method も `<noun>.<method>` の event になる (結果は `{ value }` / `{ deny }`)。
 
 ### command hook の event (`classic.*`)
 
-`classic.PreToolUse`, `classic.PostToolUse`, `classic.PostToolUseFailure`, `classic.PostToolBatch`, `classic.PermissionRequest`, `classic.PermissionDenied`, `classic.UserPromptSubmit`, `classic.UserPromptExpansion`, `classic.SessionStart`, `classic.SessionEnd`, `classic.Setup`, `classic.Stop`, `classic.StopFailure`, `classic.SubagentStart`, `classic.SubagentStop`, `classic.PreCompact`, `classic.PostCompact`, `classic.PreModelSwitch`, `classic.PostModelSwitch`, `classic.Notification`, `classic.MessageDisplay`, `classic.Elicitation`, `classic.ElicitationResult`, `classic.TeammateIdle`, `classic.TaskCreated`, `classic.TaskCompleted`, `classic.ConfigChange`, `classic.InstructionsLoaded`, `classic.WorktreeCreate`, `classic.WorktreeRemove`, `classic.CwdChanged`, `classic.FileChanged`, `classic.DirectoryAdded`。
+`classic.PreToolUse`, `classic.PostToolUse`, `classic.PostToolUseFailure`, `classic.PostToolBatch`, `classic.PermissionRequest`, `classic.PermissionDenied`, `classic.UserPromptSubmit`, `classic.UserPromptExpansion`, `classic.SessionStart`, `classic.SessionEnd`, `classic.Setup`, `classic.Stop`, `classic.StopFailure`, `classic.Interrupt` (2.1.335 から), `classic.SubagentStart`, `classic.SubagentStop`, `classic.PreCompact`, `classic.PostCompact`, `classic.PreModelSwitch`, `classic.PostModelSwitch`, `classic.Notification`, `classic.MessageDisplay`, `classic.Elicitation`, `classic.ElicitationResult`, `classic.TeammateIdle`, `classic.TaskCreated`, `classic.TaskCompleted`, `classic.ConfigChange`, `classic.InstructionsLoaded`, `classic.WorktreeCreate`, `classic.WorktreeRemove`, `classic.CwdChanged`, `classic.FileChanged`, `classic.DirectoryAdded`。
 
 - engine がその classic hook を走らせる地点で、settings hook の有無に関係なく発火する
 - `e` は command hook の stdin と同じ JSON。`classic.PreToolUse` だけは `tool.call` と同じ envelope (`tool` / `tool_use_id` / 引数を平たく)
@@ -47,6 +47,7 @@ plugin が `engine.create` で足した noun の method も `<noun>.<method>` �
 
 - `on('*')` は全 event (plugin の noun の event も含む) を見る。自分のフレームには再入しない
 - `on('classic.*')` のように namespace で選べる。`on('!tool.*')` は否定
+- `$.process.open` の `open` と `send` は、`*` や glob の hook には `process.spawn` としてだけ届く (名前の `process.open` / `process.send` は名指した hook だけが聞く。2.1.336 で実測)。`end` / `read` / `signal` / `close` は `*` にも名前で届く
 - installed plugin では `*` と否定は telemetry の event を選ばない。`telemetry.log` か `telemetry.*` と名指しする
 - `tool.check` / `prompt.compose` / `prompt.autocomplete` は、読み込まれた plugin のどれかが hook している時だけ engine が上げる。hook を足すと、その event が全 tool call・全 system prompt の描画で走るようになる
 
@@ -135,6 +136,9 @@ Bash は `echo` で engine が allow したためダイアログ無し。`ui.ren
 - 実測 (2.1.333): `/compact` が会話に残す行の `session.append` の door は、`compact_boundary` の notice と要約の user 行が `compaction`、`<local-command-caveat>` と `<command-name>/compact</command-name>` の行が `command`、`<local-command-stdout>Compacted ...</local-command-stdout>` の行が `compaction` (origin は engine)。`/compact` の出力を door `command` の matcher で拾っていた hook は、出力の行を取りこぼす
 - 実測: `/model` は picker でも引数付きでも `command.run (model)` を通り、after は `classic.PostModelSwitch` の後に resolve する。`config.set` (`key: 'model'`) は既定として保存する時だけ起き、picker の「この session だけ」では起きない (2.1.299)
 - 起動直後と reload 直後は `session.start` より先に `ui.render` hook が走る (reload では既存の全 UserMessage が再 render される)。`session.start` で初期化する module 変数は、`ui.render` hook では初期値のままのことがある (実測)
+- `session.stop` は人の Stop で起きる観測専用の event: `{ isTurnRunning, source, via }` (`source` と `via` は 2.1.335 から、pinned)。`next(e)` は `{ isTurnRunning }` で、hook が何をしても Stop は進む。実測: 対話の turn 中の Esc と Ctrl+C は `{ isTurnRunning: true, source: 'user', via: 'terminal' }` (2.1.336)。stream-json (2.1.336 / 2.1.335) の `control_request` `interrupt` は `via: 'client'` で `source: 'user'`、frame の最上位に `interrupted_by: "session"` / `"system"` (SDK の `interrupt({ interruptedBy })` が付ける `@internal` の欄) があると `source` がその値になる。turn が無い時の stream-json の interrupt は `isTurnRunning: false` で起きる (型定義は「端末では turn が無ければ起きない」)。permission ダイアログの拒否・PermissionRequest hook の拒否・`$.turn.abort` では起きない。2.1.334 は `{ isTurnRunning }` だけ。別 session の Claude が実際に `source: 'session'` の Stop を送る経路は未確認
+- `classic.Interrupt` (settings の hook event `Interrupt`、2.1.335 から) は main の turn が中断で終わった時に 1 回起き、出力は無視される。`e` は共通欄に `source` / `reason` (`stop` / `permission_denied` / `rewind` / `other`) / `via?`。実測 (対話は 2.1.336、stream-json と `$.turn.abort` は 2.1.336 / 2.1.335): Esc・Ctrl+C は `user` / `stop` / `terminal`、permission ダイアログの Esc での拒否は `user` / `permission_denied` / `terminal`、PermissionRequest hook の `{ behavior: 'deny', interrupt: true }` は `system` / `permission_denied` (`via` 無し)、stream-json の interrupt は `session.stop` と同じ `source` で `stop` / `client`、`$.turn.abort` は `system` / `other` (`via` 無し)。turn の無い時の interrupt では起きない。settings の matcher は `source` に当たり、mod の `classic.Interrupt` は settings に `Interrupt` の hook が無くても上がる。turn の中断を漏れなく拾うなら `session.stop` でなくこちら。`rewind` は未確認
+- `session.start` の hook の中では `on()` を呼べる (2.1.335 から。2.1.334 は `after register() returned: on() is for register(); a hook may not register hooks` で throw)。外部 (`$.http.fetch`・MCP・設定) を見てから hook を足す用途。登録した hook はその plugin の先の hook の内側に座り、最初の turn から聞き、その `session.start` の hook が後で throw しても残る。`engine.create` / `plugin.register` / `session.start` を選ぶ pattern (`session.*` も) は throw (`a hook on session.start is for register()`)、`session.start` が settle した後 (timer 等) の `on()` も throw (`on() is for register() and a running session.start hook`)。最初の `session.start` で登録した `classic.SessionStart` は聞き逃した start (`source: 'startup'`) を 1 回聞く (hot reload の後の load では聞かない)。reload では `register` からやり直して `session.start` が登録し直すので、hook は重複しない (`-p` は 2.1.336 / 2.1.335、対話と reload は 2.1.336 で実測)
 - `session.end` の `reason` は `prompt_input_exit` (/exit・ctrl+c・ctrl+d) / `clear` / `resume` / `logout` / `other` (`-p` の完了・SIGINT / SIGTERM / SIGHUP・`/tui` 等の自己再起動) / `unload` (その plugin だけが off・uninstall された。その plugin の hook だけが聞き、session は続く)。予算は chain 全体で既定 1.5 秒。`kill -9` では起きない (実測)。実測 (2.1.333): local folder の marketplace から入れた plugin を対話の `/plugin disable <name>@<marketplace>` で off にすると、menu に `Turned off <name>. Applies when you close this menu.` と出た時点で `reason: 'unload'` が届く。hooks.json から module を外す reload では起きない (型定義も reload・update では何も上げないと書く)
 - `turn.start` / `turn.step` / `turn.complete` は main loop と subagent・teammate の turn の両方で起きる。区別は `e.agentId` (main では無い)。agent の spawn の内側にいた hook はその agent の `turn.start` / `turn.step` を聞かないが、`turn.complete` は spawner を含む全 hook が聞く
 - `prompt.submit` の `next(e)` は model の応答を待たず、prompt が session に入り turn が始まった時点 (実測で数 ms)、または実行中の turn の後ろに queue された時点で resolve する
