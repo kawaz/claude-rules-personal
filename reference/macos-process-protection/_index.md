@@ -276,7 +276,7 @@ data protection keychain はログインセッションの中でしか使えず�
 - なぜ守られるか: Keychain が、要求したプロセスの署名の entitlement から読める group を決める。entitlement は provisioning profile が許すものに限られ、他の開発者は同じ group を名乗れない (一次資料: TN3137、Apple DTS の回答 thread/685723)
 - 確かめ方: `codesign -d --entitlements - --xml <app>` に `keychain-access-groups` (または `com.apple.application-identifier`) があり、`<app>/Contents/embedded.provisionprofile` がある。unified log に `taskgated-helper` の `allowing entitlement(s) for <bundle id> due to provisioning profile` が出る。group を名乗らないバイナリから、同じ項目の読み出し・書き込み・更新・削除を試して、-34018 か -25300 で断られ、持ち主の値が変わらないことを見る
 - 使えること: Developer ID Application 署名、`--options runtime`、Explicit の App ID の profile の bundle で、group を名乗って generic password の追加・読み出し・更新・削除と、Secure Enclave の鍵 (`privateKeyUsage` だけ) の作成・署名・削除ができた。Apple Development 署名と wildcard の App ID の profile でも同じ。作った項目の accessible は `WhenUnlockedThisDeviceOnly` だった (pam-passkey の観測)
-- 画面のロック中に読めるか、書けるかは未観測。cache-warden のように利用者が離れている間も読み出す設計はここに依るので、当てにする前に観測する (accessible の名前は「unlock されている間」だが、macOS の画面のロックがこれに当たるかは確かめていない)
+- 画面のロックと再起動: 一度ログインした後は、画面のロック中も読める。再起動やログアウトの後は、ログインするまで読めない (kawaz が複数のプロダクトで繰り返し確かめた結果、2026-12-04 の申告。macOS の画面のロックは「unlock されていない」に当たらず、効くのはログインの有無)。利用者が離れている間 (画面のロック中) も読み出す設計はこれを当てにしてよく、再起動の後はログインまで止まる前提で作る。accessible の種類 (`WhenUnlocked` / `AfterFirstUnlock`) ごとに違うかは記録が無い
 - 根拠: 観測 (pam-passkey の観測)、一次資料 (TN3137、Apple DTS の回答)
 
 #### (b) ファイル型の Keychain の ACL
@@ -497,7 +497,6 @@ MUST を全部満たしていても、次は確かめていない。
 - Developer ID で署名した実物のバイナリのコアダンプ (観測は試験プログラムだけ)。`get-task-allow` のある対象で `ulimit -c` が 0 の時
 - Developer ID の designated requirement の ACL の項目を、同じ identifier と Team ID で hardened runtime なしに署名したビルドに差し込んだライブラリから読めるか (M3 の推定の部分)。System Keychain の項目での同じ観測
 - data protection keychain の access group (M4 の (a)) のうち、pam-passkey の観測に入っていないもの
-  - 画面のロック中の読み出しと書き込み (cache-warden の設計が当てにしている。未観測)
   - データベースのファイル (`keychain-2.db`) を古い写しに戻す差し戻しで、消した項目や古い値が戻るか (cache-warden の設計が当てにしている。未観測)
   - 本人確認を必須にした Secure Enclave の鍵を、差し込まれたコードが使おうとした時 (ダイアログが出るか)
   - sudo の PAM から降格して exec したプロセス、ssh のセッション、GUI のセッションが無いユーザから使えるか
