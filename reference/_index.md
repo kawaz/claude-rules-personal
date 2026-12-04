@@ -10,6 +10,7 @@
 - [session-state](session-state/_index.md) — 作業を新しいセッションへ引き継ぐ時に読む (既定は同 cwd に launch して send で渡すライブ引き継ぎ、clear / compaction 前は状態ファイル)。
 - [rules-authoring](rules-authoring/_index.md) — LLM ハーネスの rule / skill / reference / memory を書く・移す・改廃する時に読む。
 - [findings-recording](findings-recording.md) — 調査・検証結果を `docs/findings/` に残す時に読む (テンプレと委譲プロンプト)。
+- [dev-pub-repos](dev-pub-repos.md) — 新しいプロダクトのリポを作る時、公開版へ移す時に読む (`<name>-dev` の private で開発し公開は `<name>`、識別子は開発版と公開版で分ける、秘密は ACL 付き Keychain、鍵は Secure Enclave)。
 - [role-main](role-main/_index.md) — 統括メインがセッション開始時に読むロードリスト。
 
 ## 成果物の書き方
