@@ -7,7 +7,7 @@
 1. ホスト上の CLI が登録用の URL を 1 つ発行する。URL は `<webui の origin と path>/#register=<jwt>`。claims は `{ iss (発行 instance の id), sub (利用者の識別子), endpoint (登録を受ける入口の URL), rp_id, user_id, exp (10 分程度), jti }`
 2. jwt の署名は **登録ごとに生成する乱数 secret による HMAC**。検証者が発行者自身なので公開鍵は要らず、secret は発行 instance のメモリにだけ置いて `exp` で捨てる。永続鍵を持たない
 3. jwt は **fragment (`#`) で運ぶ**。fragment は server にも proxy log にも Referer にも乗らない
-4. ページは `/auth/challenge` で challenge を取り、`navigator.credentials.create()` を呼ぶ (`pubKeyCredParams` は `-7` (ES256) を先頭に `-257` (RS256) と `-8` (EdDSA)、`attestation: "none"`、`residentKey: "preferred"`、`userVerification: "required"`、`user.id` = jwt の `user_id`、`rp.id` = jwt の `rp_id`)
+4. ページは `/auth/challenge` で challenge を取り、`navigator.credentials.create()` を呼ぶ (`pubKeyCredParams` は `-7` (ES256) だけ、`attestation: "none"`、`residentKey: "preferred"`、`userVerification: "required"`、`user.id` = jwt の `user_id`、`rp.id` = jwt の `rp_id`)
 5. できた credential と jwt を jwt の `endpoint` の `/auth/register` に POST する
 6. 受けた側は jwt を HMAC で検証し、WebAuthn の登録検証を通し、**通ってから jti と challenge を消費する**。順序が逆だと、ブラウザ側の一時的な失敗 1 回で登録 URL が焼ける
 7. `{ sub, credential id, COSE 公開鍵, user_id, 登録時刻 }` を credential record として保存する
@@ -18,7 +18,12 @@
 
 attestation は `none` で足りる。「この credential を作ってよい人か」は jwt が既に担保しており、authenticator の出自証明は要件に無い。attestation を要求すると証明書チェーンの検証と信頼リストという管理対象が増えるだけになる。
 
-`pubKeyCredParams` の 3 つは、WebAuthn Level 3 §5.4 が幅広い authenticator に対応する RP に勧める組。COSE の番号で渡す。`-8` (EdDSA) は WebAuthn では Ed25519 に限られ、曲線まで決めた新しい番号 (`-9`、`-19`) は対応していない実装が多いので使わない (JOSE の `alg` で `"EdDSA"` を避けるのとは向きが逆になる)。**passkey の署名 alg 選定判断基準日: 2026-11-27** (選定を変えたらこの日付と根拠も一緒に更新する)
+`pubKeyCredParams` は COSE の番号で渡す。受け付ける alg は「今使っているもの」に「それより強いもの」を足していく方向でだけ増やし、同等か弱いもの (RS256、EdDSA) は並べない。並べた alg は全部、検証のコードと穴の面を増やす。
+- 今は ES256 (`-7`) だけ。この文書の想定する authenticator (Apple のプラットフォームの passkey) が作る credential は ES256 だけで、Secure Enclave の楕円曲線の鍵も P-256 だけ (根拠は reference の `auth-patterns/webhook-jws-jwks` の alg の節)
+- 次に足すのは ML-DSA (RFC 9964 の COSE の番号)。authenticator が対応したら、`pubKeyCredParams` の先頭に置き、ES256 は後ろに残す。1 つの利用者に複数の alg の credential を持てる record にしておく
+- 検証に使う alg は、登録の時に record へ保存した公開鍵の alg だけで決める。assertion の側が名乗る値で選ばない
+
+**passkey の署名 alg 選定判断基準日: 2026-12-05** (選定を変えたらこの日付と根拠も一緒に更新する)
 
 `residentKey: "preferred"` では、discoverable でない credential ができることがある。その credential は、`allowCredentials` を空にした認証 (利用者を先に特定しない入口) には出てこない。そういう入口しか持たないなら `"required"` にする。
 
@@ -49,7 +54,7 @@ WebAuthn の RP ID は origin ではなく **domain** で、credential は「今
 5. `authData.rpIdHash` が `sha256(rp_id)`
 6. UP と UV の flag が立っている (UV は必須にする)
 7. BE が 0 なのに BS が 1 なら拒否する。BS は「バックアップ可能な credential が今バックアップされている」ことを示すので、BE=0 と BS=1 の組は authenticator data として成立しない (L3 §7.1 はこの検査を無条件の step として置く)。通った BE / BS はそのまま credential record に保存する
-8. 公開鍵の `alg` が、`create()` に渡した `pubKeyCredParams` のどれかと一致する。鍵の `crv` も見る (`-7` は P-256、`-8` は Ed25519。L3 §5.8.5)
+8. 公開鍵の `alg` が、`create()` に渡した `pubKeyCredParams` のどれかと一致する。鍵の `crv` も見る (`-7` は P-256。L3 §5.8.5)
 9. `fmt` が `none` で `attStmt` が空。または `fmt` が `packed` で `attStmt` に `x5c` が無い (self attestation)。client は `attestation: "none"` を受けても、aaguid が全 0 の self attestation は書き換えずに通す (L3 §5.1.3)。後者は L3 §8.2 の手順で、credential 自身の公開鍵による署名を検証する。それ以外の `fmt` は拒否する
 10. credential id が 1023 byte 以下
 11. credential id が既存 record と重複しない
@@ -61,7 +66,7 @@ WebAuthn の RP ID は origin ではなく **domain** で、credential は「今
 1. `type` が `webauthn.get`
 2. `challenge`、`origin`、`crossOrigin`、`topOrigin`、`rpIdHash`、UP / UV、BE が 0 なのに BS が 1 なら拒否すること (L3 §7.2 でも無条件の step) は登録と同じ
 3. `userHandle` を record の `user_id` と照合する。`allowCredentials` を空にした認証では authenticator が必ず `userHandle` を返すので、present であることと一致の両方を見る。`allowCredentials` を渡した認証では、discoverable でない credential が `userHandle` を返さないことがあるので、record は credential id で引き、`userHandle` は present の時だけ一致を見る (L3 §5.2.2、§7.2)
-4. 署名 (`authData || sha256(clientDataJSON)`) を ES256 (加えて RS256 / Ed25519) で検証する。ES256 の署名は ASN.1 DER で届く (L3 §6.5.5)。WebCrypto の ECDSA の署名は r と s を固定長で連結した形なので、検証の前に変換する
+4. 署名 (`authData || sha256(clientDataJSON)`) を、record に保存した公開鍵の alg (今は ES256) で検証する。ES256 の署名は ASN.1 DER で届く (L3 §6.5.5)。WebCrypto の ECDSA の署名は r と s を固定長で連結した形なので、検証の前に変換する
 5. signCount は **record の値が非 0 なら「提示値 > record」を要求**する (提示 0 も退行として拒否)。record が 0 なら提示値をそのまま保存する。同期される passkey は常に 0 を返すので、0 のまま据え置く経路が要る
 6. `authenticatorData` の flags のうち **BE (backup eligible) / BS (backup state) を登録時・認証時ともに record へ記録**する。同期 passkey (BE=1) かデバイス束縛 (BE=0) かが保守 UI の手がかりになる。signCount が常に 0 なのが同期 passkey の常態であることは、BE=1 と対で読むと説明が付く。成立しない組 (2 の BE=0 かつ BS=1) の拒否を除き、BE / BS は認証の可否判定には使わない (手がかりに留める)
 7. BE は credential の作成時に決まり変わらない性質で (L3 §6.1.3 の MUST NOT change)、BS は時間とともに変わりうる。L3 §7.2 の「record の BE と提示の BE の一致を検証する」step は「backup state を RP の業務判断や方針に使う場合」に限った条件付きの step なので、可否判定に使わないこの設計では拒否条件にしない。record と食い違う BE を見たら、BS の変化と同じく保守 UI に出す異常として記録する (BS が 1 → 0 に落ちた credential は単一端末の紛失で失われうるので、追加登録を促す手がかりになる)

@@ -15,7 +15,7 @@
 - [multi-tab-token-refresh](multi-tab-token-refresh.md) — 複数タブ / プロセスで access token を共有しつつ安全に refresh する手順。
   複数タブ, refresh token, Web Locks, BroadcastChannel, rotate, 同時 refresh, タブ間共有
 - [webhook-jws-jwks](webhook-jws-jwks.md) — JWKS を信頼の根にした webhook 署名 (鍵管理ゼロ、body を JWT にする形と生の body に detached JWS で署名する形、alg の選び方、iss と jwks_url を別の設定値で持つ、鍵の寿命の比率で回す自動入れ替えと共有ストア、リプレイ窓、キャッシュの失効)。
-  webhook, 署名検証, JWKS, kid, jwks_url, application/jwt, detached JWS, 生の body に署名, express.raw, 既にある受け手に署名を足す, 検証は任意から必須へ, ES256 か Ed25519 か, 署名は r と s の連結, リプレイ, jti, 鍵 rotate, HMAC secret を持ちたくない, Standard Webhooks, 集約 JWKS, 401 と 400 の再送規則, stale な JWKS, 読み出し API の呼び手認証, Authorization Bearer の JWT, aud に受け口の URL, htm に method, nbf を断る, iat が未来, 時計が進んだ送り手, 401 の WWW-Authenticate, iss と配信の host, iss から jwks_url を作らない, 古いドメイン, 鍵の寿命, 鍵の入れ替え, 0.5L, 共有ストアに秘密鍵, Redis に鍵, 同時起動で鍵が 2 本, 不可分な操作, kid の採番, 未知 kid の取り直し, cooldown 30 秒, Cache-Control max-age, JWKS が空, 503 no-store, 起動で鍵を待たない, 鍵が読めない時の送信, 署名なしで送らない, stale の上限は max-age, 寿命を短くしてすぐ試す
+  webhook, 署名検証, JWKS, kid, jwks_url, application/jwt, detached JWS, 生の body に署名, express.raw, 既にある受け手に署名を足す, 検証は任意から必須へ, ES256 を選ぶ理由, 強い alg だけ足す, 署名は r と s の連結, リプレイ, jti, 鍵 rotate, HMAC secret を持ちたくない, Standard Webhooks, 集約 JWKS, 401 と 400 の再送規則, stale な JWKS, 読み出し API の呼び手認証, Authorization Bearer の JWT, aud に受け口の URL, htm に method, nbf を断る, iat が未来, 時計が進んだ送り手, 401 の WWW-Authenticate, iss と配信の host, iss から jwks_url を作らない, 古いドメイン, 鍵の寿命, 鍵の入れ替え, 0.5L, 共有ストアに秘密鍵, Redis に鍵, 同時起動で鍵が 2 本, 不可分な操作, kid の採番, 未知 kid の取り直し, cooldown 30 秒, Cache-Control max-age, JWKS が空, 503 no-store, 起動で鍵を待たない, 鍵が読めない時の送信, 署名なしで送らない, stale の上限は max-age, 寿命を短くしてすぐ試す
 
 ## 試した方式の記録 (今は使っていない)
 

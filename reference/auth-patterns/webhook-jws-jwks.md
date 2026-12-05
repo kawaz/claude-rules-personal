@@ -153,7 +153,7 @@ claims:  {
 - `alg` の既定は `"ES256"` (RFC 7518 §3.4。JOSE の ES256 は P-256 と SHA-256 まで決まる)。**alg 選定判断基準日: 2026-11-27** (選定を変えたらこの日付と根拠も一緒に更新する)
   - 第一の理由: Apple の環境で使える「取り出せない鍵」が、楕円曲線では P-256 だけ。Secure Enclave の楕円曲線の鍵は P-256 に限られ (Apple の文書 "Protecting keys with the Secure Enclave": "Works only with NIST P-256 elliptic curve keys")、Ed25519 の鍵は作れない。Apple のプラットフォームの認証器 (iCloud キーチェーンの passkey) が作る credential も ES256 (COSE の -7) だけ (WebKit の `LocalAuthenticator` は `pubKeyCredParams` に -7 が無ければ `NotSupportedError` を返す。AuthenticationServices の `ASCOSEAlgorithmIdentifier` に定義された値も `ES256` だけ。外付けのセキュリティキーは別の話)。なので、送り手の署名鍵をハードウェアに閉じ込める構成と、passkey の検証と鍵の扱いを 1 つにまとめる構成では、ES256 しか選べない
   - 第二の理由: ライブラリと受け手の対応が最も広い (IANA の JOSE の登録簿で `Recommended+`)
-  - `"Ed25519"` (RFC 9864 の fully-specified な識別子) を選んでよいのは、ハードウェアの鍵を使わず、S と R の両方のライブラリが `"Ed25519"` という識別子に対応している構成。識別子の対応はまだ揃っていない (JavaScript の `jose` は対応。PyJWT、golang-jwt、Rust の jsonwebtoken が載せるのは `"EdDSA"` だけ)。`"EdDSA"` は曲線が多義で非推奨になった (RFC 9864) ので、新しく使わない。ライブラリが `"EdDSA"` しか通さないなら ES256 にする
+  - 受け付ける alg は、ES256 により強いもの (下の ML-DSA) を足す方向でだけ増やす。`"Ed25519"` / `"EdDSA"` は ES256 と同じ 256 ビットの楕円曲線で強くならないので、並べない
   - ML-DSA (耐量子の署名) は JOSE に登録済みで (RFC 9964 の `ML-DSA-44` / `-65` / `-87`)、macOS 26 以降の Secure Enclave は ML-DSA-65 と -87 の鍵を持てる。今は既定にしない: 使える OS が限られ、ライブラリの対応が一部で (`jose` は対応、上の 3 つの文書には無い)、署名が数 KB になる
   - ES256 の JWS の署名は、r と s を 32 byte ずつ連結した 64 byte (RFC 7518 §3.4)。DER ではない。WebAuthn の署名は逆に DER なので (reference の `auth-patterns/passkey-registration-local-first`)、両方を扱うコードで取り違えない。自前で署名する時の形: WebCrypto の ECDSA と CryptoKit の `rawRepresentation` は 64 byte の連結で、そのまま JWS に使える。Security framework の `SecKeyCreateSignature` (X9.62 の ECDSA) と CryptoKit の `derRepresentation` は DER なので、連結に直す
 - `typ` は専用値にして検証する。他用途の JWT (ログイン token 等) が webhook として通るのを防ぐ (RFC 8725)。RFC 7515 §4.1.9 で `application/` 接頭辞は省略可・大文字小文字は無視なので、比較は正規化 (小文字化し `application/` 接頭辞を落とす) してから完全一致で見る
@@ -247,7 +247,7 @@ protected header: {
 - `jwks_url` の前の共有キャッシュは、置かないか、JWKS の経路はキャッシュしない設定にするか、`max-age` に従わせる (S の「JWKS の配信」の節)。`max-age` より長く持つ共有キャッシュを挟むと、取り直しても共有キャッシュの寿命の間は古い JWKS が返り、新しい鍵が拾えない
 - キャッシュは JWKS の応答の **`Cache-Control: max-age` まで**持ってよく、これが stale の上限。`max-age` は S が鍵の寿命から導いた値 (最小の寿命の 0.1 倍、上限 3600 秒) で、R は S の寿命を知らなくても入れ替えの時間割に追従できる。過ぎたら取り直し、取り直せなければそのキャッシュでは検証しない (401)。S が外した鍵の失効は `max-age` 以内に効く
 - fetch は https のみ、redirect を追わない、タイムアウト (数秒)、サイズ上限 (数十 KB)、リトライは頑張らない (次の受信で拾う)
-- JWK は、`algs` に許した alg の鍵の形 (ES256 は `kty: "EC"` と `crv: "P-256"`、Ed25519 は `kty: "OKP"` と `crv: "Ed25519"`) と `use: "sig"` (あれば) を確認してから取り込む。`alg` があれば `algs` にあるものだけ取り込む
+- JWK は、`algs` に許した alg の鍵の形 (ES256 は `kty: "EC"` と `crv: "P-256"`) と `use: "sig"` (あれば) を確認してから取り込む。`alg` があれば `algs` にあるものだけ取り込む
 
 ## body の無い request への適用 (読み出し API の呼び手認証)
 

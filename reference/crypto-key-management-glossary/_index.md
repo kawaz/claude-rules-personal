@@ -359,7 +359,7 @@
   - Ed25519 を選んでよいのは、ハードウェアの鍵を使わず、署名する側と検証する側の両方のライブラリが対応している構成。署名が決定的で、ECDSA のように署名ごとの乱数に安全性を預けない利点がある。
   - ML-DSA(耐量子の署名)は JOSE と COSE に登録済みで(RFC 9964)、macOS 26 以降の Secure Enclave も鍵を持てる。今は既定にしない。使える OS が限られ、ライブラリの対応が一部で、署名が数キロバイトになる。
   - 署名の形は場面で違う。JWS の ES256 は r と s を連結した64バイト、WebAuthn の ES256 は ASN.1 DER。両方を扱うコードで取り違えない。
-  - cw では、SE 鍵の署名(アイテムと PasskeyRegistry の保護)と passkey の検証が ES256。passkey を受け付ける側は、登録時に ES256(-7)、RS256(-257)、EdDSA(-8)の3つを受け付ける(WebAuthn Level 3 が、幅広い認証器に対応する RP に勧める組)。
+  - cw では、SE 鍵の署名(アイテムと PasskeyRegistry の保護)と passkey の検証が ES256。passkey を受け付ける側は、登録時に ES256(-7)だけを受け付ける。受け付ける alg は、今の選択により強いもの(ML-DSA)を足す方向でだけ増やし、同等か弱いもの(RS256、EdDSA)は並べない(reference の `auth-patterns/passkey-registration-local-first`)。
 
 ### 従(旧方式): ECIES(Elliptic Curve Integrated Encryption Scheme)
 
