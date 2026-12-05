@@ -31,6 +31,7 @@
 - [proxy-dump-design](proxy-dump-design/_index.md) — proxy / gateway / LB に通信の一時ダンプ (時限・容量上限・自動削除つきで request / response をファイルに残す口) を付ける実装パターン。
 - [auth-patterns](auth-patterns/_index.md) — 認証 (passkey 登録、複数タブの refresh、webhook 署名) の設計パターンと、今は使っていない peer 間相互認証・自分の endpoint の確定の記録。
 - [crypto-key-management-glossary](crypto-key-management-glossary/_index.md) — 暗号と鍵管理の用語集 (KDF、AEAD、鍵の包み方、HPKE、署名、PAKE、SE / TPM、FIDO。用語ごとの保証・弱点・新規開発での推奨)。
+- [p256-pqc-migration](p256-pqc-migration.md) — ECDSA P-256 をいつまで使えるか・何へ移すか (Chrome の P-256 CA 信頼停止 2027-03-15、TLS の `X25519MLKEM768`、ES256 / ML-DSA、Secure Enclave の鍵、メールサーバの証明書)。
 - [macos-process-protection](macos-process-protection/_index.md) — macOS で秘密 (鍵、token、判定の結論) をメモリに持つ daemon / agent / CLI を、同じ uid の他のプロセスから守る最低限の条件と、守りを確かめる時の決まり (hardened runtime, entitlement, data protection keychain の access group, Keychain の ACL, 入力をコードとして実行する口)。
 - [bark-push](bark-push.md) — ユーザへのスマホ通知をアプリに組み込みたい時に読む。
 - [local-translate](local-translate.md) — 英文をクラウドを使わずに日本語へ訳したい時に読む (translate-server、OpenAI 互換 API、`chat_template_kwargs`、段落分割の指針)。
