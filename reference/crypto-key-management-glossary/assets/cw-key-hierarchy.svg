@@ -58,10 +58,10 @@
 <text x="360.0" y="154.0" text-anchor="middle" font-size="13" fill="#1a202c">Touch ID スロットの F</text>
 <text x="600.0" y="154.0" text-anchor="middle" font-size="13" fill="#1a202c">passkey スロットの F</text>
 <text x="840.0" y="154.0" text-anchor="middle" font-size="13" fill="#1a202c">リカバリキースロットの F</text>
-<rect x="124.0" y="88.0" width="112.0" height="20.0" fill="#ffffff" fill-opacity="0.92"/>
-<text x="128.0" y="102.0" text-anchor="start" font-size="12" fill="#2d3748">ECDH + ML-KEM 復号</text>
-<rect x="364.0" y="88.0" width="112.0" height="20.0" fill="#ffffff" fill-opacity="0.92"/>
-<text x="368.0" y="102.0" text-anchor="start" font-size="12" fill="#2d3748">ECDH + ML-KEM 復号</text>
+<rect x="124.0" y="88.0" width="140.0" height="20.0" fill="#ffffff" fill-opacity="0.92"/>
+<text x="128.0" y="102.0" text-anchor="start" font-size="12" fill="#2d3748">ECDH + ML-KEM-1024 復号</text>
+<rect x="364.0" y="88.0" width="140.0" height="20.0" fill="#ffffff" fill-opacity="0.92"/>
+<text x="368.0" y="102.0" text-anchor="start" font-size="12" fill="#2d3748">ECDH + ML-KEM-1024 復号</text>
 <text x="360.0" y="269.0" text-anchor="middle" font-size="13" fill="#1a202c">KEK = HKDF(D ‖ F)</text>
 <text x="600.0" y="269.0" text-anchor="middle" font-size="13" fill="#1a202c">KEK = HKDF(D ‖ F)</text>
 <text x="840.0" y="269.0" text-anchor="middle" font-size="13" fill="#1a202c">KEK = HKDF(D ‖ F)</text>
@@ -72,7 +72,7 @@
 <text x="1060.0" y="374.0" text-anchor="middle" font-size="13" fill="#1a202c">(D で暗号化して保存し、</text>
 <text x="1060.0" y="392.0" text-anchor="middle" font-size="13" fill="#1a202c">発行時刻と寿命を AAD で保護)</text>
 <text x="600.0" y="469.0" text-anchor="middle" font-size="13" fill="#1a202c">vault ラップ = HKDF(D ‖ S ‖ P)</text>
-<text x="600.0" y="559.0" text-anchor="middle" font-size="13" fill="#1a202c">vault 秘密鍵 (従来の曲線 + ML-KEM)</text>
+<text x="600.0" y="559.0" text-anchor="middle" font-size="13" fill="#1a202c">vault 秘密鍵 (P-384 + ML-KEM-1024)</text>
 <text x="600.0" y="660.0" text-anchor="middle" font-size="13" fill="#1a202c">各アイテム</text>
 <text x="600.0" y="678.0" text-anchor="middle" font-size="13" fill="#1a202c">(AAD に item ID と版)</text>
 <rect x="604.0" y="600.0" width="99.7" height="20.0" fill="#ffffff" fill-opacity="0.92"/>

@@ -633,14 +633,14 @@ cw の設計は、ここまでの用語のほぼすべてを組み合わせた�
 
 | cw の部品 | 使う用語 | 役割 |
 | --- | --- | --- |
-| デバイス要素 D | Secure Enclave、ECDH、HKDF | 認証なしの SE 鍵で ECDH し、ホストにしか計算できない値を作る |
+| デバイス要素 D | Secure Enclave、ECDH、ML-KEM、HKDF | 認証なしの SE の P-256 の鍵の ECDH と、SE の ML-KEM-1024 の鍵で固定の暗号文を decapsulate した値を HKDF に入れ、ホストにしか計算できない値を作る |
 | パスフレーズ要素 P | Argon2id、AEAD、AAD | Argon2id の結果を D で暗号化して保存し、発行時刻と寿命を AAD で保護する |
-| Touch ID スロットの F | Secure Enclave、アクセス制御、ECDH | biometry 付きの SE 鍵で ECDH する |
+| Touch ID スロットの F | Secure Enclave、アクセス制御、ECDH、ML-KEM | biometry 付きの SE の P-256 と ML-KEM-1024 の鍵で、D と同じ形で作る |
 | passkey スロットの F | WebAuthn、PRF 拡張、rpId | 複数の rpId に登録した passkey の PRF 出力 |
 | リカバリキースロットの F | CSPRNG | 印刷して保管するランダム値 |
 | 各スロットの KEK | HKDF、keyslot | HKDF(D ‖ F)、info にスロット種別を入れる。全スロット共通の解錠鍵 S を包む |
 | vault ラップ | HKDF、AEAD、AAD、keyslot | HKDF(D ‖ S ‖ P) で vault 秘密鍵を包む。パスフレーズを変えたときに包み直すのはここだけ |
-| vault 鍵 | ハイブリッドの KEM(ML-KEM と従来の鍵)、HPKE | 公開鍵で書き込み、秘密鍵で読み出す。ML-KEM の強さ(768 か 1024)は cw で未裁定 |
+| vault 鍵 | ハイブリッドの KEM(MLKEM1024-P384)、HPKE | 公開鍵で書き込み、秘密鍵で読み出す。KEM は ML-KEM-1024 と P-384 の組(CFRG の案、HPKE の KEM ID 0x0051)。開くのは cw だけで他の実装と通じる必要が無いので、既製の実装が広い X-Wing (ML-KEM-768) より強い組を採る(cw の裁定、2026-12-05) |
 | 各アイテム | HPKE、AEAD、AAD、電子署名 | item ID と版を AAD に入れて、既存の暗号文を別のアイテムへ移すことを防ぐ。丸ごとの差し替えは、書き手の署名で防ぐ |
 | PasskeyRegistry | 電子署名、TOFU / ピン留め | SE の署名鍵 `K_sig` で完全性を守り、ロールも記録する |
 | メモリ上の値 | SecretBytes / zeroize | ttl ごとに破棄する |
