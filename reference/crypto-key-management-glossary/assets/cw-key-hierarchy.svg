@@ -72,7 +72,7 @@
 <text x="1060.0" y="374.0" text-anchor="middle" font-size="13" fill="#1a202c">(D で暗号化して保存し、</text>
 <text x="1060.0" y="392.0" text-anchor="middle" font-size="13" fill="#1a202c">発行時刻と寿命を AAD で保護)</text>
 <text x="600.0" y="469.0" text-anchor="middle" font-size="13" fill="#1a202c">vault ラップ = HKDF(D ‖ S ‖ P)</text>
-<text x="600.0" y="559.0" text-anchor="middle" font-size="13" fill="#1a202c">vault 秘密鍵 (X25519 + ML-KEM)</text>
+<text x="600.0" y="559.0" text-anchor="middle" font-size="13" fill="#1a202c">vault 秘密鍵 (従来の曲線 + ML-KEM)</text>
 <text x="600.0" y="660.0" text-anchor="middle" font-size="13" fill="#1a202c">各アイテム</text>
 <text x="600.0" y="678.0" text-anchor="middle" font-size="13" fill="#1a202c">(AAD に item ID と版)</text>
 <rect x="604.0" y="600.0" width="99.7" height="20.0" fill="#ffffff" fill-opacity="0.92"/>
