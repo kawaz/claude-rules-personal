@@ -20,7 +20,9 @@
 | --- | --- |
 | 鍵をどう作るか | 鍵の導出 |
 | データをどう守るか | 共通鍵暗号と完全性、鍵の包み方 |
-| 鍵をどう配り、どう信頼するか | 公開鍵暗号と署名、鍵の表現と信頼、パスワード認証プロトコル、FIDO |
+| 鍵をどう配り、どう信頼するか | 公開鍵暗号と署名、耐量子暗号 (PQC)、鍵の表現と信頼、パスワード認証プロトコル、FIDO |
+
+耐量子暗号 (PQC) の節は、公開鍵暗号と署名の部品を量子計算機に破られないものへ替える時の用語で、前の節の HPKE と電子署名の項から参照します。
 | 鍵をどこに置くか | ハードウェアによる保護、実装上の概念 |
 
 ### 略語一覧
@@ -34,16 +36,21 @@
 | ACL | Access Control List | アクセス制御リスト |
 | AEAD | Authenticated Encryption with Associated Data | 認証付き暗号 |
 | AES | Advanced Encryption Standard | 標準のブロック暗号 |
+| AKP | Algorithm Key Pair | JOSE と COSE の鍵の型。ML-DSA の鍵を表す(RFC 9964) |
 | ASIC | Application-Specific Integrated Circuit | 特定の計算専用のチップ |
 | AUK | Account Unlock Key | 1Password のアカウント解錠鍵 |
 | BCP | Best Current Practice | IETF の「現時点の最善の慣行」文書 |
 | CBC | Cipher Block Chaining | 暗号ブロック連鎖モード |
 | CBOR | Concise Binary Object Representation | JSON に似たバイナリ形式 |
+| CFRG | Crypto Forum Research Group | IETF と並ぶ研究組織の中の、暗号の研究グループ。暗号の方式の案を文書にする |
 | ChaCha20 / XChaCha20 | 固有名。ChaCha はダンスの「チャチャ」(前作 Salsa20 の「サルサ」に続く命名)、20 はラウンド数。X は eXtended(nonce を伸ばした版) | Salsa20 を改良したストリーム暗号(D. J. Bernstein) |
+| CNSA | Commercial National Security Algorithm Suite | NSA が国家安全保障システム向けに定めた暗号方式の一覧 |
 | COSE | CBOR Object Signing and Encryption | CBOR 版の JOSE |
+| CRYSTALS | 固有名。NIST の公募に提出された格子暗号の方式群の名前 | Kyber(ML-KEM の元)と Dilithium(ML-DSA の元)を含む |
 | CSPRNG | Cryptographically Secure Pseudo-Random Number Generator | 暗号論的擬似乱数生成器 |
 | CTAP | Client to Authenticator Protocol | ブラウザと FIDO 認証器の間のプロトコル |
 | CTR | Counter mode | カウンタモード。頭字語ではなく counter の縮約 |
+| ctx | context | ML-DSA の署名と検証に渡す文脈の値 |
 | DEK / KEK | Data Encryption Key / Key Encryption Key | データ暗号鍵 / 鍵暗号鍵 |
 | DHKEM | Diffie-Hellman based KEM | DH 鍵共有で作る KEM(HPKE の部品) |
 | E2E | End-to-End | 端末間で暗号化し、途中のサーバには読めない |
@@ -52,18 +59,23 @@
 | ECIES | Elliptic Curve Integrated Encryption Scheme | 楕円曲線の公開鍵暗号方式 |
 | EdDSA | Edwards-curve Digital Signature Algorithm | Edwards 曲線の署名。Ed25519 はその一種 |
 | ES256 | ECDSA using P-256 and SHA-256(JOSE)/ ECDSA w/ SHA-256(COSE) | JOSE では P-256 まで固定したアルゴリズム名。COSE の ES256(-7)は曲線を固定せず、WebAuthn が P-256 に限定する |
+| EUF-CMA | Existential Unforgeability under Chosen Message Attack | 存在的偽造不能。署名させていないメッセージの署名を作れない |
 | FIDO | Fast IDentity Online | パスワードに代わる認証の業界標準 |
 | FIPS | Federal Information Processing Standards | 米国政府の情報処理標準 |
 | GCM | Galois/Counter Mode | AES の AEAD モード |
 | GHASH | (GCM の Hash。G は Galois) | GCM の中で改ざん検知を担うハッシュ |
 | HKDF | HMAC-based Key Derivation Function | HMAC を使った鍵導出 |
 | HMAC | Hash-based Message Authentication Code | ハッシュを使ったメッセージ認証コード |
+| HNDL | Harvest Now, Decrypt Later | 今集めた暗号文を後で解読する攻撃 |
 | HPKE | Hybrid Public Key Encryption | 標準化された公開鍵暗号の組み立て方 |
 | HSM | Hardware Security Module | サーバ用の鍵管理装置 |
+| IANA | Internet Assigned Numbers Authority | プロトコルの番号や名前の登録を管理する組織 |
 | IETF | Internet Engineering Task Force | RFC を作るインターネットの標準化団体 |
 | IV | Initialization Vector | 初期化ベクトル |
 | JOSE | JSON Object Signing and Encryption | JWK、JWS など JSON 版の暗号形式の群 |
 | JWK / JWKS | JSON Web Key / JWK Set | JSON 形式の鍵 / その集合 |
+| JWS | JSON Web Signature | JSON 版の署名の形式 |
+| JWT | JSON Web Token | JWS などで署名した JSON のトークン |
 | KDF | Key Derivation Function | 鍵導出関数 |
 | KEM | Key Encapsulation Mechanism | 鍵カプセル化方式 |
 | KMS | Key Management Service | クラウドの鍵管理サービス |
@@ -71,7 +83,9 @@
 | MAC | Message Authentication Code | メッセージ認証コード |
 | ML-DSA | Module-Lattice-Based Digital Signature Algorithm | 格子に基づく耐量子の署名(FIPS 204) |
 | ML-KEM | Module-Lattice-Based Key-Encapsulation Mechanism | 格子に基づく耐量子の鍵カプセル化(FIPS 203) |
+| NIST | National Institute of Standards and Technology | 米国の標準化機関。FIPS を定める |
 | nonce | number used once | 一度だけ使う値 |
+| NSA | National Security Agency | 米国家安全保障局 |
 | OAEP | Optimal Asymmetric Encryption Padding | RSA 暗号化用のパディング |
 | OPAQUE | 英単語の opaque(不透明、中が見えない)をそのまま使った方式名。展開形はない | 非対称 PAKE の方式名 |
 | OPRF | Oblivious Pseudo-Random Function | 紛失通信型の擬似乱数関数 |
@@ -83,6 +97,7 @@
 | PKCS | Public-Key Cryptography Standards | RSA 社が定めた公開鍵暗号の標準群 |
 | PKI | Public Key Infrastructure | 証明書で公開鍵を信頼する仕組み |
 | Poly1305 | 造語。Poly(Polynomial、多項式)+ 1305(計算に使う素数 2¹³⁰−5) | ChaCha20-Poly1305 で改ざん検知を担う使い捨ての MAC |
+| PQC | Post-Quantum Cryptography | 耐量子暗号 |
 | PRF | Pseudo-Random Function | 擬似乱数関数 |
 | RFC | Request for Comments | IETF の標準文書 |
 | RP | Relying Party | passkey で認証を受ける側のサービス |
@@ -97,6 +112,7 @@
 | SRI | Subresource Integrity | 読み込むファイルの完全性検証 |
 | SRP | Secure Remote Password | PAKE の一種 |
 | SSO | Single Sign-On | 1回のログインで複数のサービスに入れる仕組み |
+| SUF-CMA | Strong Unforgeability under Chosen Message Attack | 強偽造不能。署名させたメッセージについても別の有効な署名を作れない |
 | TEE | Trusted Execution Environment | 隔離された実行環境 |
 | TLS | Transport Layer Security | 通信の暗号化(HTTPS の下層) |
 | TOFU | Trust On First Use | 初回に見た鍵を信頼する方式 |
@@ -318,7 +334,7 @@
 - **何か**: 公開鍵暗号を「KEM + KDF + AEAD」の3つの部品で組み立てる標準(RFC 9180)。この節の ECDH と、前の節の HKDF・AEAD を束ねる枠のような用語。
 - **目的**: 公開鍵で任意のデータを暗号化する方法を、安全な組み合わせとして固定する。
 - **仕組み**: 中の部品の対応は次の通り。
-  - **KEM(鍵カプセル化)**: 使い捨ての共有鍵を作り、受信者だけが取り出せる形にする。DHKEM(X25519, HKDF-SHA256) は、X25519 の ECDH と HKDF でこれを実現する。
+  - **KEM(鍵カプセル化)**: 使い捨ての共有鍵を作り、受信者だけが取り出せる形にする。DHKEM(X25519, HKDF-SHA256) は、X25519 の ECDH と HKDF でこれを実現する。KEM そのものと ECDH との違いは「耐量子暗号 (PQC)」の節の KEM の項。
   - **KDF**: 共有鍵から AEAD の鍵と nonce を作る。HKDF-SHA256。
   - **AEAD**: データ本体を暗号化する。ChaCha20-Poly1305 か AES-256-GCM。
 - **保証**: 受信者の秘密鍵の持ち主だけが復号できる。暗号化のたびに鍵が変わるので、nonce の再利用が起きない。
@@ -328,7 +344,7 @@
   - 基本モードは送信者を認証しない。公開鍵を知っていれば誰でも暗号文を作れるので、AAD が防ぐのは既存の暗号文を別の文脈へ移すことだけで、暗号文を丸ごと作り直して差し替えることは防がない。誰が書いたかは別に署名で保証する。
   - 前方秘匿性がない。受信者の秘密鍵が漏れると、その鍵で暗号化した過去の暗号文もすべて読まれる。
   - X25519 や P-256 の鍵共有は、十分な規模の量子計算機で破られる。暗号文を長く保存する用途では、今のうちに盗まれた暗号文が後から復号される対象になる。
-- **推奨**: 外から見たときは「スイートを1つ選んでライブラリに渡す」だけで、中の部品を個別に選ぶ必要はない。スイートは DHKEM(X25519, HKDF-SHA256)、HKDF-SHA256、ChaCha20-Poly1305 の組み合わせ。Rust なら `hpke` クレートがある。保存する暗号文には、書き手の署名を添える。保存する暗号文は、耐量子の KEM(ML-KEM)を従来の鍵と組み合わせるハイブリッドの KEM にする。今傍受・窃取された暗号文が、後で解読される(HNDL)ため。既製のスイートで CryptoKit と Rust の両方にあるのは X-Wing(ML-KEM-768 + X25519)だけで、ML-KEM-1024 の組(MLKEM1024-P384)は Rust の `hpke` にだけある(reference の `p256-pqc-migration` の Secure Enclave の節)。**公開鍵暗号 選定判断基準日: 2026-12-05**(選定を変えたらこの日付と根拠も一緒に更新する)
+- **推奨**: 外から見たときは「スイートを1つ選んでライブラリに渡す」だけで、中の部品を個別に選ぶ必要はない。スイートは DHKEM(X25519, HKDF-SHA256)、HKDF-SHA256、ChaCha20-Poly1305 の組み合わせ。Rust なら `hpke` クレートがある。保存する暗号文には、書き手の署名を添える。保存する暗号文は、耐量子の KEM(ML-KEM)を従来の鍵と組み合わせるハイブリッドの KEM にする。今傍受・窃取された暗号文が、後で解読される(HNDL)ため。組の選び方(X-Wing と MLKEM1024-P384)は「耐量子暗号 (PQC)」の節のハイブリッドの KEM の項。**公開鍵暗号 選定判断基準日: 2026-12-05**(選定を変えたらこの日付と根拠も一緒に更新する)
 
 書き手と読み手で、3つの部品が受け持つ所は次の通り。書き手は受信者の公開鍵だけを持ち、読み手は秘密鍵を持つ。AAD は両方で同じ値を渡す。
 
@@ -356,8 +372,8 @@
 - **SPOF・弱点**: 秘密鍵が漏れれば、誰でも偽造できる。ECDSA は乱数が偏ると秘密鍵が漏れる。署名は暗号化ではないので秘密を守らず、値が毎回変わりうるので鍵の材料にもならない。
 - **推奨**: 自分で作って手元で検証する鍵の署名は、ML-DSA-87 と ES256 のハイブリッド。両方の鍵を Secure Enclave に置き、組み方 (前置きと、ML-DSA の ctx に Label を入れる形) は RFC 10073 (Composite ML-DSA) に倣う。この組は RFC 10073 の一覧に無い(ML-DSA-87 の相手は P-384 など)が、SE で扱えない鍵を署名に使うことの方が、強さの段の差より危ういので、SE の中だけで組める組を採る(cw の裁定、2026-12-05)。相手が alg を決める署名(passkey、外部の受け手に送る JWS)は ES256 で、相手が対応したら ML-DSA を足す。**署名 alg 選定判断基準日: 2026-12-05**(選定を変えたらこの日付と根拠も一緒に更新する)
   - 第一の理由は、Apple の環境で使える「取り出せない鍵」が、楕円曲線では P-256 だけであること。Secure Enclave の楕円曲線の鍵は P-256 に限られ、Ed25519 の鍵は作れない。Apple のプラットフォームの認証器(iCloud キーチェーンの passkey)が作る credential も ES256(COSE の -7)だけ。署名鍵をハードウェアに閉じ込める構成と、passkey の検証と鍵の扱いを1つにまとめる構成では、ES256 しか選べない。第二の理由は、ライブラリと相手側の対応が最も広いこと。根拠にした一次資料は reference の `auth-patterns/webhook-jws-jwks` の alg の項に並べてある。
-  - Ed25519 は ES256 と同じ 256 ビットの楕円曲線で、強くならないので候補に並べない。受け付ける alg は、今の選択により強いものを足す方向でだけ増やす。
-  - ML-DSA(耐量子の署名)は JOSE と COSE に登録済みで(RFC 9964。COSE の番号は ML-DSA-44 / 65 / 87 が -48 / -49 / -50)、macOS 26 以降の Secure Enclave も鍵を持てる。単独でなく従来の署名とのハイブリッドにする。2 つの署名を同じメッセージに素朴に並べると、片方を剥がして単体の署名として通せるなどの問題がある(RFC 10073 の 9.2、9.3 節)。署名が数キロバイトになるので、HTTP のヘッダや Cookie に載せる JWS では大きさに注意する(reference の `p256-pqc-migration`)。
+  - Ed25519 は ES256 と同じ 256 ビットの楕円曲線で、強くならないので候補に並べない(受け付ける alg の増やし方は「耐量子暗号 (PQC)」の節の crypto agility の項)。
+  - ML-DSA の段、大きさ、JOSE と COSE の登録は「耐量子暗号 (PQC)」の節の ML-DSA の項、2 つの署名を素朴に並べる形の問題と RFC 10073 の組み方は同じ節のハイブリッドの署名の項。
   - 署名の形は場面で違う。JWS の ES256 は r と s を連結した64バイト、WebAuthn の ES256 は ASN.1 DER。両方を扱うコードで取り違えない。
   - cw では、SE 鍵の署名(アイテムと PasskeyRegistry の保護)は ML-DSA-87 と ES256 のハイブリッドで、passkey の検証は ES256(認証器が決める)。passkey を受け付ける側は、登録時に ES256(-7)だけを受け付ける。受け付ける alg は、今の選択により強いもの(ML-DSA)を足す方向でだけ増やし、同等か弱いもの(RS256、EdDSA)は並べない(reference の `auth-patterns/passkey-registration-local-first`)。
 
@@ -380,6 +396,122 @@
 - **守るもの**: 共有される DEK。
 - **SPOF・弱点**: 鍵が大きく(2048bit 以上)、処理も遅い。古いパディング方式(PKCS#1 v1.5)は攻撃されやすい。
 - **推奨**: 新規では選ばない。暗号化は HPKE、署名は ES256 を使う。
+
+## 耐量子暗号 (PQC)
+
+十分な規模の量子計算機は、今の公開鍵暗号 (RSA と、X25519、P-256 などの楕円曲線) を破ります。耐量子暗号 (PQC) は、量子計算機でも解くのが難しいとされる問題に基づく公開鍵暗号で、NIST が鍵カプセル化の ML-KEM (FIPS 203) と署名の ML-DSA (FIPS 204) を標準にしました。共通鍵暗号とハッシュは、鍵長と出力長を十分に取れば足ります (「共通鍵暗号と完全性」の AES)。この節の用語は、前の節の HPKE と電子署名の部品を耐量子のものに替える時と、従来の方式と組み合わせる (ハイブリッドにする) 時に出てきます。新規開発では、暗号化も署名も従来の方式とのハイブリッドにし、暗号化 (鍵の合意) の側から先に移します。どの方式とどの段を選ぶかは外部の情勢で変わるので、推奨には選定判断基準日を付けます。
+
+### KEM(Key Encapsulation Mechanism、鍵カプセル化) / encapsulate と decapsulate
+
+- **何か**: 受信者の公開鍵に向けて、共有の秘密 (共通鍵の材料) と、それを運ぶ暗号文を作る方式。送り手の操作を encapsulate (カプセルに入れる)、受信者の操作を decapsulate (カプセルを開ける) と呼ぶ。HPKE の部品の KEM はこれ。
+- **目的**: 受信者の公開鍵だけを知っている送り手と、秘密鍵の持ち主の間で、共通鍵を共有する。
+- **仕組み**: 送り手は受信者の公開鍵で encapsulate し、乱数から共有の秘密と暗号文を作る。暗号文を受信者に届け、受信者は秘密鍵で decapsulate して同じ共有の秘密を取り出す。ECDH との違いは次の通り。
+  - ECDH は、両者が自分の秘密鍵と相手の公開鍵から同じ値を計算する。固定の 2 つの鍵の間なら、何度計算しても同じ値になり、暗号文のやり取りは要らない。
+  - KEM の共有の秘密は encapsulate の時の乱数で決まり、毎回変わる。送り手は自分の鍵ペアを持たず、暗号文を受信者に届けないと共有できない。
+  - なので KEM は、固定の 2 つの鍵から決まる値を作る使い方 (固定の相手との ECDH) の代わりにはならない。KEM で似た値を作るなら、一度作った暗号文を保存しておき、それを毎回 decapsulate する形になる (cw の D の耐量子の側。「ハードウェアによる保護」の Secure Enclave)。
+  - HPKE の DHKEM は、使い捨ての鍵ペアと受信者の公開鍵の ECDH で、KEM の形を作ったもの。
+- **保証**: 秘密鍵の持ち主だけが、暗号文から共有の秘密を取り出せる。
+- **守るもの**: 共有した共通鍵と、それで暗号化したデータ。
+- **SPOF・弱点**: 送り手を認証しない (公開鍵を知っていれば誰でも encapsulate できる)。受信者の公開鍵が本物であることは別に確かめる。秘密鍵が漏れると、その公開鍵に向けた過去の暗号文の共有の秘密がすべて取り出せる。
+- **推奨**: 単体で使わず、HPKE の KEM として使う。耐量子にするなら、下のハイブリッドの KEM にする。
+
+ECDH と KEM で、値を作る手順を並べると次の通り。
+
+![ECDH は両者が同じ値を計算し、KEM は送り手が encapsulate で作った暗号文を受け手が decapsulate で開ける](assets/ecdh-vs-kem.svg)
+
+### ML-KEM(FIPS 203)
+
+- **何か**: 格子に基づく耐量子の KEM。NIST の標準 FIPS 203 (2024-08) で、CRYSTALS-Kyber を元にしたもの。
+- **目的**: 量子計算機でも破れない形で、共通鍵を共有する。
+- **仕組み**: 段は 3 つで、数字が大きいほど強く、大きい。大きさはバイト数 (FIPS 203 の Table 3)。共有の秘密はどの段も 32 バイト。比較として、X25519 の公開鍵は 32 バイト。
+  - **ML-KEM-512**: NIST の強さの区分 1。公開鍵 800、暗号文 768。
+  - **ML-KEM-768**: 区分 3。公開鍵 1184、暗号文 1088。
+  - **ML-KEM-1024**: 区分 5。公開鍵 1568、暗号文 1568。
+  - macOS 26 / iOS 26 以降の Secure Enclave は、ML-KEM-768 と ML-KEM-1024 の鍵を作れる。SE の鍵にできるのは decapsulate だけ (「ハードウェアによる保護」の Secure Enclave)。
+- **保証**: 公開鍵と暗号文から共有の秘密を求めるのは、量子計算機でも難しいとされる。
+- **守るもの**: 共有の秘密と、それで暗号化したデータ。
+- **SPOF・弱点**: 方式も実装も新しく、楕円曲線ほどの実績が無い (Rust の `ml-kem` crate などは第三者の監査を受けていない)。公開鍵と暗号文が X25519 の数十倍の大きさになる。
+- **推奨**: 単独でなく、下のハイブリッドの KEM で使う。段は 768 か 1024 にする。HPKE の ML-KEM の案 (draft-ietf-hpke-pq) は、ML-KEM はまだ新しく、新しい解析で強さが少し下がっても余裕が残るよう、512 より 768 か 1024 を選ぶよう勧めている。長く秘密にしておくデータは 1024 (CNSA 2.0 が認める段。cw のアイテムの暗号化と D はこの段)。**耐量子の KEM 選定判断基準日: 2026-12-06**(選定を変えたらこの日付と根拠も一緒に更新する)
+
+### ML-DSA(FIPS 204)
+
+- **何か**: 格子に基づく耐量子の署名。NIST の標準 FIPS 204 (2024-08) で、CRYSTALS-Dilithium を元にしたもの。
+- **目的**: 量子計算機でも偽造できない署名を作る。
+- **仕組み**: 段は 3 つ。大きさはバイト数 (FIPS 204 の表。RFC 9964 にも同じ表がある)。比較として、ES256 の公開鍵は 65、署名は 64 (JWS の形)。
+  - **ML-DSA-44**: NIST の強さの区分 2。公開鍵 1312、署名 2420。
+  - **ML-DSA-65**: 区分 3。公開鍵 1952、署名 3309。
+  - **ML-DSA-87**: 区分 5。公開鍵 2592、署名 4627。
+  - **ctx**: 署名と検証に渡す、255 バイト以下の文脈の値 (既定は空)。違う ctx で作った署名は検証で通らないので、用途を分ける (ドメイン分離) のに使える。JOSE と COSE で ML-DSA を単体で使う時は、ctx を空にしなければならない (RFC 9964、MUST)。ハイブリッドの署名では ctx に Label を入れる (下のハイブリッドの署名)。
+  - **署名は決定的でない**: FIPS 204 の既定の署名 (hedged) は、署名のたびに乱数を混ぜる。乱数を使わない決定的な版は任意の扱い。Secure Enclave の ML-DSA は、同じ鍵で同じメッセージに署名しても毎回違う署名を返した (観測: M1 Max、macOS 26.5.2、2026-12-05。cache-warden-dev の `docs/findings/2026-12-05-pqc-se-and-hybrid-survey.md`)。Ed25519 と違い、署名の値を比べて同じものと判定することはできない。
+  - **JOSE と COSE の登録**: RFC 9964 (2026-05) で登録済み。JOSE の `alg` は `ML-DSA-44` / `ML-DSA-65` / `ML-DSA-87`、COSE の番号は -48 / -49 / -50。鍵の型は新しく定めた `AKP`。
+  - macOS 26 / iOS 26 以降の Secure Enclave は、ML-DSA-65 と ML-DSA-87 の鍵を作れる (44 は無い)。
+- **保証**: 秘密鍵の持ち主だけが署名を作れる。量子計算機を持つ攻撃者に対しても成り立つとされる。
+- **守るもの**: 完全性と真正性。
+- **SPOF・弱点**: 署名が数キロバイトになり、HTTP のヘッダや Cookie に載せる JWS では上限を超えうる (reference の `p256-pqc-migration`)。方式も実装も新しく、実績が浅い (Rust の `ml-dsa` crate などは第三者の監査を受けていない)。
+- **推奨**: 単独でなく、従来の署名とのハイブリッド (下の Composite ML-DSA) にする。段は、自分で作る鍵なら 87 (CNSA 2.0 が認める段で、Secure Enclave でも作れる)。組む相手は「公開鍵暗号と署名」の電子署名の推奨。**耐量子の署名 選定判断基準日: 2026-12-06**(選定を変えたらこの日付と根拠も一緒に更新する)
+
+### ハイブリッドの KEM と combiner
+
+- **何か**: 従来の鍵共有 (X25519、P-256、P-384) と耐量子の KEM (ML-KEM) を、1 つの KEM にまとめたもの。両方の成分の共有の秘密を combiner (結合関数) に入れて、1 つの共有の秘密にする。
+- **目的**: どちらか一方が破れても、もう一方が破れていなければ共有の秘密が守られるようにする。従来の側は、新しい方式や実装に欠陥が見つかった時の保険 (「公開鍵暗号と署名」の冒頭)。
+- **仕組み**: encapsulate を両方の成分で行い、暗号文と公開鍵は 2 つを連結したものになる。combiner は、両方の共有の秘密に暗号文や公開鍵などを加えてハッシュする。既製の組は次の 2 つ。
+  - **X-Wing**: ML-KEM-768 と X25519 の組。combiner は SHA3-256(ML-KEM の共有の秘密 ‖ X25519 の共有の秘密 ‖ X25519 の暗号文 ‖ X25519 の公開鍵 ‖ 固定のラベル)。公開鍵 1216、暗号文 1120 バイト。HPKE の KEM ID は 0x647a (IANA に登録済み)。案 (draft-connolly-cfrg-xwing-kem) は個人の提出で、RFC でも CFRG の採択文書でもない。CryptoKit の HPKE と Rust の `hpke` crate の両方にあり、互いに通じる。
+  - **MLKEM1024-P384**: ML-KEM-1024 と P-384 の組。CFRG の案 (draft-irtf-cfrg-concrete-hybrid-kems) で、HPKE の KEM ID は 0x0051 (IANA に登録済み)。公開鍵 1665、暗号文 1665 バイト。Rust の `hpke` crate にはあり、CryptoKit の HPKE には無い。同じ案に ML-KEM-768 と P-256 の組 (MLKEM768-P256、0x0050) もある。
+  - **combiner は KEM の組ごとに決まり、他の組に流用できない**: X-Wing の combiner は ML-KEM の暗号文を入れない。これは ML-KEM-768 の内部の作り (Fujisaki-Okamoto 変換) に頼った省略で、X-Wing の案は、他の KEM との組ではこの combiner を安全と見なせないと書く (6 節)。CFRG の枠組み (draft-irtf-cfrg-hybrid-kems) も、耐量子の成分の性質に頼るかどうかと、従来の成分の種類で combiner を 4 つに分けている。
+- **保証**: その組に合った combiner なら、両方の成分が破られない限り、共有の秘密は守られる。
+- **守るもの**: HPKE で暗号化したデータを、今記録されて後で解読されること (下の HNDL) から。
+- **SPOF・弱点**: combiner を自分で書いたり別の組に流用したりすると、上の保証が崩れうる。大きさは 2 つの成分の和。案の段階の組は、確定までに中身が変わりうる。Secure Enclave の ML-KEM の鍵は HPKE に直接渡せず、SE の鍵で受けるには combiner を自分で書くことになる (「ハードウェアによる保護」の Secure Enclave、reference の `p256-pqc-migration`)。
+- **推奨**: HPKE で暗号化するなら、既製の組をスイートとして選び、combiner を自分で書かない。他の実装と通じる必要があるなら X-Wing、自分の実装だけが開くなら、強い段の MLKEM1024-P384 も選べる (cw の vault 鍵はこれ。「cache-warden での使いどころ」の表)。**ハイブリッドの KEM 選定判断基準日: 2026-12-06**(選定を変えたらこの日付と根拠も一緒に更新する)
+
+### ハイブリッドの署名(Composite ML-DSA、RFC 10073)
+
+- **何か**: ML-DSA と従来の署名 (ECDSA、RSA、EdDSA) の 2 つで同じメッセージに署名し、両方の検証が通った時だけ有効とする署名。RFC 10073 (Standards Track、2026-11) がその組み方と、使ってよい組を定める。
+- **目的**: 片方の方式が破られても、署名の偽造を防ぐ。
+- **仕組み**:
+  - **前置き**: 署名するのはメッセージ M そのものでなく、M' = Prefix ‖ Label ‖ len(ctx) ‖ ctx ‖ PH(M)。Prefix は固定の ASCII の文字列 `CompositeAlgorithmSignatures2025`、Label は組ごとの名前 (例: `COMPSIG-MLDSA65-ECDSA-P256-SHA512`)、ctx は利用側が渡す文脈の値 (255 バイト以下)、PH は組ごとに決まる前処理のハッシュ。
+  - **ML-DSA の ctx に Label を入れる**: ML-DSA は M' に、ctx を Label にして署名する。従来の側も M' に署名する。署名は 2 つを連結したもの。
+  - **組**: ML-DSA-65 の相手には ECDSA P-256 などがある。ML-DSA-87 の相手は ECDSA P-384、P-521、RSA、Ed448 などで、P-256 は無い (6 節)。
+  - **EUF-CMA と SUF-CMA**: どちらも署名の偽造の難しさの定義。EUF-CMA (存在的偽造不能) は、攻撃者が好きなメッセージに署名させられても、署名させていないメッセージの有効な署名を作れないこと。SUF-CMA (強偽造不能) はそれより強く、署名させたメッセージについても、受け取った署名と違う有効な署名を作れないこと。
+- **保証**: どちらか一方の成分が EUF-CMA で、PH が衝突困難なら、全体も EUF-CMA (9.2.1 節)。従来の側が破られても、量子計算機を持つ攻撃者に対して EUF-CMA が残る。
+- **守るもの**: 完全性と真正性を、片方の方式が破られた後も。
+- **SPOF・弱点**: 2 つの署名を同じメッセージに素朴に並べる (両方が M にそのまま署名する) 形の問題と、RFC 10073 の形でも残るものは次の通り。
+  - **成分を剥がして単体で通される (non-separability が無い、9.2.3 節)**: 素朴な形では、片方の署名だけを取り出すと、単体の署名としてそのまま通る。RFC 10073 の形では、従来の側は単体でも通るが、M' の Prefix が「元は composite だった」証拠として残る。ML-DSA の側は ctx に Label が入っているので、ctx が空の単体の検証では通らない。従来の側の検証で「Prefix で始まるメッセージは拒む」と決めれば、さらに防げる (9.4 節)。
+  - **成分の入れ替え (SUF-CMA が崩れる、9.2.2 節)**: 同じメッセージへの署名が 2 つあり、両方の成分が互いに違えば、成分を入れ替えた 3 つ目の有効な署名ができる。これは RFC 10073 の形でも防げない。ML-DSA (既定) も ECDSA も署名のたびに乱数を使うので、この状況は普通に起きる。ECDSA の署名の可塑性 (同じメッセージの別の有効な署名を作れる性質) もそのまま通る。なので SUF-CMA にはならず、SUF-CMA が重要な用途では使うべきでない (SHOULD NOT)。
+  - **鍵の使い回し (9.3 節)**: 成分の鍵を単体の署名にも使うと、剥がす攻撃 (stripping attack) や、別のプロトコルをまたぐ攻撃を招く。使い回してはならない (MUST)。ctx で和らぐが、無くせはしない。
+- **推奨**: 自分で組むなら RFC 10073 の形 (前置き、ML-DSA の ctx に Label) に倣い、成分の鍵はこの用途の専用にする。署名の値で重複を見分けるなど、SUF-CMA に頼る作りにしない。cw の組 (ML-DSA-87 と ES256) は RFC 10073 の一覧に無い組で、Label は cw が決める (「公開鍵暗号と署名」の電子署名の推奨)。**ハイブリッドの署名 選定判断基準日: 2026-12-06**(選定を変えたらこの日付と根拠も一緒に更新する)
+
+### HNDL(Harvest Now, Decrypt Later)
+
+- **何か**: 今記録・窃取した暗号文を保存しておき、量子計算機などで公開鍵暗号が破れた後に解読する攻撃。「今集めて、後で解読する」。
+- **目的**: 攻撃者が、今は読めない暗号文を将来読む。守る側がこの語を使うのは、どの暗号を先に移すかを決める時。
+- **仕組み**: 鍵の合意 (ECDH、KEM) で共有した鍵で暗号化したデータは、鍵の合意の方式が破れれば共有の秘密が求まり、中身も読める。記録した通信、盗んだディスクやバックアップの暗号文が対象になる。
+- **保証**: (守る側) 鍵の合意を耐量子にしておけば、その後に記録された暗号文は、量子計算機ができても読めない。
+- **守るもの**: 長く秘密にしておきたいデータ。
+- **SPOF・弱点**: 暗号文が既に相手の手にあれば、後から鍵や方式を替えても守れない。対策は、暗号文が作られる前に入っている必要がある。
+- **推奨**: 暗号化 (鍵の合意) の側を、署名より先に耐量子へ移す。署名は検証する時点で破られていなければ成り立つので、すぐ検証される短命な署名は後でよい (reference の `p256-pqc-migration`)。ただし「短命」かどうかは署名でなく鍵の寿命で見る。passkey の assertion は数十秒で使い終わっても、秘密鍵は credential の寿命 (年単位) の間使われ、公開鍵が相手の手にあれば、その間に秘密鍵を求められると以後の署名を偽造される。保存する暗号文はハイブリッドの KEM の HPKE にする。cw が移す順の最初をアイテムの暗号化 (vault 鍵) にしたのもこの理由。
+
+### CNSA 2.0(Commercial National Security Algorithm Suite 2.0)
+
+- **何か**: NSA (米国家安全保障局) が、米国の国家安全保障システム向けに定めた暗号方式の一覧の耐量子版。
+- **目的**: 国家安全保障システムで使ってよい方式と段を決める。民間でも、段を選ぶ時の上限の目安として参照される。
+- **仕組み**: 鍵の確立は ML-KEM-1024、署名は ML-DSA-87 と、耐量子の方式は最上位の段 (NIST の強さの区分 5) だけを認める。他に AES-256、SHA-384 / SHA-512 などが含まれる (NSA の著者による IETF の案 draft-becker-cnsa2-tls-profile)。
+  - 2026-12-02 の NSA の勧告は、CNSA 2.0 への移行を急ぐよう求め、P-384 と P-521 以外の楕円曲線 (P-256、X25519、Ed25519 を含む) と、RSA-3072 未満を洗い出して置き換えるよう勧めた (reference の `p256-pqc-migration`)。
+- **保証**: 一覧に沿えば、各方式の最上位の段を使っていることになる。方式そのものの保証は各方式の項。
+- **守るもの**: 本来は、米国の国家安全保障システムの通信と保存データ。
+- **SPOF・弱点**: 対象は米国の国家安全保障システムで、民間に従う義務は無い。最上位の段なので、大きさと速さの負担が最も大きい。
+- **推奨**: 自分で作る鍵の段を選ぶ時は、この段を基準にする。cw は鍵の合意を ML-KEM-1024、署名を ML-DSA-87 にした (CNSA 2.0 と同じ段)。**CNSA 2.0 の内容 選定判断基準日: 2026-12-06**(選定を変えたらこの日付と根拠も一緒に更新する)
+
+### crypto agility と、受け付ける alg の増やし方
+
+- **何か**: 暗号の方式 (alg) を、全体の作りを変えずに差し替えられるようにしておく設計 (crypto agility)。鍵やデータに alg を記録し、複数の alg を同時に扱えるようにする。
+- **目的**: 方式が破られた時や、より強い方式が使えるようになった時に、準備ができたものから順に切り替える。
+- **仕組み**: 鍵とデータに alg (と鍵 ID) を付けて保存し、検証や復号はそれを見て方式を選ぶ。新しい alg を足したら、新しく作るものから切り替え、古いものは読めるまま残して順に移す。
+  - **増やすのは強いものだけ**: 受け付ける alg は、今の選択より強いものを足す方向でだけ増やす。同等か弱いもの (ES256 に対する RS256 や EdDSA) は並べない。受け付ける alg が並ぶと、全体の強さは、その中で最も弱い alg で決まる。
+  - **検証の alg は登録した鍵で決める**: 検証に使う alg は、登録の時に保存した鍵の alg で決め、相手が名乗る alg (JWS のヘッダの `alg` など) で決めない。RFC 8725 (JWT の BCP) も、鍵ごとに使う alg を 1 つに決め、操作の時にそれを確かめるよう求める (MUST、3.1 節)。
+- **保証**: 方式の差し替えが、データの形式や鍵の階層を作り直さずにできる。
+- **守るもの**: 移行の速さと、下の格下げ攻撃からの安全。
+- **SPOF・弱点**: 格下げ攻撃 (downgrade attack): 攻撃者が弱い alg を名乗らせて、弱い方の検証を通させる攻撃。相手の名乗る alg で検証の方法を選ぶ作りだと、受け付ける alg が増えるほど成り立ちやすい。JWT では、`alg` を書き換えて署名の検証を飛ばさせる攻撃や、RSA の公開鍵を HMAC の鍵として使わせる攻撃が実際にあった (RFC 8725 の 2.1 節)。
+- **推奨**: alg は鍵に結びつけて保存し、検証はその alg だけで行う。cw の passkey は登録時に ES256 だけを受け付け、増やすのは ML-DSA だけ (「公開鍵暗号と署名」の電子署名の推奨、reference の `auth-patterns/passkey-registration-local-first`)。
 
 ## 鍵の表現と信頼
 
