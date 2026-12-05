@@ -478,13 +478,16 @@
 
 - **何か**: Apple の SoC に内蔵された、独立したセキュリティ用プロセッサ。
 - **目的**: 秘密鍵を、OS からも取り出せない場所に置いて使う。
-- **仕組み**: 鍵を SE 内で生成し、署名や鍵共有だけを SE が行う。楕円曲線は P-256 だけ(ECDSA と ECDH)。macOS 26 / iOS 26 以降は、CryptoKit から ML-KEM(768、1024)と ML-DSA(65、87)の鍵も SE に作れる。外に出るのは、その SE でしか使えない暗号化済みの blob だけ。アクセス制御(Touch ID など)も SE が強制する。**SE の鍵種 選定判断基準日: 2026-11-27**(選定を変えたらこの日付と根拠も一緒に更新する)
+- **仕組み**: 鍵を SE 内で生成し、署名や鍵共有だけを SE が行う。楕円曲線は P-256 だけ(ECDSA と ECDH)。macOS 26 / iOS 26 以降は、CryptoKit から ML-KEM(768、1024)と ML-DSA(65、87)の鍵も SE に作れる。外に出るのは、その SE でしか使えない暗号化済みの blob だけ。アクセス制御(Touch ID など)も SE が強制する。**SE の鍵種 選定判断基準日: 2026-12-05**(選定を変えたらこの日付と根拠も一緒に更新する)
+  - ML-KEM と ML-DSA の SE の鍵は、P-256 の鍵と同じく `biometryCurrentSet` 付きでも、保護クラスが AfterFirstUnlock でも WhenUnlocked でも作れる。`biometryCurrentSet` の鍵は、UI を出せない文脈で使うと `LAError.notInteractive`(-1004)で失敗し、これも P-256 の鍵と同じ(観測: M1 Max、macOS 26.5.2、2026-12-05。cache-warden-dev の `docs/findings/2026-12-05-pqc-se-and-hybrid-survey.md`)。画面ロック中に使えるかは未観測。
+  - SE の ML-KEM の鍵にできるのは decapsulate だけで、ECDH に当たる操作は無い。固定の相手の公開鍵との ECDH で値を作る作り(cw の D や Touch ID スロット)は、alg だけを替えて移すことはできない。また、SE の ML-KEM の鍵は CryptoKit の HPKE に直接は渡せない。CryptoKit の HPKE が持つ耐量子の KEM は X-Wing(ML-KEM-768 と X25519 のハイブリッド)だけで、SE 版の X-Wing は無い(一次資料: CryptoKit の SDK の interface と Apple の文書)。
 - **保証**: 鍵はその Mac の外では使えない。ディスクを丸ごと盗まれても鍵は複製できない。
 - **守るもの**: 秘密鍵の抽出から。
 - **SPOF・弱点**:
   - その Mac(ロジックボード)が壊れれば鍵も失われる。
   - 鍵を「使う」ことは防げない。blob はその Mac の SE には縛られるが、アプリには縛られない。認証不要の SE 鍵は、blob を読めるプロセスなら誰でも使える。blob を作ったプログラムである必要も、entitlement も要らない(観測: ad-hoc 署名で identifier の違うプログラムが、別のプログラムの作った blob を読み込み、ECDH で同じ共有値を得た)。
   - だから、blob を他のプロセスに読ませないことが守りの柱になる。cw は、blob を cw の access group を付けた data protection keychain の項目に置く。
+  - blob から戻した鍵の公開鍵は、blob に平文で入っている値で、戻す時点では SE が確かめない。blob の公開鍵の部分を壊しても戻すのは成功し、壊れた公開鍵が返る。食い違いが分かるのは、鍵を使って失敗した時(観測: ML-KEM-768、ML-DSA-65、P-256 の blob、2026-12-05。出典は上と同じ findings)。なので、戻した鍵の公開鍵をそのまま信頼の根(相手に渡す公開鍵、署名の検証鍵)にしない。登録の時に記録した公開鍵と照合するか、1 度使って確かめてから使う。
 
 ### TPM(Trusted Platform Module)
 

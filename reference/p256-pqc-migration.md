@@ -63,6 +63,9 @@ SE はハードウェアとして古典の楕円曲線では P-256 しか扱え�
    - サーバ側は、Passkey / FIDO2 のクライアントが `ML-DSA` (COSE のアルゴリズム識別子は RFC 9964) を送るようになった時に備え、1 アカウントに複数のアルゴリズムの公開鍵を追加登録して段階的に移せるデータモデルにしておけば足りる
 2. **自前のネイティブアプリ、ゼロトラストの端末証明書、機密データの保護 (OS 26 以降)**: `SecureEnclave.P256` と `SecureEnclave.MLDSA65` を併用するハイブリッド署名と、`SecureEnclave.MLKEM768` (か X-Wing 等のハイブリッド KEM) による耐量子の鍵カプセル化にする
    - 非対応の機種・旧 OS が混ざる環境では対応を実行時に判定し、対応機は「SE の P-256 + ML-DSA-65 のハイブリッド」、非対応機は「SE の P-256」にフォールバックする
+   - **ハイブリッドの署名は RFC 10073 (Composite ML-DSA、2026-11) の形で組む**。2 つの署名を同じメッセージに素朴に並べると、片方を剥がして単体の署名として通される (9.2.3 節)、成分を入れ替えて別の有効な署名を作れる (9.2.2 節)、鍵を単体の用途と使い回すと別のプロトコルをまたぐ攻撃を招く (9.3 節)。RFC 10073 は前置き (Prefix と Label) を付けたメッセージに両方で署名し、ML-DSA の ctx に Label を入れてこれらを防ぐ。SE の中の鍵だけで組めるのは `id-MLDSA65-ECDSA-P256-SHA512` (ML-DSA-65 + P-256) まで。ML-DSA-87 の相手は P-384 / P-521 などで、従来の側の鍵が SE の外 (ソフトウェア) になる
+   - **ハイブリッドの KEM**: CryptoKit の HPKE と Rust の `hpke` crate の両方に既製の実装があり、互いに通じるのは X-Wing (ML-KEM-768 + X25519、HPKE の KEM ID 0x647a) だけ。X-Wing は ML-KEM-768 に固定で、案は個人の提出 (RFC でも CFRG の採択文書でもない)。ML-KEM-1024 の組は CFRG の MLKEM1024-P384 (案、HPKE の KEM ID 0x0051 は IANA に登録済み) で、Rust の `hpke` 0.15.2 にはあるが CryptoKit の HPKE には無い。SE の ML-KEM の鍵は HPKE に直接渡せないので、SE の鍵で受けるなら、SE の decapsulate とソフトウェアの古典の鍵を並べる combiner を自分で書くことになる
+   - SE の ML-KEM / ML-DSA の鍵の作り方・`biometryCurrentSet`・保護クラス・blob の扱いは reference の `crypto-key-management-glossary` の Secure Enclave の節。観測の出典は cache-warden-dev の `docs/findings/2026-12-05-pqc-se-and-hybrid-survey.md` (M1 Max、macOS 26.5.2)
 
 ## 対応の手順
 
@@ -92,5 +95,7 @@ SE はハードウェアとして古典の楕円曲線では P-256 しか扱え�
 - Apple CryptoKit `SecureEnclave.MLDSA65`: https://developer.apple.com/documentation/cryptokit/secureenclave/mldsa65
 - Apple CryptoKit `SecureEnclave.MLKEM768`: https://developer.apple.com/documentation/cryptokit/secureenclave/mlkem768
 - RFC 9964 (2026-05) *ML-DSA for JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE)*: https://www.rfc-editor.org/info/rfc9964/
+- RFC 10073 (2026-11) *Composite Module-Lattice-Based Digital Signature Algorithm (ML-DSA)*: https://www.rfc-editor.org/rfc/rfc10073.txt
+- draft-irtf-cfrg-concrete-hybrid-kems (MLKEM768-P256、X-Wing、MLKEM1024-P384): https://datatracker.ietf.org/doc/draft-irtf-cfrg-concrete-hybrid-kems/ 、IANA の HPKE KEM Identifiers: https://www.iana.org/assignments/hpke/hpke.xhtml
 - BleepingComputer (P-256 CA の遮断と `GTS WE1` 等への影響): https://www.bleepingcomputer.com/news/security/google-chrome-to-block-ecdsa-p-256-ca-certs-amid-cryptography-warnings/
 - gihyo.jp (共同声明と Chrome・Firefox の動向の日本語の整理): https://gihyo.jp/article/2026/12/post-quantum-cryptography-joint-statement
