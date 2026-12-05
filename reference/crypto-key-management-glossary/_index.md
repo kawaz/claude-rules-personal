@@ -59,7 +59,6 @@
 | ECIES | Elliptic Curve Integrated Encryption Scheme | 楕円曲線の公開鍵暗号方式 |
 | EdDSA | Edwards-curve Digital Signature Algorithm | Edwards 曲線の署名。Ed25519 はその一種 |
 | ES256 | ECDSA using P-256 and SHA-256(JOSE)/ ECDSA w/ SHA-256(COSE) | JOSE では P-256 まで固定したアルゴリズム名。COSE の ES256(-7)は曲線を固定せず、WebAuthn が P-256 に限定する |
-| EUF-CMA | Existential Unforgeability under Chosen Message Attack | 存在的偽造不能。署名させていないメッセージの署名を作れない |
 | FIDO | Fast IDentity Online | パスワードに代わる認証の業界標準 |
 | FIPS | Federal Information Processing Standards | 米国政府の情報処理標準 |
 | GCM | Galois/Counter Mode | AES の AEAD モード |
@@ -112,7 +111,6 @@
 | SRI | Subresource Integrity | 読み込むファイルの完全性検証 |
 | SRP | Secure Remote Password | PAKE の一種 |
 | SSO | Single Sign-On | 1回のログインで複数のサービスに入れる仕組み |
-| SUF-CMA | Strong Unforgeability under Chosen Message Attack | 強偽造不能。署名させたメッセージについても別の有効な署名を作れない |
 | TEE | Trusted Execution Environment | 隔離された実行環境 |
 | TLS | Transport Layer Security | 通信の暗号化(HTTPS の下層) |
 | TOFU | Trust On First Use | 初回に見た鍵を信頼する方式 |
@@ -469,14 +467,13 @@ ECDH と KEM で、値を作る手順を並べると次の通り。
   - **前置き**: 署名するのはメッセージ M そのものでなく、M' = Prefix ‖ Label ‖ len(ctx) ‖ ctx ‖ PH(M)。Prefix は固定の ASCII の文字列 `CompositeAlgorithmSignatures2025`、Label は組ごとの名前 (例: `COMPSIG-MLDSA65-ECDSA-P256-SHA512`)、ctx は利用側が渡す文脈の値 (255 バイト以下)、PH は組ごとに決まる前処理のハッシュ。
   - **ML-DSA の ctx に Label を入れる**: ML-DSA は M' に、ctx を Label にして署名する。従来の側も M' に署名する。署名は 2 つを連結したもの。
   - **組**: ML-DSA-65 の相手には ECDSA P-256 などがある。ML-DSA-87 の相手は ECDSA P-384、P-521、RSA、Ed448 などで、P-256 は無い (6 節)。
-  - **EUF-CMA と SUF-CMA**: どちらも署名の偽造の難しさの定義。EUF-CMA (存在的偽造不能) は、攻撃者が好きなメッセージに署名させられても、署名させていないメッセージの有効な署名を作れないこと。SUF-CMA (強偽造不能) はそれより強く、署名させたメッセージについても、受け取った署名と違う有効な署名を作れないこと。
-- **保証**: どちらか一方の成分が EUF-CMA で、PH が衝突困難なら、全体も EUF-CMA (9.2.1 節)。従来の側が破られても、量子計算機を持つ攻撃者に対して EUF-CMA が残る。
+- **保証**: どちらか一方の成分が破られていなければ、全体の署名は偽造できない (前処理のハッシュが衝突しないことが前提。9.2.1 節)。従来の側が破られても、量子計算機を持つ攻撃者に対して偽造できないことが残る。
 - **守るもの**: 完全性と真正性を、片方の方式が破られた後も。
 - **SPOF・弱点**: 2 つの署名を同じメッセージに素朴に並べる (両方が M にそのまま署名する) 形の問題と、RFC 10073 の形でも残るものは次の通り。
   - **成分を剥がして単体で通される (non-separability が無い、9.2.3 節)**: 素朴な形では、片方の署名だけを取り出すと、単体の署名としてそのまま通る。RFC 10073 の形では、従来の側は単体でも通るが、M' の Prefix が「元は composite だった」証拠として残る。ML-DSA の側は ctx に Label が入っているので、ctx が空の単体の検証では通らない。従来の側の検証で「Prefix で始まるメッセージは拒む」と決めれば、さらに防げる (9.4 節)。
-  - **成分の入れ替え (SUF-CMA が崩れる、9.2.2 節)**: 同じメッセージへの署名が 2 つあり、両方の成分が互いに違えば、成分を入れ替えた 3 つ目の有効な署名ができる。これは RFC 10073 の形でも防げない。ML-DSA (既定) も ECDSA も署名のたびに乱数を使うので、この状況は普通に起きる。ECDSA の署名の可塑性 (同じメッセージの別の有効な署名を作れる性質) もそのまま通る。なので SUF-CMA にはならず、SUF-CMA が重要な用途では使うべきでない (SHOULD NOT)。
+  - **成分の入れ替え (9.2.2 節)**: 同じメッセージへの署名が 2 つあり、両方の成分が互いに違えば、成分を入れ替えた 3 つ目の有効な署名ができる。これは RFC 10073 の形でも防げない。ML-DSA (既定) も ECDSA も署名のたびに乱数を使うので、この状況は普通に起きる。ECDSA の署名の可塑性 (同じメッセージの別の有効な署名を作れる性質) もそのまま通る。なので、同じメッセージに別の有効な署名ができることを前提にする。
   - **鍵の使い回し (9.3 節)**: 成分の鍵を単体の署名にも使うと、剥がす攻撃 (stripping attack) や、別のプロトコルをまたぐ攻撃を招く。使い回してはならない (MUST)。ctx で和らぐが、無くせはしない。
-- **推奨**: 自分で組むなら RFC 10073 の形 (前置き、ML-DSA の ctx に Label) に倣い、成分の鍵はこの用途の専用にする。署名の値で重複を見分けるなど、SUF-CMA に頼る作りにしない。cw の組 (ML-DSA-87 と ES256) は RFC 10073 の一覧に無い組で、Label は cw が決める (「公開鍵暗号と署名」の電子署名の推奨)。**ハイブリッドの署名 選定判断基準日: 2026-12-06**(選定を変えたらこの日付と根拠も一緒に更新する)
+- **推奨**: 自分で組むなら RFC 10073 の形 (前置き、ML-DSA の ctx に Label) に倣い、成分の鍵はこの用途の専用にする。署名の値を比べて同じものかを判定する作りにしない (上の成分の入れ替え)。cw の組 (ML-DSA-87 と ES256) は RFC 10073 の一覧に無い組で、Label は cw が決める (「公開鍵暗号と署名」の電子署名の推奨)。**ハイブリッドの署名 選定判断基準日: 2026-12-06**(選定を変えたらこの日付と根拠も一緒に更新する)
 
 ### HNDL(Harvest Now, Decrypt Later)
 
