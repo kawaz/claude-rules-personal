@@ -1,6 +1,6 @@
 # Claude Mods の開発ループ
 
-一時読み込み、validate / test / hot-reload / 型定義の書き出し。Claude Code 2.1.299 の型定義と公式リポの `mods/` (README と built-in mod のテスト)、skill `plugin-authoring`、実機による (読み込み・hot-reload の mode ごとの挙動は 2.1.321、validate の `Runs` と登録名・行の名前の列挙は 2.1.333、知らない `classic.*` と入れ子の hook の扱いは 2.1.334〜2.1.336)。隔離環境での起動手順は reference の `claude-mods/lab-setup`。
+一時読み込み、開いている session への install の反映、validate / test / hot-reload / 型定義の書き出し。Claude Code 2.1.299 の型定義と公式リポの `mods/` (README と built-in mod のテスト)、skill `plugin-authoring`、実機による (読み込み・hot-reload の mode ごとの挙動は 2.1.321、validate の `Runs` と登録名・行の名前の列挙は 2.1.333、知らない `classic.*` と入れ子の hook の扱いは 2.1.334〜2.1.336、install の反映と `/plugin install <git address>` は 2.1.337)。隔離環境での起動手順は reference の `claude-mods/lab-setup`。
 
 ## 読み込み
 
@@ -23,6 +23,21 @@
   - local folder の marketplace からの install は範囲外でも成功して読まれる (install 時と `claude plugin list` に `Note: "<name>" needs Claude Code >=9.0.0, this is 2.1.323, but loads anyway because it's read from a local folder`)
   - `--plugin-dir` は範囲外・不正な範囲でも黙って読む (debug log・`plugin_errors`・stderr に何も出ない)
 
+## 開いている session への install
+
+2.1.337 で実測、2.1.336 と比較。2.1.336 は下のどの経路で入れても開いている session には読まれず (通知も出ない)、`/reload-plugins` か再起動で読む。
+
+- **別の shell からの `claude plugin install`** (同じ `CLAUDE_CONFIG_DIR`。`marketplace add` も同時に外でしてよい): session は user settings の変化を約 1 秒で拾い、idle の時にダイアログ「Turn on the plugin `<id>`? It was installed while this session was open. This reloads your plugins, as /reload-plugins does.」(Not now / Turn it on / Chat about this。カーソルの初期位置は Not now) を出す。turn の途中で入れた時は turn が終わってから出る
+  - Turn it on: その場で読み込む (`∷ Plugins: <id> installed and active.`)。skill は次の request の listing に載って `/` の補完と `/<plugin>:<skill>` で使え、mod は `session.start` が後から上がる (debug log `session.start: raised for <plugin> (loaded later)`)。他の module は読み直されない (`hooks modules kept as loaded, unchanged: ...`)
+  - Not now: 右下に `Plugins changed. Run /reload-plugins to activate.` が出て、`/reload-plugins` まで読まれない
+- **settings の SessionStart command hook の中での install** (`claude plugin marketplace add` と `claude plugin install` を hook の command で走らせる): ダイアログなしで同じ session に読まれる。対話では最初の prompt の前に `∷ Plugins: <id> installed and active.` が出る。`-p` でも読まれ、`system/init` の `plugins` / `skills` / `slash_commands` に載り、最初の turn の request に skill が入り、mod の `session.start` と `turn.start` が走る
+- **`/plugin install <git address>`** (対話の composer): `/plugin install ` に続けて `owner/repo`、`https://<host>/<path>`、`<user>@<host>:<path>` の形を渡すと、その repo を marketplace として user settings の `extraKnownMarketplaces` に足し (`owner/repo` は `{source: "github", repo}`、`https://` は `{source: "git", url}`)、plugin が 1 つならそのまま install して reload する (`Added marketplace <name> to your user settings.` / `Successfully installed plugin: <plugin>@<name> (scope: user)` / `Reloaded: ...`)。確認は挟まず、skill・mod はその場で使える
+  - marketplace 名は repo の `marketplace.json` の `name`。`marketplace.json` の無い plugin だけの repo も受け付け、名前は `git-<12 桁の 16 進>` になる
+  - plugin が 2 つ以上なら marketplace を足すだけで、`It has N plugins: ... To install one, type: /plugin install <name>@<marketplace>` を出す
+  - 人が composer で打った行だけが対象: `/plugin install ` を key で打ってから address を貼る (bracketed paste) と通るが、行全体を 1 回で貼ると従来の解釈に落ちて `Marketplace "<address>" not found` になる。tmux で key を間隔なしに続けて送った時も通らなかった。link からは埋められない (`A link can't fill in /plugin install with a git address. Type it yourself.`)。local path と `file://` は address と見なされない (`Marketplace "<path>" not found`)
+  - CLI の `claude plugin install` に address の形は無い (`--marketplace <source>` で marketplace を指して名前で入れる)
+- `/plugin manage <id>` の `Usage` 行と `Stats` タブは feature flag (`tengu_lantern_prism`、env `CLAUDE_CODE_LANTERN_PRISM=1`) が立った時だけ出る。2.1.337 の Usage は skill ごとの `/<plugin>:<skill>  ~N tokens/turn` と合計を出す (2.1.336 は skill を持つ plugin でも `No loaded skills that Claude can run`)。flag なしでも `claude plugin details <id>` が component の一覧と token の見積り (always-on / on-invoke) を出す
+
 ## validate
 
 `claude plugin validate <dir>` は manifest と hooks module のソースを engine と同じ読み方で読み、session に読み込む前に次を出す。
@@ -39,8 +54,10 @@
 - `hooks.json` の `modules` に 2 つ目を書くと ``hooks.json `modules` names one hooks module per plugin; a second entry is refused`` で失敗する (2.1.332 / 2.1.333)
 - その版が知らない event を `on(...)` した module は、validate で `"session.state" is not an event; ...` の error になり、読み込みでも module ごと外れる (debug log の `[ERROR] ... hooks module did not load` と、対話の画面の `⏺ <plugin>: hooks module did not load: ...`)。2.1.333 の event (`session.state` / `session.load` / `ui.key`) を使う mod は `engines: { "claude-code": ">=2.1.333" }` で古い版を外すか、新しい event を別の plugin に分ける (2.1.332 で実測)
 - 知らない `classic.*` は扱いが違う: 2.1.334 で `on('classic.Interrupt')` を持つ module は、validate では警告 (`"classic.Interrupt" is not an event of the engine's: the module loads only where a mod adds that method to $`、rc=0) で通るが、読み込みで `the $ build failed (registered "classic.Interrupt", which is not an event)` で外れる。2.1.335 / 2.1.336 の新しい口 (`classic.Interrupt`、`session.start` の中の `on()`、`process.open` 系) を使う mod は `engines` で古い版を外す (2.1.334 / 2.1.335 で実測)
+- 新しい描画の要素・欄は validate では気づけないことがある: 2.1.337 の `Box` の `overflowY` と card の `Button` は、`any` で書いた module なら 2.1.336 の validate を通り、描画の時に拒まれて pane が空になる (`Box prop "overflowY" is not allowed`、`holds strings and Text, not <Box>`)。使う mod は `engines: { "claude-code": ">=2.1.337" }` を書く。`engines` は `--plugin-dir` では効かない (上の「読み込み」。2.1.336 / 2.1.337 で実測)
 - hook の中に入れ子の hook を書いて `next` を同名で宣言し直すと、2.1.334 は validate と読み込みの両方で `"next" (the continuation) is declared again (shadowed); rename the inner binding` で拒み、2.1.335 / 2.1.336 は通す (実測)。2.1.336 の validate は、`$` の method を呼ばずに値として読む (`typeof $.process.open`)・event 名が文字列リテラルでない `on(name, ...)`・hook が関数リテラルか関数名でない `on('x', make())` を error で拒む (実測)
-- `plugin.json` の `engines: { "claude-code": "<範囲>" }` は、範囲の書式だけを検査する (範囲外でも何も言わない。`"not a range"` は error `Must be a version range such as ">=2.1.0"; ...`、rc=1)。効き方は下の「読み込み」 (2.1.323 で実測)
+- skill の frontmatter の値は検査しない (2.1.337 で `model: 5`、`user-invocable: maybe`、知らない key、`background: [1,2]` がどれも rc=0、`--strict` でも通る)。`background` は 2.1.336 から frontmatter の schema にある key で、説明は「Only for `context: fork`. Forks run as background agents ...; set `false` to keep the caller waiting for the result in-line.」(2.1.336 と 2.1.337 で同文)
+- `plugin.json` の `engines: { "claude-code": "<範囲>" }` は、範囲の書式だけを検査する (範囲外でも何も言わない。`"not a range"` は error `Must be a version range such as ">=2.1.0"; ...`、rc=1)。効き方は上の「読み込み」 (2.1.323 で実測)
 
 ## test
 

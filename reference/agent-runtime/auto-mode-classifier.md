@@ -31,14 +31,27 @@ auto mode では tool call を classifier (別モデル) が審査する。何�
 
 - server-side review (gateway 経由でも env 未設定で既定 on、2.1.319 で実測。2.1.323 は anthropic 経路で `[server-classifier]` の fallback 行が出ないことまで確認): session の model request の `safeguards` 欄で頼み、応答の `safeguard_results` で判定が返る。別 call は無い。transcript の assistant に `serverClassifierRequest` が付くのが頼んだ印
 - server が判定を返さない時 (gateway の openai 経路を通った main / subagent):
-  - feature flag と telemetry を止めていない環境 (kawaz の今の gateway 構成): その 1 本で以後プロセス全体が local classifier に切り替わる (ラッチ、再起動で戻る)。main も課金対象の local 判定になる。拒否 (fail closed) にはならない (debug log `[server-classifier] ... server_no_result`。openai 経路の main と subagent で 2.1.336 で実測)
-  - この fallback は消える予告がある: 通知 (`-p` は stderr、対話は最初の checked action を止めて Enter を待つ) が 2.1.336 で「Auto mode works for now, and its classifier requests are billed as before. These classifier requests will end. After that, in sessions like this one, you'll be asked to approve each action that needs a check, or it will be denied」と書く (止める時期を CLI の版に結び付けていない)。消えると openai 経路の session の checked action は確認か拒否になり、人に聞けない subagent は拒否になる見込み。gateway 側の要件は docs `auto-mode-classifier-billing` (`anthropic-beta` header と `safeguards` 欄を対で素通し、`safeguard_results` を落とさない) で、anthropic 経路は今の llm-gateway で満たしている。openai の upstream は判定できないので素通しでは直らない
+  - feature flag と telemetry を止めていない環境 (kawaz の今の gateway 構成): その 1 本で以後プロセス全体が local classifier に切り替わる (ラッチ、再起動で戻る)。main も課金対象の local 判定になる。拒否 (fail closed) にはならない (debug log `[server-classifier] ... server_no_result`。openai 経路の main と subagent で 2.1.337 で実測)
+  - この fallback は消える予告がある: 通知 (`-p` は stderr、対話は最初の checked action を止めて Enter を待つ) が 2.1.337 で「Auto mode works for now, and its classifier requests are billed as before. These classifier requests will end. After that, in sessions like this one, you'll be asked to approve each action that needs a check, or it will be denied」と書く (止める時期を CLI の版に結び付けていない)。消えると openai 経路の session の checked action は確認か拒否になり、人に聞けない subagent は拒否になる見込み。gateway 側の要件は docs `auto-mode-classifier-billing` (`anthropic-beta` header と `safeguards` 欄を対で素通し、`safeguard_results` を落とさない) で、anthropic 経路は今の llm-gateway で満たしている。openai の upstream は判定できないので素通しでは直らない
   - `CLAUDE_CODE_DISABLE_FEATURE_FLAGS` / `DISABLE_TELEMETRY` / `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` のどれかを設定した環境 (2.1.319+): local に落ちず、その call は `Auto mode is unavailable: its safety check does not run for this session` で拒否 (`reasonCode` `classifier:auto-mode:unavailable`)。ラッチは立たず main は server 判定のまま。openai 経路の worker の tool call は全部拒否になる
   - `CLAUDE_CODE_AUTO_MODE_SERVER=0` は常に local classifier だけを使う (上の拒否も起きない)。`=1` は `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS` があっても server を使う (2.1.319+)
-  - `claude -p` は main の call がこの拒否を受けると exit 1 (JSON は `subtype:"success"` のまま `permission_denials` に載る)。subagent の call だけの拒否は exit 0 なので、script では `permission_denials` を見る
+  - この拒否を受けた `claude -p` の終わり方は下の「check できなかった action と `claude -p` の終わり方」
   - 観測: `--debug-file` の `[server-classifier]` 行と `[API REQUEST] source=side_query` (local classifier の request)。手順は lab-claude の `experiments/01-auto-mode-server-2-1-319/`
 - local classifier: Claude Code 自身が Sonnet 5 に別 request を投げ、API / Enterprise では token usage に数える
 - どちらでも entries と CLAUDE.md は毎 check の request に載る。**書く量の規律は rule と同じ**
+
+## check できなかった action と `claude -p` の終わり方
+
+classifier が判定を返せずに拒否した call (unsafe と判定されたのではない) は、`permission_denials` の要素に `auto_mode_unchecked` が付く (2.1.337 で実測):
+
+- `no_check_in_session`: この session では check が走らない (上の telemetry 等を止めた環境の openai 経路)。tool_result は「Auto mode is unavailable: its safety check does not run for this session ...」。stderr に「Auto mode can't check actions in this session ... ask whoever runs <gateway の host> to pass Claude Code's server-side safety check through」
+- `no_verdict`: check の request が失敗した (local classifier の model が gateway で 404 等)。local classifier は失敗の直後に 1 回だけ送り直す。tool_result は「The request to <model> failed with HTTP <status>, so auto mode cannot determine the safety of <tool>. This is not a judgment that the action is unsafe ... Try this action again once, as-is ...」
+
+この拒否が 1 本でも残ると、`-p` は `is_error:true` と exit 1 で終わる。subagent の call だけの拒否でも、`--output-format text` でも同じ。JSON の `subtype` は `"success"`、`result` は最後の assistant の文のままで、`errors` と stderr に「Auto mode could not check some actions Claude tried, so they did not run: <tool>. To run them, try again or use another permission mode. [auto_mode_unchecked]」が出る。
+
+- 後で classifier が通した同じ tool の call があると、それより前の拒否の印が消える。main の call は subagent の拒否の印も消し、command が違っても消すことがある。拒否は `permission_denials` に残るので、script は exit code でなく `permission_denials` の件数で拒否を見る
+- `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` で `is_error:false` と exit 0 に戻る。ただし main の call が `no_check_in_session` で拒否された時の exit 1 は残る (`auto_mode_unchecked` の欄も付いたまま)。exit 0 で続けたい script は、check の要らない permission mode で回す
+- 手順は lab-claude の `experiments/19-auto-mode-unchecked-2-1-337/`
 
 ## 面横断の entries (user settings に書く)
 
@@ -96,4 +109,4 @@ allow は当たれば必ず通すので、広い allow は deny より危険 (`c
 - 止められた時にユーザへ許可を求める手順 (ccmsg の `permit` ツール、許可後は同じ操作を書き換えずに再実行、伝言の許可は効かない、subagent は委譲元が代行) は rule `classifier-notes` が正本。ここは「なぜ止まったか」を読んで設定を直す側
 - 拒否文言の `[...]` が当たった rule 名。`claude auto-mode defaults --label '<名前>'` で全文
 - 同じ送り先 (host / remote / bucket) で繰り返し止まる → `environment`、面をまたいで同じ操作で止まる → `allow`、そのプロジェクトの同じ操作で止まる → `.claude/settings.local.json` の完全一致 allow、1 回きり → 次の message で intent を名指しして再試行 (`/permissions` の Recently denied で `r`)
-- 「Blocked by fast classifier」は docs に無い文言 (server-side review の拒否と推測)。「no verdict」系は classifier 自体の失敗で、設定では直らない
+- 「Blocked by fast classifier」は docs に無い文言 (server-side review の拒否と推測)。「no verdict」系 (`auto_mode_unchecked: "no_verdict"`) は classifier 自体の失敗で、設定では直らない

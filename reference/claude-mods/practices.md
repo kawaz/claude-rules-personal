@@ -61,4 +61,4 @@ mod を設計する時の判断軸。事実 (event の欄、`$` の制限) は r
 
 - 「届くか」「残るか」は型定義だけでは分からない。隔離環境 (`lab-setup`) で、合言葉を注入して復唱させる・transcript を読む・`--debug` の log を見る
 - `-p` と対話で挙動が違う event がある (`events`)
-- 型定義や公式 README の文言が実装より古いことがある (例: "EARLY ACCESS" と有効化の条件。実装は標準で有効)
+- 型定義や公式 README の文言が実装より古いことがある。validate も描画時の拒否までは見ない (2.1.336 の validate は `any` で書いた module の `overflowY` を通し、描画で拒む)

@@ -1,6 +1,6 @@
 # Claude Mods とダイアログ
 
-permission の確認・AskUserQuestion・MCP Elicitation・engine 自身のダイアログについて、mod から何が読めて、どこで割り込めて、何を返せるか。Claude Code 2.1.299 の型定義と built-in `sec-default` の README、2.1.284 の実機 (default permission mode) による。
+permission の確認・AskUserQuestion・MCP Elicitation・engine 自身のダイアログについて、mod から何が読めて、どこで割り込めて、何を返せるか。Claude Code 2.1.299 の型定義と built-in `sec-default` の README、2.1.284 の実機 (default permission mode) による (`ui.key` の行は 2.1.337 の型定義)。
 
 ## 要点
 
@@ -63,6 +63,7 @@ permission の確認・AskUserQuestion・MCP Elicitation・engine 自身のダ�
 - `$.prompt.fill` が `{ isFilled: false, refusal: 'dialog' }` を返す (型定義はダイアログ全般と書く。実測は AskUserQuestion 表示中)
 - `$.prompt.suggest` はダイアログが box を返すまで待たされる
 - pane の focus 取得は拒まれ、キーボード無しで開く。Button の `action` (keybinding) も効かない
+- `ui.key` は engine のダイアログ・メニュー・検索の下では起きず、質問が待っている間は pane と band でも起きない (2.1.337 の型定義)。ダイアログ中のキーを mod で拾う口は無い
 - survey が出ている間は `AbovePrompt` の `props.hasSurvey` が true
 
 ## 待つ形
