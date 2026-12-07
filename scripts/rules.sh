@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# rules.sh — claude-rules-* の rules / skills 層を各 CLAUDE_CONFIG_DIR に symlink で配備する。
-# `just rules-{setup,check}` から呼ぶ。
+# rules.sh — claude-rules-* の rules / skills を各 CLAUDE_CONFIG_DIR へ symlink で配備する。
+# `just rules-{setup,check}` から呼ばれる。
 #
-#   setup : repos_mapping.local.json の各面 (home を持つ repo) に symlink を張り、dangling link を掃除する
-#   check : 各面に期待する symlink が揃っていて、実体を指しているか (dangling / 未配備を検出)
+#   setup : repos_mapping.local.json の各面 (home を持つ repo) に symlink を張り、リンク切れを掃除
+#   check : 各面に期待する symlink が揃って実体を指しているか検査 (未配備・リンク先誤り・リンク切れ)
 #
-# 配備先レイアウト (rules: ディレクトリ symlink / skills: skill ごとの symlink):
+# 配備先レイアウト (rules: ディレクトリ単位 / skills: skill 単位の symlink):
 #   $HOME_DIR/rules/for-me-from-<self>       -> <self>/for-me/rules
 #   $HOME_DIR/rules/for-all-from-<repo>      -> <repo>/for-all/rules    (全 repo)
 #   $HOME_DIR/rules/for-others-from-<repo>   -> <repo>/for-others/rules (self 以外)
 #   $HOME_DIR/skills/<repo>-<slug>           -> <repo>/for-*/skills/<slug>
 #   $HOME_DIR/CLAUDE.md                      -> <self>/for-me/CLAUDE.md
 #
-# skills / agents は plugin 配布へ移行中 (plugin 自身の skills/ agents/ は自動走査される)。
-# for-*/skills/ を残す overlay だけ上の形で link し、agents は link しない ($HOME_DIR/agents の
-# dangling link は旧方式の残骸として掃除する)。plugin は scripts/plugins.sh が担う。
+# plugin 配布分 (plugin 自身の skills/ agents/) は scripts/plugins.sh が担う。
+# ここでは for-*/skills/ を持つ overlay だけ link し、agents は link しない
+# ($HOME_DIR/agents のリンク切れは掃除対象)。
 #
-# 使い方: scripts/rules.sh <setup|check> [--home <dir>]   (home 省略時は宣言された全面)
+# 使い方: scripts/rules.sh <setup|check> [--home <dir>] (home 省略時は宣言された全面)
 set -euo pipefail
 
 CMD="${1:-}"; shift || true
@@ -41,8 +41,8 @@ link_dir() {  # $1 dest dir, $2 link name, $3 source
   ln -sfn "$3" "$1/$2"; echo "  linked: $2 -> $3"
 }
 
-# <repo>/for-*/skills/<slug> をフラットな <repo>-<slug> で link する (Claude Code は skills/ を
-# 再帰しないためフラット必須、<repo>- prefix で overlay 間の slug 衝突を避ける)
+# <repo>/for-*/skills/<slug> をフラットな <repo>-<slug> で link する
+# (Claude Code は skills/ を再帰走査しないためフラット必須。<repo>- 接頭辞で overlay 間の衝突を避ける)
 link_skills() {  # $1 skills dest, $2 repo name, $3 skills src
   [ -d "$3" ] || return 0
   local d
@@ -60,7 +60,7 @@ prune_dangling() {  # $1 dir
   done
 }
 
-# 面ごとに期待する link を "link_path<TAB>source" で列挙する (setup と check の共通定義)
+# 面ごとに期待する symlink を "link_path<TAB>source" 形式で列挙 (check 用)
 expected_links() {  # $1 home, $2 self name
   local home=$1 self=$2 i name root d
   for i in "${!NAMES[@]}"; do
@@ -84,8 +84,7 @@ do_setup() {  # $1 home, $2 self
   local home=$1 self=$2 i name root
   local dest="$home/rules" agents="$home/agents" skills="$home/skills"
   mkdir -p "$dest" "$agents" "$skills"
-  # 旧フラット配置の *.md が直置きされていたら手動移行を求めて止める (自動移動はしない:
-  # setup が作った迷子ディレクトリと Claude Code のディレクトリが区別できなくなる)
+  # 直置きされた *.md がある場合は自動移動せず停止し、手動移行を求める (管理外ファイルとの区別ができなくなるため)
   if find "$dest" "$agents" -maxdepth 1 -type f -name '*.md' 2>/dev/null | grep -q .; then
     echo "ERROR: legacy *.md files exist directly under $dest / $agents. Move them into a claude-rules-* repo (for-me/for-all/for-others under rules/) and rerun." >&2
     return 1

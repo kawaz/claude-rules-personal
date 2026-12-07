@@ -12,7 +12,7 @@ export XDG_STATE_HOME="$TMP/state"
 pass=0
 fail=0
 
-# colocate 化案内の対象は path owner と origin owner が自分、remote は origin のみ
+# テスト用の擬似リポ群と除外設定を作成
 OWN="$TMP/share/repos/github.com/kawaz"
 OTHER="$TMP/github.com/other-org"
 GITONLY_ORG="$TMP/github.com/git-only-org"
@@ -26,7 +26,7 @@ mkdir -p "$OTHER/gitonly" && git init -q "$OTHER/gitonly"
 ADHOC="$TMP/scratch"; mkdir -p "$ADHOC/g" && git init -q "$ADHOC/g"
 mkdir -p "$GITONLY_ORG/x/.jj" && git init -q "$GITONLY_ORG/x"
 mkdir -p "$GITONLY_ORG/g" && git init -q "$GITONLY_ORG/g"
-# colocate 化案内の包含条件 (自分のリポ) 用: path owner / remote 構成の組合せ
+# 自分のリポ判定用 (path owner と remote 構成の組み合わせ)
 mkgit() { mkdir -p "$1" && git init -q "$1"; }
 mkgit "$OWN/own-origin"      && git -C "$OWN/own-origin" remote add origin git@github.com:kawaz/own-origin.git
 mkgit "$OWN/own-origin-https" && git -C "$OWN/own-origin-https" remote add origin https://github.com/kawaz/own-origin-https.git
@@ -74,7 +74,7 @@ assert_empty() { # assert_empty <name> <output>
   fi
 }
 
-# --- git 専用 (除外リスト) ------------------------------------------------------
+# --- 除外リスト・cd 先パス解決 ----------------------------------------------
 assert_empty "除外リスト該当の cwd は無案内" \
   "$(run "$GITONLY_ORG/x" "jj commit -m x f" s1)"
 assert_empty "除外リスト該当へ cd する command は無案内" \
@@ -120,7 +120,7 @@ assert_contains "git 専用リポの git status は移行節を案内" \
   "jj-colocate-setup.md"
 assert_empty "jj 管理下 (colocate) の git status は無案内" \
   "$(run "$OWN/colocate" "git status" s12)"
-# colocate 化案内は「自分のリポ」(path owner が自分 / remote は origin のみ / origin の owner も自分) だけ
+# 自分のリポ判定 (path owner・origin owner・remote 構成)
 assert_contains "自分のリポ (ssh URL) の git status は colocate 化を案内" \
   "$(run "$OWN/own-origin" "git status" s12b)" \
   "jj 管理されていません"
@@ -169,7 +169,7 @@ assert_not_contains "bare で git コマンドのみなら移行案内をしな�
   "$(run "$OWN/bare" "git commit -m x f" s19)" \
   "「移行 (旧方式リポの入れ替え)」節"
 
-# --- dedup ------------------------------------------------------------------
+# --- 重複抑止 (dedup) -------------------------------------------------------
 first=$(run "$OWN/colocate" "jj commit -m x f" dedup-sess)
 second=$(run "$OWN/colocate" "jj commit -m y f" dedup-sess)
 assert_contains "dedup: 同一セッション同一リポの 1 回目は案内" "$first" "jj-colocate-setup.md"

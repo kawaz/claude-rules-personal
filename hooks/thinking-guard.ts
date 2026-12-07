@@ -1,8 +1,7 @@
 import type { On } from 'claude-code'
 
-// 2025-12〜2026-10 の両面 241,077 thinking block の実測 (194 ヒットを 3 lens で分類) から採用。
-// ユーザの感情を話題にしている率が高い語だけを残し、frustrated は一人称 (model 自身) を除外。
-// 詰問 / 萎縮 / 責め は model 自身の rule 適用文に当たるだけなので入れない。
+// 過去ログ実測に基づき、ユーザの感情を決めつけている率が高い語だけを対象とする。
+// frustrated はモデル自身の一人称表現を除外し、ルール適用文に誤爆しやすい「詰問 / 萎縮 / 責め」は含めない。
 const ASSUMED_EMOTION = /(?<!\bI(?:'m| am| was|'ve been) )frustrated|怒っ|苛立|叱責|不満|\b(?:upset|angry|annoyed|impatient)\b/iu
 const REMINDER = '(reminder) 直前の thinking でユーザの感情・意図を決めつけていた。reference の role-main/questions-are-not-instructions を思い出す'
 const STATE = { plugin: 'rules-personal', key: 'thinkingGuard' } as const

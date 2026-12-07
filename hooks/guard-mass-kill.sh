@@ -1,18 +1,15 @@
 #!/usr/bin/env bash
-# PreToolUse(Bash) hook: パターン一致で複数プロセスを殺すコマンドを拒否する。
-# 個別 pid の `kill <pid>` は通す。
+# PreToolUse(Bash) hook: パターン一致で複数プロセスを終了させるコマンドを拒否する。
+# 個別 PID を指定する `kill <pid>` は許可する。
 #
-# 目的 — `pkill -f <部分文字列>` や `kill $(pgrep …)` は、隔離テスト用に自分で立てた
-# 1 本を止めるつもりで、同じ引数形を持つ全セッションの常駐プロセス (ccmsg subscribe
-# 等) を巻き込む。指示書で禁じても worker が守らない事例があったので (2026-09-05、
-# 全セッションの subscribe が一斉停止)、設定側で機械的に止める。kawaz 裁定: kill は
-# 許可し killall 系をガード。
+# 背景: `pkill -f <部分文字列>` や `kill $(pgrep ...)` は別セッションの常駐プロセス
+# (ccmsg subscribe 等) まで巻き込む事故が起きるため、hook で機械的にブロックする。
 #
-# 判定はコマンド位置 (行頭 / `;` `|` `&&` `||` `(` `$(` バッククォートの直後、
-# sudo / env / exec / nohup / time / command の後ろ) にある語だけを見る。commit
-# メッセージや echo の引数、grep のパターンに同じ語が出ても拒否しない。
+# 判定対象はコマンド位置 (行頭、区切り文字 `;` `|` `&&` `||` `(` `{` `$(` バッククォートの直後、
+# および sudo / env / exec / nohup / time / command の後続) のみ。
+# コミットメッセージや echo の引数、grep パターン内の文字列は誤検知しない。
 #
-# 拒否: pkill / killall / xargs kill / kill … $(pgrep|pidof|lsof|ps …) (バッククォート含む)
+# 拒否: pkill / killall / xargs kill / kill ... $(pgrep|pidof|lsof|ps ...) (バッククォート含む)
 # 許可: kill <pid> / kill -TERM <pid> / kill %1 / kill $(cat pidfile)
 cmd=$(jq -r '.tool_input.command // ""')
 sp='[[:space:]]'

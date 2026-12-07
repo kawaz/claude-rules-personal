@@ -1,18 +1,16 @@
 #!/usr/bin/env bash
-# plugins.sh — plugin の宣言 (plugins.json / repos_mapping.local.json) と各 CLAUDE_CONFIG_DIR の
-# install 状態をつなぐ。`just plugins-{check,setup,update}` から呼ぶ。
+# plugins.sh — 宣言ファイル (plugins.json / repos_mapping.local.json) と各 CLAUDE_CONFIG_DIR の
+# plugin 導入状態を同期・検査する。`just plugins-{check,setup,update}` から呼ばれる。
 #
-#   check  : 宣言された plugin が入っているか (rules 面は不足だけ、bare 面は過不足)
-#   setup  : 宣言された plugin を marketplace add + install する (未 install のものだけ)
-#   update : 宣言された plugin の marketplace update + plugin update
+#   check  : 宣言済み plugin の導入状態を検査 (rules 面は不足のみ、bare 面は過不足)
+#   setup  : 未導入の宣言済み plugin を marketplace 追加・install
+#   update : 宣言済み plugin の marketplace と本体を更新
 #
 # 宣言の所在:
-#   rules 面 (repos_mapping.local.json .repos[] で home を持つ面): 全 repo の for-all/plugins.json +
-#     その面を所有する repo の for-me/plugins.json
-#   bare 面 (repos_mapping.local.json .pluginOnlyHomes[]): entry の plugins[] (marketplace は
-#     "<plugin>@<marketplace>" の marketplace 部を owner/repo に引く map を entry の marketplaces に持つ)
+#   rules 面 (.repos[] で home を持つ面): 全 repo の for-all/plugins.json + 自 repo の for-me/plugins.json
+#   bare 面  (.pluginOnlyHomes[]): entry の plugins[] と marketplaces (<marketplace> -> owner/repo)
 #
-# 宣言外に手で入れた plugin と、enable / disable の状態は一切触らない (disabled は install 済み扱い)。
+# 手動追加した plugin と enable / disable 状態は触らない (disabled も導入済み扱い)。
 #
 # 使い方: scripts/plugins.sh <check|setup|update> [--home <dir>]
 set -euo pipefail
@@ -30,12 +28,12 @@ WORKSPACE="${WORKSPACE:-main}"
 expand() { printf '%s\n' "${1/#\~/$HOME}"; }
 repo_root() { printf '%s/%s/%s/%s\n' "$REPO_BASE" "${1%%/*}" "${1##*/}" "$WORKSPACE"; }
 installed() { CLAUDE_CONFIG_DIR="$1" claude plugin list 2>/dev/null | awk '/^  ❯ /{print $2}' | sort -u; }
-# plugins.json → "plugin<TAB>marketplace(owner/repo or empty)" 行
+# plugins.json を "plugin<TAB>marketplace(owner/repo または空)" 形式で出力
 declared_in() { [ -f "$1" ] && jq -r '.plugins[]? | [.plugin, (.marketplace // "")] | @tsv' "$1" || true; }
 
-# 面ごとの宣言を "plugin<TAB>marketplace<TAB>ctx_repo_root" で列挙する。ctx_repo_root は
-# marketplace add をその repo の direnv 環境で実行すべき時だけ非空 (自面の for-me 宣言:
-# private marketplace の SSH 認証が cwd と .envrc で決まるため)。
+# 面ごとの宣言を "plugin<TAB>marketplace<TAB>ctx_repo_root" 形式で列挙する。
+# ctx_repo_root は自面の for-me 宣言時のみ非空にし、その repo の direnv 環境で
+# marketplace add を実行する (private marketplace の SSH 認証が cwd と .envrc に依存するため)。
 declarations() {  # $1 home
   local home=$1 repo root
   # rules 面

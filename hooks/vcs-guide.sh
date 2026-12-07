@@ -1,22 +1,18 @@
 #!/bin/bash
-# PreToolUse(Bash) hook: jj / git コマンドの実行を検知して、対応する参照知識の
-# Read を additionalContext で促す。
+# PreToolUse(Bash) hook: jj / git コマンド実行時に、対応する参照知識の Read を
+# additionalContext で案内する。
 #
-# 目的 — VCS の手順書は「特定コマンドを打つ時だけ要る」ので、常時 context に
-# 載せる代わりに本 hook が発火経路を担う。これで jj/git を使わないセッションでは
-# 1 字も context を食わない。
+# 目的: VCS 手順書を常時コンテキストに載せず、必要なコマンド実行時だけ案内することで
+# コンテキスト消費を抑える。実行自体はブロックしない (常に exit 0)。
+# 案内は 1 セッション・1 リポ・1 種別につき 1 回のみ。
 #
-# ブロックはしない (exit 0)。案内は 1 セッション 1 リポ 1 種別につき 1 回。
-#
-# NOTE: `set -e` は使わない。hook 自体の不具合 (jq 不在、JSON 不正等) で
-# ユーザの作業を止めないこと。
+# NOTE: hook 側の不具合 (jq 不在・JSON 不正等) で作業を止めないため `set -e` は使わない。
 
 input=$(cat)
 command=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null) || exit 0
 [ -n "$command" ] || exit 0
 
-# 行頭 / `&&` / `;` / `||` / `|` 直後の jj / git のみ対象。コミットメッセージや
-# heredoc 内の文字列リテラルを誤検知しない。
+# 行頭や区切り (`&&` `;` `||` `|`) 直後の jj / git のみ対象とし、文字列リテラルの誤検知を避ける。
 printf '%s' "$command" |
   grep -qE '(^|&&|;|\|\|?)[[:space:]]*(jj|git)[[:space:]]' || exit 0
 
@@ -31,8 +27,7 @@ session_id=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
 cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
 [ -n "$cwd" ] || cwd=$PWD
 
-# 判定対象パス — command が `cd <path>` を含むならその最後の cd 先 (越境実行の
-# 対象がそこなので)、無ければセッションの cwd。
+# 判定対象パス: command 内に `cd <path>` があれば最後の移動先、なければセッションの cwd
 target=$cwd
 if printf '%s' "$command" | grep -qE '(^|&&|;|\|\|?|\()[[:space:]]*cd[[:space:]]'; then
   target=$(printf '%s' "$command" |
@@ -55,10 +50,10 @@ fi
 
 ref_dir="$HOME/.local/share/repos/github.com/kawaz/claude-rules-personal/main/reference/vcs"
 
-# 構成:
-#   colocate (新標準): repo_root に .git と .jj が両方ディレクトリ
-#   bare + jj workspace (旧): .jj が存在 (secondary workspace では file のことがある)
-#   git 専用: それ以外
+# リポ構成を判定:
+#   colocate (標準)         : .git と .jj が両方ディレクトリ
+#   bare + jj workspace (旧): .jj が存在 (secondary workspace ではファイルの場合あり)
+#   git-only                : それ以外
 if [ -d "$repo_root/.git" ] && [ -d "$repo_root/.jj" ]; then
   layout=colocate
 elif [ -e "$repo_root/.jj" ]; then
@@ -69,18 +64,17 @@ fi
 
 has() { printf '%s' "$command" | grep -qE "$1"; }
 
-# 変更系サブコマンド (状態確認だけなら手順書は要らない = 案内はノイズ)
+# 変更系サブコマンド (状態確認だけのコマンドでは案内しない)
 changing='(^|&&|;|\|\|?)[[:space:]]*(jj|git)([[:space:]]+[^[:space:]]+)*[[:space:]]+(commit|split|squash|rebase|abandon|new|edit|describe|restore|bookmark|push|fetch|pull|merge|add|rm|mv|reset|checkout|switch|branch|tag|stash|cherry-pick|revert|duplicate|workspace|op|clone|init|apply|am)\b'
 git_init='(^|&&|;|\|\|?)[[:space:]]*git([[:space:]]+[^[:space:]]+)*[[:space:]]+init\b'
 git_status='(^|&&|;|\|\|?)[[:space:]]*git([[:space:]]+[^[:space:]]+)*[[:space:]]+status\b'
 jj_run='(^|&&|;|\|\|?)[[:space:]]*jj[[:space:]]'
 
-# colocate 化を勧めてよいのは自分のリポだけ (fork や他者リポの clone は upstream の
-# 作法で運用するので勧めない)。自分のリポの条件は「repos/<host>/<owner>/ の owner が
-# 自分 かつ remote が origin だけ かつ origin の owner も自分」。
-# 自分の owner 名は kawaz に加えて、ローカル設定
+# colocate 化を案内するのは自分のリポのみ (fork や他者リポの clone には勧めない)。
+# 判定条件: repos/<host>/<owner>/ の owner が自分、remote が origin のみ、origin の owner も自分。
+# 自分の owner 名は kawaz に加え、ローカル設定
 # ${XDG_CONFIG_HOME:-~/.config}/claude-rules-personal/vcs-guide-own-owners
-# (1 行 1 owner) のものを含める (業務用アカウント名はリポに含めない)。
+# (1 行 1 owner、業務アカウント等をローカル定義) の値を含める。
 is_own_owner() {
   [ "$1" = kawaz ] && return 0
   local f="${XDG_CONFIG_HOME:-$HOME/.config}/claude-rules-personal/vcs-guide-own-owners"
@@ -113,9 +107,9 @@ else
   exit 0
 fi
 
-# git のまま運用する場所 (業務面のリポ等) では案内しない。対象パスの正規表現は
-# ローカル設定 ${XDG_CONFIG_HOME:-~/.config}/claude-rules-personal/vcs-guide-git-only
-# に 1 行 1 パターンで書く (リポには含めない。無ければ除外なし = どこでも案内)。
+# git 単独で運用するリポは案内を除外する。除外パスの正規表現をローカル設定
+# ${XDG_CONFIG_HOME:-~/.config}/claude-rules-personal/vcs-guide-git-only
+# に 1 行 1 パターンで記述 (ファイルがなければ除外なし)。
 git_only_list="${XDG_CONFIG_HOME:-$HOME/.config}/claude-rules-personal/vcs-guide-git-only"
 if [ -f "$git_only_list" ]; then
   while IFS= read -r pat; do
@@ -150,7 +144,7 @@ migrate)
   ;;
 esac
 
-# 1 セッション 1 リポ 1 種別につき 1 回だけ案内する。
+# 1 セッション・1 リポ・1 種別につき 1 回だけ案内する。
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/claude-rules-personal/vcs-guide"
 if [ -n "$session_id" ]; then
   # repo_root をファイル名に使えるよう平坦化

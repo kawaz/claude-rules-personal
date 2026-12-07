@@ -1,23 +1,21 @@
 #!/usr/bin/env bash
-# WorktreeCreate hook — worktree を kawaz のパス規約 ({repo}/{name}/) に作る。
+# WorktreeCreate hook — worktree をパス規約 ({repo}/{name}/) に沿って作成する。
 #
-# 契約 (実機検証済: v2.1.237):
-#   - stdin に {"cwd": "<元リポの絶対パス>", "name": "agent-<id>", ...} が来る
-#   - stdout に「作成済みディレクトリの絶対パス」を生パスで echo する (JSON にしない)
-#   - hook が先にディレクトリを作る。パスを返さないと既定動作に fallback せず
-#     worktree 作成自体がエラーになる
-#   - 失敗しても副作用は巻き戻らないので冪等に作る
+# WorktreeCreate の入出力仕様:
+#   - stdin : {"cwd": "<元リポの絶対パス>", "name": "agent-<id>", ...}
+#   - stdout: 作成済みディレクトリの絶対パスを生文字列で出力 (JSON ではない)
+#   - hook 側でディレクトリを作成する必要がある。パスを返さないと既定動作へ
+#     フォールバックせず、worktree 作成自体が失敗する
+#   - 途中失敗しても副作用は巻き戻らないため冪等に作る
 #
-# したがって本 script は **どの経路でも必ずパスを 1 つ返す**。規約パスが使えない状況
-# (レイアウトが違う / git worktree add が失敗) では既定の .claude/worktrees/<name> に
-# 作って返し、worktree 作成自体は止めない。
+# そのためどの経路でも必ずパスを 1 つ返す。規約パスが使えない構成や作成失敗時は
+# 既定の .claude/worktrees/<name> にフォールバックし、worktree 作成を止めない。
 set -uo pipefail
 
-# PATH 上の `git` は jj-worktree shim (~/.cache/jj-worktree/bin/git) のことがある。
-# shim 経由だと `git worktree add` が **jj workspace** を作ってしまい (.jj のみで .git
-# を持たない)、isolation:"worktree" の git identity 検証で拒否される。--porcelain も
-# 非対応 (`error: list takes no options`) で冪等チェックが黙って効かなくなる。
-# 素の git に委譲させるため、本 hook の git 呼び出しは全てこの wrapper を通す。
+# PATH 上の `git` が jj-worktree shim (~/.cache/jj-worktree/bin/git) の場合、
+# `git worktree add` が .git を持たない jj workspace を作ってしまい
+# isolation:"worktree" の git 検証で拒否される。また `--porcelain` 非対応で
+# 冪等チェックも効かなくなるため、素の git を呼ぶ wrapper 経由に統一する。
 git_() { JJ_WORKTREE_DISABLED=1 git "$@"; }
 
 payload=$(cat)
@@ -26,21 +24,18 @@ name=$(printf '%s' "$payload" | jq -r '.name // empty')
 
 [ -n "$cwd" ] && [ -d "$cwd" ] || exit 1
 [ -n "$name" ] || exit 1
-case "$name" in */*|..*) exit 1 ;; esac   # パス区切りを含む name は弾く
+case "$name" in */*|..*) exit 1 ;; esac   # パス区切りや .. 始まりの name を拒否
 
 fallback="$cwd/.claude/worktrees/$name"
 
-# 規約パスを適用するのは **実測済みの構成に完全一致する場合だけ**。
-# 1 つでも欠けたら既定の .claude/worktrees へ回す (未検証の構成でどう転ぶか
-# 予想がつかないため、規約パス適用を発動させない)。
+# 規約パスを適用するのは検証済みの構成に完全一致する場合のみ。
+# 1 つでも条件を満たさない場合は既定の .claude/worktrees へフォールバックする。
 #
-#   a. $cwd/.git がディレクトリ = colocate の実体
-#      (git worktree の中から発火した場合は .git がファイルなので自然に除外される)
-#   b. $cwd/.jj がディレクトリ = jj colocate 運用
-#   c. 親の .git が存在しないか通常ファイル (= ガードファイル)
-#      親に本物の .git ディレクトリがある = 親が別リポなので、そこに worktree を
-#      撒かないため必ず塞ぐ
-#   d. 親ディレクトリ名が remote のリポ名と一致 (= {repo}/{workspace} レイアウト)
+#   a. $cwd/.git がディレクトリ (git worktree 内は .git がファイルのため除外)
+#   b. $cwd/.jj がディレクトリ (jj colocate 構成)
+#   c. 親ディレクトリに .git が存在しないか通常ファイル (ガードファイル)
+#      親に .git ディレクトリがある場合は別リポ内への作成を防ぐため除外
+#   d. 親ディレクトリ名が origin のリポ名と一致 ({repo}/{workspace} レイアウト)
 parent=$(dirname "$cwd")
 is_convention_layout() {
   [ -d "$cwd/.git" ] || return 1
@@ -59,8 +54,7 @@ else
   target="$fallback"
 fi
 
-# 既に同じ場所が worktree として登録済みなら、それを返して終わり (冪等)。
-# 前回の失敗で作りかけが残っていても、ここで拾える。
+# 既に worktree として登録済みならそのまま返す (冪等性確保・前回途中失敗のリカバリ)
 if git_ -C "$cwd" worktree list --porcelain 2>/dev/null |
      grep -qxF "worktree $target"; then
   printf '%s\n' "$target"
@@ -76,9 +70,7 @@ add() {
   else
     git_ -C "$cwd" worktree add -b "$branch" "$path" >/dev/null 2>&1
   fi || return 1
-  # 作れたつもりでも git worktree になっていなければ失敗扱いにする。
-  # isolation:"worktree" は .git を持たないディレクトリを拒否するので、
-  # ここで弾かないと worktree 作成そのものが落ちる。
+  # .git を持たないディレクトリは isolation:"worktree" に拒否されるため、作成後に存在を検証する
   [ -e "$path/.git" ]
 }
 
@@ -87,7 +79,7 @@ if add "$target"; then
   exit 0
 fi
 
-# 規約パスで失敗した場合のみ既定の場所へ退避 (= worktree 作成を止めない)
+# 規約パスでの作成に失敗した場合のみ既定の場所へフォールバック
 if [ "$target" != "$fallback" ] && add "$fallback"; then
   echo "worktree-create-path: 規約パス ($target) に作れなかったので既定の場所に作成しました" >&2
   printf '%s\n' "$fallback"
