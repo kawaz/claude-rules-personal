@@ -69,8 +69,6 @@ flowchart TD
 
 ## 各社モデルの tier
 
-**モデル tier 選定判断基準日: 2026-12-08** (選定を変えたらこの日付と根拠も一緒に更新する)
-
 | tier | claude | gemini (agy) | codex |
 |---|---|---|---|
 | 1 | mythos / fable | carbon | astra |
