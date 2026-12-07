@@ -67,6 +67,19 @@ flowchart TD
 - **バイアスを避ける**: codex を「不安定」という理由だけで避けるのは、実測の裏付けが無い限りバイアス
 - **effort の変更**: 同じ agent で effort だけ一時的に変える手段は無い。必要なら新規 agent 定義を作る
 
+## 各社モデルの tier
+
+**モデル tier 選定判断基準日: 2026-12-08** (選定を変えたらこの日付と根拠も一緒に更新する)
+
+| tier | claude | gemini (agy) | codex |
+|---|---|---|---|
+| 1 | mythos / fable | carbon | astra |
+| 2 | opus | neon | sol |
+| 3 | sonnet | hydrogen | luna |
+| 4 | haiku | — | — |
+
+日本語の文章力は gemini 系が最も高い。
+
 ## モデル特性差
 
 公開ベンチ数値は自己測定やゲーミングの指摘があるため、数値ではなく役割構図で選ぶ。
