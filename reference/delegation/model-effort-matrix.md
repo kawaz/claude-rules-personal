@@ -78,7 +78,7 @@ flowchart TD
 | 3 | sonnet | hydrogen | luna |
 | 4 | haiku | — | — |
 
-日本語の文章力は gemini 系が最も高い。
+日本語の文章力は、2026-12 時点で gemini 系が最も高い。
 
 ## モデル特性差
 
