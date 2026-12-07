@@ -1,72 +1,106 @@
 # Claude Mods の開発ループ
 
-一時読み込み、開いている session への install の反映、validate / test / hot-reload / 型定義の書き出し。Claude Code 2.1.299 の型定義と公式リポの `mods/` (README と built-in mod のテスト)、skill `plugin-authoring`、実機による (読み込み・hot-reload の mode ごとの挙動は 2.1.321、validate の `Runs` と登録名・行の名前の列挙は 2.1.333、知らない `classic.*` と入れ子の hook の扱いは 2.1.334〜2.1.336、install の反映と `/plugin install <git address>` は 2.1.337)。隔離環境での起動手順は reference の `claude-mods/lab-setup`。
+Mod の一時読み込み、開いている session への install 反映、`validate` / `test` / hot-reload / 型定義・noun 契約までをまとめる。本稿は Claude Code 2.1.299〜2.1.337 の型定義、公式リポジトリ `mods/`（README と built-in mod のテスト）、skill `plugin-authoring`、および実機検証に基づく（個別機能の対応版は各項目に明記）。隔離環境での実験手順は [lab-setup.md](lab-setup.md) を参照。
 
-## 読み込み
+```mermaid
+flowchart LR
+  Code["hooks/register.ts を編集"] --> Val["claude plugin validate (静的走査・型検査)"]
+  Val --> Test["claude plugin test (単体テスト)"]
+  Test --> Dev["claude --plugin-dir (対話 hot-reload)"]
+  Test --> Inst["install (engines 範囲検証・稼働中 session へ反映)"]
+```
 
-- built-in mod (2.1.336 で確認。id は `cc-plugin-<名前>@builtin`、`/plugin` の Built-in タブで Space で切り替える): 対話では 11 個が既定で on で読まれる (debug log の `hooks module cc-plugin-<名前>@builtin loaded`):
-  - 描画: `example-prompts` (空の prompt の例文。`ui.render`)、`tips` (spinner の下の tip。`ui.tip`)、`verbs` (spinner の横の語。`ui.verbs`)、`title-mark` (tab の title の busy 印。`ui.title`)、`terminal-progress` (作業中の進捗の bar。`ui.title`)
-  - command: `diff` (`/diff`、変わったファイルと hunk)、`promos` (表示名 Extras。`/stickers` 等)
-  - model の入力: `agents-md` (`AGENTS.md` を project の指示として読む。option `instructionFiles`)
-  - skill: `plugin-authoring` (plugin の書き方と debug)
-  - 背景: `keep-awake` (作業中は sleep させない。`session.state`)
-  - security: `privacy` (email を client ID に使わせない。`tool.check` / `session.identity`)
-  - `-p` と `claude plugin list --json` では `agents-md` / `plugin-authoring` / `privacy` / `verbs` の 4 つだけ (`displayName` / `summary` / `category` / `defaultEnabled` が付く)
-  - 実行ファイルには他に Responsive mode / Claude Platform / You should know / Easel / Mermaid diagrams / HIPAA default / Mods guide / Security default (`sec-default`、組織の機械でだけ最外に座る。reference の `claude-mods/overview`) / Plugin telemetry (`telemetry`) の表示名があり、代役 API・`DISABLE_TELEMETRY=1`・組織なしの隔離環境では一覧に出なかった
-  - ソースは anthropics/claude-code の `mods/` に build と同じ形で公開されていて、`claude --plugin-dir mods/diff` でソースから読める (2.1.299 で確認)
-- skills-dir: project の `.claude/skills/<name>/` か user の `$CLAUDE_CONFIG_DIR/skills/<name>/` に `.claude-plugin/plugin.json` と hooks module を置くと `<name>@skills-dir` として読まれる (debug log `Loaded 1 skills-as-plugins`)。project の分は未 trust の cwd では `-p` でも読まれない (2.1.321 で 1 回)
-- 一時読み込み: `claude --plugin-dir <folder>` (session 限り、複数可、folder of plugins も可)、`CLAUDE_CODE_PLUGIN_DIRS` (プロセス環境か user settings の `env`)。読めなかった `--plugin-dir` は stream-json の `system/init` の `plugin_errors` に `path` 付きで出る
-- `claude plugin init` は command hook 型の雛形を作るもので、mod の雛形ではない
-- `plugin.json` の `engines["claude-code"]` (版の範囲) が効くのは cache に複製して install する経路 (git の url source 等) だけ (2.1.323 で実測):
-  - 範囲外の install は止まる (rc=1、`"<name>" was not installed: it needs Claude Code >=9.0.0, this is 2.1.323.` に続けて、下限で外れた時は `claude update` を、上限で外れた時は `A newer version of the plugin may fit.` を促す)
-  - 範囲外になった install 済みの plugin は読まれず、`claude plugin list` に `Status: ⚠ not loaded` と `Error: Plugin "<name>" not loaded: needs Claude Code ...`、`-p` の `system/init` の `plugin_errors` に `{"type": "engine-range-unsatisfied", ...}` が出る
-  - local folder の marketplace からの install は範囲外でも成功して読まれる (install 時と `claude plugin list` に `Note: "<name>" needs Claude Code >=9.0.0, this is 2.1.323, but loads anyway because it's read from a local folder`)
-  - `--plugin-dir` は範囲外・不正な範囲でも黙って読む (debug log・`plugin_errors`・stderr に何も出ない)
+## 読み込み経路
 
-## 開いている session への install
+### built-in mod 一覧（2.1.336 で確認）
 
-2.1.337 で実測、2.1.336 と比較。2.1.336 は下のどの経路で入れても開いている session には読まれず (通知も出ない)、`/reload-plugins` か再起動で読む。
+id は `cc-plugin-<名前>@builtin` で、`/plugin` の `Built-in` タブから Space キーでオン・オフを切り替えられる。対話 session では次の 11 個が既定で有効化される（debug log: `hooks module cc-plugin-<名前>@builtin loaded`）。
 
-- **別の shell からの `claude plugin install`** (同じ `CLAUDE_CONFIG_DIR`。`marketplace add` も同時に外でしてよい): session は user settings の変化を約 1 秒で拾い、idle の時にダイアログ「Turn on the plugin `<id>`? It was installed while this session was open. This reloads your plugins, as /reload-plugins does.」(Not now / Turn it on / Chat about this。カーソルの初期位置は Not now) を出す。turn の途中で入れた時は turn が終わってから出る
-  - Turn it on: その場で読み込む (`∷ Plugins: <id> installed and active.`)。skill は次の request の listing に載って `/` の補完と `/<plugin>:<skill>` で使え、mod は `session.start` が後から上がる (debug log `session.start: raised for <plugin> (loaded later)`)。他の module は読み直されない (`hooks modules kept as loaded, unchanged: ...`)
-  - Not now: 右下に `Plugins changed. Run /reload-plugins to activate.` が出て、`/reload-plugins` まで読まれない
-- **settings の SessionStart command hook の中での install** (`claude plugin marketplace add` と `claude plugin install` を hook の command で走らせる): ダイアログなしで同じ session に読まれる。対話では最初の prompt の前に `∷ Plugins: <id> installed and active.` が出る。`-p` でも読まれ、`system/init` の `plugins` / `skills` / `slash_commands` に載り、最初の turn の request に skill が入り、mod の `session.start` と `turn.start` が走る
-- **`/plugin install <git address>`** (対話の composer): `/plugin install ` に続けて `owner/repo`、`https://<host>/<path>`、`<user>@<host>:<path>` の形を渡すと、その repo を marketplace として user settings の `extraKnownMarketplaces` に足し (`owner/repo` は `{source: "github", repo}`、`https://` は `{source: "git", url}`)、plugin が 1 つならそのまま install して reload する (`Added marketplace <name> to your user settings.` / `Successfully installed plugin: <plugin>@<name> (scope: user)` / `Reloaded: ...`)。確認は挟まず、skill・mod はその場で使える
-  - marketplace 名は repo の `marketplace.json` の `name`。`marketplace.json` の無い plugin だけの repo も受け付け、名前は `git-<12 桁の 16 進>` になる
-  - plugin が 2 つ以上なら marketplace を足すだけで、`It has N plugins: ... To install one, type: /plugin install <name>@<marketplace>` を出す
-  - 人が composer で打った行だけが対象: `/plugin install ` を key で打ってから address を貼る (bracketed paste) と通るが、行全体を 1 回で貼ると従来の解釈に落ちて `Marketplace "<address>" not found` になる。tmux で key を間隔なしに続けて送った時も通らなかった。link からは埋められない (`A link can't fill in /plugin install with a git address. Type it yourself.`)。local path と `file://` は address と見なされない (`Marketplace "<path>" not found`)
-  - CLI の `claude plugin install` に address の形は無い (`--marketplace <source>` で marketplace を指して名前で入れる)
-- `/plugin manage <id>` の `Usage` 行と `Stats` タブは feature flag (`tengu_lantern_prism`、env `CLAUDE_CODE_LANTERN_PRISM=1`) が立った時だけ出る。2.1.337 の Usage は skill ごとの `/<plugin>:<skill>  ~N tokens/turn` と合計を出す (2.1.336 は skill を持つ plugin でも `No loaded skills that Claude can run`)。flag なしでも `claude plugin details <id>` が component の一覧と token の見積り (always-on / on-invoke) を出す
+| カテゴリ | built-in mod | 役割・主な hook |
+|---|---|---|
+| 描画 | `example-prompts`, `tips`, `verbs`, `title-mark`, `terminal-progress` | 空 prompt 例文（`ui.render`）、spinner 下 tip（`ui.tip`）、spinner 横の語（`ui.verbs`）、タブ title の busy 印（`ui.title`）、進捗バー（`ui.title`） |
+| command | `diff`, `promos` | `/diff`（変更ファイルと hunk）、表示名 Extras（`/stickers` 等） |
+| model 入力 | `agents-md` | `AGENTS.md` を project 指示として読み込む（option `instructionFiles`） |
+| skill | `plugin-authoring` | plugin の書き方とデバッグ支援 |
+| バックグラウンド | `keep-awake` | 作業中のスリープ抑止（`session.state`） |
+| セキュリティ | `privacy` | email を client ID に使わせない（`tool.check` / `session.identity`） |
 
-## validate
+- `-p` と `claude plugin list --json` に現れるのは `agents-md` / `plugin-authoring` / `privacy` / `verbs` の 4 個のみ（`displayName` / `summary` / `category` / `defaultEnabled` が付く）。
+- バイナリには他に `Responsive mode` / `Claude Platform` / `You should know` / `Easel` / `Mermaid diagrams` / `HIPAA default` / `Mods guide` / `Security default`（`sec-default`、組織管理環境でのみ最外層に配置。[overview.md](overview.md) 参照）/ `Plugin telemetry`（`telemetry`）の表示名があるが、代役 API・`DISABLE_TELEMETRY=1`・非管理環境の隔離検証では一覧に出なかった。
+- ソースは `anthropics/claude-code` の `mods/` に build と同じ形で公開されており、`claude --plugin-dir mods/diff` でソースから直接読み込める（2.1.299 で確認）。
 
-`claude plugin validate <dir>` は manifest と hooks module のソースを engine と同じ読み方で読み、session に読み込む前に次を出す。
+### ローカル配置・一時読み込みと `engines` のバージョン範囲
 
-- hook する pattern (matcher 付き)、`calls` (`noun.method`、どの関数経由か付き)、`$.env` の読み書き、`$.state` の読み書き
-- gating site (答えで拒否できる event) の hook ごとの `.catch` の有無 (`--json` では `gatingHooks`)
-- 組織が管理する環境で飛ばされる hook の注記 (`/plugin` にも出る)
-- engine が拒むもの全部。拒否理由は行と原因と直し方を名指す (例: top-level の `var` を再宣言・再代入して `$.state` の参照を読んでいる module、`PluginState` に宣言していない `$.state` の key、matcher なしの同じ pattern の重複登録、`$` を top-level 以外の関数へ引数で渡す module。後の 3 つの文言は reference の `claude-mods/overview`)
-- README に install の 1 行が無い時は貼る行を助言する。exit code は変えない (`--strict` でも)
-- `.ts` の module を `claude-code` の型で検査し、型エラーを警告で出す (`line 4, column 7: error TS2322: Type 'string' is not assignable to type 'number'.`。`$` の method の引数の型違い (`TS2345`) や `e` に無い欄 (`TS2339`) も型名付きで出る)。警告だけなら rc=0 で、`--strict` で rc=1。`--json` では `contents[]` の module の `warnings` に `{ path: "line 8, column 14", message: "error TS2345: ...", code: null }` で入り `success: true`。mod 側に tsconfig も `.claude-plugin/types/` も無くても型は解決され、validate は mod のフォルダにファイルを書かない。`.js` の module は JSDoc で型を付けても検査されない (2.1.323 で実測)
-- `engine.create` の hook ごとに `$` へ何をするかを列挙する: `adds to $: <noun>` / `withholds from $: <noun>` / `replaces on $: <noun>`。user tier で core の noun を差し止める・置き換えるものには `(the fold refuses this and unloads the module)` が付く。hook が validate の受け付ける形 (reference の `claude-mods/capabilities` の `engine.create` 行) を外れると `this engine.create hook is outside its form: ...` (`clock both withheld and written`、`a return that is not the one last statement of the hook's body`、`bound with let or var (const only)`、`the value of next(e) at engine.create is passed as an argument` 等) で失敗する。validate で落ちても読み込みは止まらない (最後以外の `return` を持つ hook は `--plugin-dir` でも git の marketplace からの install でも読まれ、noun が足された)。`*` / `engine.*` の hook には `adds to $` が出ない (2.1.323 で実測)
-- hook しない・呼ばないものも列挙する (2.1.333 で実測): `$.session.append` の `name` は `rows named: <名前>, ...`、`lasts: 'transcript'` で書く `$.state` は `state kept: <plugin>.<key>`、リテラルで書いた登録名は `spelled at $.tool.register: LitTool` (command / agent も同じ)、名前を計算する登録は `may register what it does not spell at: $.tool.register`。`--json` では module ごとの `uses.registers` が `{ command: [...], tool: [...], agent: [...], unread: ['tool.register'] }`、`uses.state.kept` に `lasts` の値が入る。plugin 名の外の行の名前 (`other.mark`) は error `$.session.append names a row other.mark, which is not under this plugin's name` (rc=1)。2.1.332 の validate はどれも出さない
-- `Runs:` の節は plugin (や marketplace) のファイルが名指して走らせるものを列挙する (2.1.333 で実測): `mcpServerEnv` (MCP server の `env` の変数名)、`mcpHeadersHelpers` (`headersHelper` の command)、`skillHooks` (skill の frontmatter の hooks)、`inlineShell` (skill・command の本文の `` !`cmd` ``)。`--json` の最上位の `runs` は `{ mcpServerEnv, mcpHeadersHelpers, mcpBundlesNotListed, lspServerEnv, skillHooks, inlineShell, subagentStatusLine, optionDefaults }` (2.1.332 は `runs: null`)。hooks.json の command hook と `.mcp.json` の server 自体は従来どおり `Provides:` に出る
-- `hooks.json` の `modules` に 2 つ目を書くと ``hooks.json `modules` names one hooks module per plugin; a second entry is refused`` で失敗する (2.1.332 / 2.1.333)
-- その版が知らない event を `on(...)` した module は、validate で `"session.state" is not an event; ...` の error になり、読み込みでも module ごと外れる (debug log の `[ERROR] ... hooks module did not load` と、対話の画面の `⏺ <plugin>: hooks module did not load: ...`)。2.1.333 の event (`session.state` / `session.load` / `ui.key`) を使う mod は `engines: { "claude-code": ">=2.1.333" }` で古い版を外すか、新しい event を別の plugin に分ける (2.1.332 で実測)
-- 知らない `classic.*` は扱いが違う: 2.1.334 で `on('classic.Interrupt')` を持つ module は、validate では警告 (`"classic.Interrupt" is not an event of the engine's: the module loads only where a mod adds that method to $`、rc=0) で通るが、読み込みで `the $ build failed (registered "classic.Interrupt", which is not an event)` で外れる。2.1.335 / 2.1.336 の新しい口 (`classic.Interrupt`、`session.start` の中の `on()`、`process.open` 系) を使う mod は `engines` で古い版を外す (2.1.334 / 2.1.335 で実測)
-- 新しい描画の要素・欄は validate では気づけないことがある: 2.1.337 の `Box` の `overflowY` と card の `Button` は、`any` で書いた module なら 2.1.336 の validate を通り、描画の時に拒まれて pane が空になる (`Box prop "overflowY" is not allowed`、`holds strings and Text, not <Box>`)。使う mod は `engines: { "claude-code": ">=2.1.337" }` を書く。`engines` は `--plugin-dir` では効かない (上の「読み込み」。2.1.336 / 2.1.337 で実測)
-- hook の中に入れ子の hook を書いて `next` を同名で宣言し直すと、2.1.334 は validate と読み込みの両方で `"next" (the continuation) is declared again (shadowed); rename the inner binding` で拒み、2.1.335 / 2.1.336 は通す (実測)。2.1.336 の validate は、`$` の method を呼ばずに値として読む (`typeof $.process.open`)・event 名が文字列リテラルでない `on(name, ...)`・hook が関数リテラルか関数名でない `on('x', make())` を error で拒む (実測)
-- skill の frontmatter の値は検査しない (2.1.337 で `model: 5`、`user-invocable: maybe`、知らない key、`background: [1,2]` がどれも rc=0、`--strict` でも通る)。`background` は 2.1.336 から frontmatter の schema にある key で、説明は「Only for `context: fork`. Forks run as background agents ...; set `false` to keep the caller waiting for the result in-line.」(2.1.336 と 2.1.337 で同文)
-- `plugin.json` の `engines: { "claude-code": "<範囲>" }` は、範囲の書式だけを検査する (範囲外でも何も言わない。`"not a range"` は error `Must be a version range such as ">=2.1.0"; ...`、rc=1)。効き方は上の「読み込み」 (2.1.323 で実測)
+- **`skills-dir`**: project の `.claude/skills/<name>/` または user の `$CLAUDE_CONFIG_DIR/skills/<name>/` に `.claude-plugin/plugin.json` と hooks module を置くと `<name>@skills-dir` として読み込まれる（debug log: `Loaded 1 skills-as-plugins`）。project 側の分は未 trust の cwd では `-p` でも読み込まれない（2.1.321 で 1 回実測）。
+- **一時読み込み**: `claude --plugin-dir <folder>`（session 限り、複数指定可、複数 plugin をまとめたフォルダも可）、または `CLAUDE_CODE_PLUGIN_DIRS`（プロセス環境か user settings の `env`）。読み込めなかった `--plugin-dir` は stream-json の `system/init` にある `plugin_errors` へ `path` 付きで出力される。
+- `claude plugin init` が生成するのは command hook 型の雛形であり、mod の雛形ではない。
+- **`plugin.json` の `engines["claude-code"]`（2.1.323 で実測）**: バージョン範囲チェックが効くのは cache に複製して install する経路（git の url source 等）のみ。
+  - 範囲外の install は中断される（rc=1、`"<name>" was not installed: it needs Claude Code >=9.0.0, this is 2.1.323.`。下限未達なら `claude update`、上限超過なら `A newer version of the plugin may fit.` を案内）。
+  - 範囲外になった install 済み plugin は読み込まれず、`claude plugin list` に `Status: ⚠ not loaded` と `Error: Plugin "<name>" not loaded: needs Claude Code ...`、`-p` の `system/init` の `plugin_errors` に `{"type": "engine-range-unsatisfied", ...}` が出る。
+  - ローカルフォルダの marketplace からの install は範囲外でも成功して読み込まれる（install 時と `claude plugin list` に `Note: "<name>" needs Claude Code >=9.0.0, this is 2.1.323, but loads anyway because it's read from a local folder`）。
+  - `--plugin-dir` は範囲外・不正な範囲でも警告なしで読み込む（debug log・`plugin_errors`・stderr すべて無出力）。
 
-## test
+## 開いている session への install の反映
 
-`claude plugin test [dir]` は plugin の `*.test.ts(x)` を、hooks と同じ種類の環境 (fs・network・process 無し) で engine 自身の host に plugin を読ませて走らせる。
+2.1.337 で実測（2.1.336 と比較）。2.1.336 ではどの経路で install しても稼働中の session には自動反映されず（通知もなし）、`/reload-plugins` か再起動が必要だった。
+
+```mermaid
+flowchart TD
+  A["別シェルで claude plugin install"] -->|"約1秒で user settings 変化を検知"| B["idle 時に確認ダイアログ表示"]
+  B -->|"Turn it on"| C["その場で読込 (他 module は維持)"]
+  B -->|"Not now"| D["右下に通知 (/reload-plugins 待ち)"]
+  E["SessionStart command hook 内で install"] -->|"ダイアログなし"| F["同一 session で初回 turn から有効"]
+  G["composer で /plugin install git-address"] -->|"1 plugin のリポなら即 install + reload"| H["ダイアログなしで即座に有効"]
+```
+
+- **別シェルからの `claude plugin install`**（同じ `CLAUDE_CONFIG_DIR`。`marketplace add` を同時に実行してもよい）: session が user settings の変化を約 1 秒で検知し、idle 時に確認ダイアログ「`Turn on the plugin <id>? It was installed while this session was open. This reloads your plugins, as /reload-plugins does.`」（`Not now` / `Turn it on` / `Chat about this`、初期カーソルは `Not now`）を表示する。turn 実行中に install した場合は turn 終了後に表示される。
+  - `Turn it on`: その場で読み込む（`∷ Plugins: <id> installed and active.`）。skill は次の request の listing に載って `/` 補完と `/<plugin>:<skill>` が使え、mod は `session.start` が後から発火する（debug log: `session.start: raised for <plugin> (loaded later)`）。他の module は読み直されない（`hooks modules kept as loaded, unchanged: ...`）。
+  - `Not now`: 右下に `Plugins changed. Run /reload-plugins to activate.` と表示され、`/reload-plugins` まで読み込まれない。
+- **settings の `SessionStart` command hook 内での install**（hook コマンド内で `claude plugin marketplace add` と `claude plugin install` を実行）: ダイアログなしで同じ session に読み込まれる。対話では最初の prompt の前に `∷ Plugins: <id> installed and active.` が出る。`-p` でも読み込まれ、`system/init` の `plugins` / `skills` / `slash_commands` に載り、最初の turn の request に skill が入り、mod の `session.start` と `turn.start` が走る。
+- **`/plugin install <git address>`**（対話の composer）: `/plugin install ` に続けて `owner/repo`、`https://<host>/<path>`、`<user>@<host>:<path>` を渡すと、そのリポジトリを marketplace として user settings の `extraKnownMarketplaces` に追加し（`owner/repo` は `{source: "github", repo}`、`https://` は `{source: "git", url}`）、plugin が 1 つだけならそのまま install して reload する（`Added marketplace <name> to your user settings.` / `Successfully installed plugin: <plugin>@<name> (scope: user)` / `Reloaded: ...`）。確認ダイアログは挟まず、skill・mod は即座に使える。
+  - marketplace 名はリポジトリの `marketplace.json` の `name`。`marketplace.json` が無い単一 plugin リポジトリも受け付け、名前は `git-<12 桁の 16 進>` になる。
+  - plugin が 2 つ以上ある場合は marketplace の追加のみ行い、`It has N plugins: ... To install one, type: /plugin install <name>@<marketplace>` を表示する。
+  - 人が composer で入力した行のみ対象: `/plugin install ` をキーボードで打ってから address を貼り付ける（bracketed paste）と通るが、行全体を一括貼り付けすると従来の解釈になり `Marketplace "<address>" not found` となる。tmux でキーを間隔なく連続送出した場合も通らなかった。link からは埋められない（`A link can't fill in /plugin install with a git address. Type it yourself.`）。ローカルパスや `file://` は address と見なされない（`Marketplace "<path>" not found`）。
+  - CLI の `claude plugin install` に git address 直接指定は無く、`--marketplace <source>` で marketplace を指定して名前で install する。
+- **Usage / Stats 表示**: `/plugin manage <id>` の `Usage` 行と `Stats` タブは feature flag（`tengu_lantern_prism`、環境変数 `CLAUDE_CODE_LANTERN_PRISM=1`）が有効な時のみ表示される。2.1.337 の Usage は skill ごとの `/<plugin>:<skill>  ~N tokens/turn` と合計を表示する（2.1.336 は skill を持つ plugin でも `No loaded skills that Claude can run`）。flag 無しでも `claude plugin details <id>` で component 一覧と token 見積り（always-on / on-invoke）を確認できる。
+
+## validate（`claude plugin validate <dir>`）
+
+manifest と hooks module のソースを engine と同じ解析器で読み込み、実行前に以下を検査・列挙する。
+
+### 静的走査と基本チェック
+
+- hook する pattern（matcher 付き）、`calls`（`noun.method`、経由関数付き）、`$.env` の読み書き、`$.state` の読み書きを列挙する。
+- gating site（返却値で拒否できる event）の hook ごとの `.catch` 有無を表示する（`--json` では `gatingHooks`）。
+- 組織管理環境でスキップされる hook の注記を出力する（`/plugin` にも表示）。
+- engine が実行時に拒否する違反をすべて行・原因・修正方法付きで報告する（例: トップレベル `var` の再宣言・再代入による `$.state` 参照、`PluginState` 未宣言の key、matcher なし同一 pattern の重複登録、`$` のトップレベル以外への引数渡し。後半 3 つのエラー文言は [overview.md](overview.md) を参照）。
+- README に install コマンドの 1 行が無い場合は追記を助言する（`--strict` でも exit code は変わらない）。
+
+### 型検査・`engine.create`・登録名の列挙
+
+- **TypeScript 型検査（2.1.323 実測）**: `.ts` module を `claude-code` の型定義で検査し、型エラーを警告として出す（例: `line 4, column 7: error TS2322: Type 'string' is not assignable to type 'number'.`、`$` メソッド引数違い `TS2345`、`e` の存在しない欄 `TS2339`）。警告のみなら rc=0、`--strict` 指定時は rc=1。`--json` では `contents[]` 内 module の `warnings` に `{ path: "line 8, column 14", message: "error TS2345: ...", code: null }` が入り `success: true`。mod 側に `tsconfig.json` や `.claude-plugin/types/` が無くても解決され、フォルダにファイルは書き出さない。`.js` module は JSDoc で型を付けても検査されない。
+- **`engine.create` の列挙と形式検査（2.1.323 実測）**: hook ごとに `adds to $: <noun>` / `withholds from $: <noun>` / `replaces on $: <noun>` を列挙する。`user` tier で core の noun を差し止め・置換する場合は `(the fold refuses this and unloads the module)` が付く。受け入れ形式（[capabilities.md](capabilities.md) の `engine.create` 行）を外れると `this engine.create hook is outside its form: ...`（`clock both withheld and written`、`a return that is not the one last statement of the hook's body`、`bound with let or var (const only)`、`the value of next(e) at engine.create is passed as an argument` 等）で失敗する。なお、validate で落ちても実行時の読み込み自体は止まらない（最後以外の `return` を持つ hook でも `--plugin-dir`・git marketplace install ともに読み込まれて noun が追加された）。`*` / `engine.*` の hook には `adds to $` が出ない。
+- **登録名・行名・state 保持の列挙（2.1.333 実測、2.1.332 は未出力）**: `$.session.append` の `name` は `rows named: <名前>, ...`、`lasts: 'transcript'` の `$.state` は `state kept: <plugin>.<key>`、リテラル登録名は `spelled at $.tool.register: LitTool`（command / agent も同様）、動的計算する登録名は `may register what it does not spell at: $.tool.register` と表示される。`--json` では module ごとの `uses.registers` が `{ command: [...], tool: [...], agent: [...], unread: ['tool.register'] }`、`uses.state.kept` に `lasts` の値が入る。自 plugin 名の prefix 外の行名（`other.mark`）はエラー `$.session.append names a row other.mark, which is not under this plugin's name`（rc=1）。
+- **`Runs:` セクション（2.1.333 実測）**: plugin（および marketplace）内のファイルが実行する外部処理として `mcpServerEnv`（MCP server の `env` 変数名）、`mcpHeadersHelpers`（`headersHelper` コマンド）、`skillHooks`（skill frontmatter の hooks）、`inlineShell`（skill・command 本文の `` !`cmd` ``）を列挙する。`--json` 最上位の `runs` は `{ mcpServerEnv, mcpHeadersHelpers, mcpBundlesNotListed, lspServerEnv, skillHooks, inlineShell, subagentStatusLine, optionDefaults }`（2.1.332 は `runs: null`）。`hooks.json` の command hook と `.mcp.json` の server 自体は従来通り `Provides:` に出る。
+
+### バージョン互換性・構文チェックの注意点
+
+- `hooks.json` の `modules` に 2 つ目のエントリを書くと ``hooks.json `modules` names one hooks module per plugin; a second entry is refused`` で失敗する（2.1.332 / 2.1.333）。
+- **未知の engine event（2.1.332 実測）**: その版が知らない event を `on(...)` すると、validate で `"session.state" is not an event; ...` のエラーになり、読み込み時にも module ごと外れる（debug log `[ERROR] ... hooks module did not load`、対話画面 `⏺ <plugin>: hooks module did not load: ...`）。2.1.333 以降の event（`session.state` / `session.load` / `ui.key`）を使う mod は `engines: { "claude-code": ">=2.1.333" }` で古い版を除外するか、別 plugin に分ける。
+- **未知の `classic.*`（2.1.334 / 2.1.335 実測）**: 2.1.334 で `on('classic.Interrupt')` を含む module は validate では警告（`"classic.Interrupt" is not an event of the engine's: the module loads only where a mod adds that method to $`、rc=0）で通るが、読み込み時に `the $ build failed (registered "classic.Interrupt", which is not an event)` で外れる。2.1.335 / 2.1.336 の新機能（`classic.Interrupt`、`session.start` 内の `on()`、`process.open` 系）を使う mod も `engines` で古い版を除外する。
+- **新しい描画要素・prop のすり抜け（2.1.336 / 2.1.337 実測）**: 2.1.337 の `Box` の `overflowY` や card の `Button` は、`any` で書いた module なら 2.1.336 の validate を通過してしまい、描画時に拒まれて pane が空になる（`Box prop "overflowY" is not allowed`、`holds strings and Text, not <Box>`）。`engines: { "claude-code": ">=2.1.337" }` を明記する（ただし `--plugin-dir` では `engines` が効かない）。
+- **入れ子 hook の `next` shadowing と動的参照**: hook 内の入れ子 hook で `next` を同名再宣言すると、2.1.334 は validate・読み込みともに `"next" (the continuation) is declared again (shadowed); rename the inner binding` で拒否し、2.1.335 / 2.1.336 は許可する（実測）。2.1.336 の validate は `$` メソッドの値参照（`typeof $.process.open`）・非文字列リテラルの event 名 `on(name, ...)`・関数リテラルでも関数名でもない hook `on('x', make())` をエラーで拒否する（実測）。
+- **skill frontmatter**: 値の型・妥当性は検査されない（2.1.337 で `model: 5`、`user-invocable: maybe`、未知 key、`background: [1,2]` がすべて `--strict` でも rc=0）。なお `background` は 2.1.336 から frontmatter schema にある key で、説明は「Only for `context: fork`. Forks run as background agents ...; set `false` to keep the caller waiting for the result in-line.」（2.1.336 / 2.1.337 同文）。
+- **`engines` 範囲の検査（2.1.323 実測）**: validate は書式のみを検査し、現バージョンとの範囲外チェックは行わない（`"not a range"` はエラー `Must be a version range such as ">=2.1.0"; ...`、rc=1）。
+
+## test（`claude plugin test [dir]`）
+
+plugin 内の `*.test.ts(x)` を、hooks と同じ種類の専用環境（fs / network / process なし）で engine 自身の host に plugin を読み込ませて実行する。
 
 ```ts
 import { describe, expect, mock, test, tier } from 'claude-code/testing'
 
-tier('builtin')   // 読み込む tier。省略は user
+tier('builtin')   // 読み込む tier。省略時は user
 
 describe('register', () => {
   test('outside a git repository /diff says so', async ($, on) => {
@@ -79,32 +113,37 @@ describe('register', () => {
 })
 ```
 
-- `$` は engine 自身のもので、呼び出しは出荷時の形で読まれた mod の全 hook を通る。test の `on` で登録した hook は全 plugin の下 (外界の位置) に座り、その下には何も無い。誰も答えない呼び出しは event 名付きで throw する。test は最初の `$` 呼び出しの前に hook を登録する
-- `$.session.start(...)` を呼ぶ test は、test の側で `on('session.start', ($, e) => ({ cwd: e.cwd }))` を登録して core の代わりに答えさせる。無いと `HooksError: no implementation for session.start` で失敗する (実測: 2.1.308 / 2.1.309)
-- `mock` は外界を noun ごとに memory で答える: `mock.clock(on)` (`advance(ms)` / `set(ms)` / `settle()` / `sleep(ms)`。待ちは時計が越えた時だけ解ける)、`mock.store(on, entries)`、`mock.env(on, variables)`、`mock.session(on)` (`$.session.append` された行を `appended()` で読む)
-- `test(name, { plugins, timeoutMs, options }, body)`: `plugins` は inline plugin を横に読む (他 mod の noun の provider 等)、`timeoutMs` の既定は 5000、`options` は対象 plugin の `userConfig` の値 (省略は manifest の既定値)
-- `$.ui.mount({ plugin, surface, ... })` は component を指定 surface で描き、要素の検索・press・input・key・pointer を key で行う。`$.ui.press({ plugin, key })` は描いた `Button` を押す。`$.classic.<Event>(fields)` は classic event を上げる (`classic.PreToolUse` は `$.tool.call` の中で上がる)
-- test が失敗になるもの: hook の中で失敗した `expect`、engine が拒む stub の答え、10 秒以内に答えない served `$` method (plugin が足した noun の method)
-- `ui.render` の tree は各 mod の Box / Text の root に `part: { plugin }` を持つ。tree 全体を `toEqual` で比べる時はそれも含める
-- 公式リポの慣習: test file は `hooks/` の対象と同名 (`register.test.ts` ↔ `hooks/register.ts`)、1 file に `tier` と 1 つの `describe`、共有物は `tests/fixtures/` に 1 export 1 file。`tsc -p mods/tsconfig.json` で hooks と tests を型検査する
+- `$` は engine 自身のものであり、呼び出しは出荷時と同じ構成で読み込まれた mod の全 hook を通る。test の `on` で登録した hook は全 plugin の最下層（外界の位置）に配置され、その下に何も無いため、誰も応答しない呼び出しは event 名付きで throw する。test では最初の `$` 呼び出しより前に stub 用 hook を登録しておく。
+- `$.session.start(...)` を呼ぶ test では、test 側で `on('session.start', ($, e) => ({ cwd: e.cwd }))` を登録して core の代わりに応答させる必要がある。未登録だと `HooksError: no implementation for session.start` で失敗する（実測: 2.1.308 / 2.1.309）。
+- `mock` は外界 noun をインメモリで提供する: `mock.clock(on)`（`advance(ms)` / `set(ms)` / `settle()` / `sleep(ms)`。待機は時計が越えた時のみ解除）、`mock.store(on, entries)`、`mock.env(on, variables)`、`mock.session(on)`（`$.session.append` された行を `appended()` で取得）。
+- `test(name, { plugins, timeoutMs, options }, body)`: `plugins` は他 mod の noun provider などの inline plugin を並置、`timeoutMs` は既定 5000、`options` は対象 plugin の `userConfig` 値（省略時は manifest 既定値）。
+- UI・classic 補助: `$.ui.mount({ plugin, surface, ... })` で指定 surface 上に component を描画し要素検索・press・input・key・pointer を key 指定で操作、`$.ui.press({ plugin, key })` で `Button` 押下、`$.classic.<Event>(fields)` で classic event を発火（`classic.PreToolUse` は `$.tool.call` 内で発火）。
+- test が失敗する条件: hook 内で失敗した `expect`、engine が拒否する stub 返却値、10 秒以内に応答しない served `$` method（plugin が追加した noun の method）。
+- `ui.render` の tree は各 mod の `Box` / `Text` の root に `part: { plugin }` が付与されるため、tree 全体を `toEqual` で比較する際はそれも含める。
+- 公式リポジトリの慣習: test ファイルは `hooks/` の対象と同名（`register.test.ts` ↔ `hooks/register.ts`）、1 ファイルに `tier` と 1 つの `describe`、共有フィクスチャは `tests/fixtures/` に 1 export 1 file。型検査は `tsc -p mods/tsconfig.json`。
 
 ## hot-reload
 
-- `--plugin-dir` の folder は対話 session で watch され、保存で reload する (実測 `reloaded in 5.7ms`)。中身が変わらない保存では reload しない。reload で `register` と `session.start` が再度走り、`$.state` は残る (reference の `claude-mods/events`)。headless の長寿命 session では `--plugin-dir` は watch されず、`CLAUDE_CODE_PLUGIN_DIR_WATCH=1` で watch する。skills-dir の mod (上の「読み込み」) は headless でも既定で watch され、保存の 1〜3 秒後に reload する (`<name>@skills-dir reloaded in ...`)。`=0` で止まる (2.1.321 で実測)
-- watch は idle 時 30 秒、active 時 400ms の polling なので、idle 中の保存は反映まで最大 30 秒程度かかる (実測)
-- 対話で `/plugin disable` を 1 つの plugin にかけると、その plugin だけが unload されるのが普通だが、`session.start` の hook の中で拒まれる `on()` (例: `on('engine.create')`) を呼ぶ module を hot reload した後だと、続く disable で debug log に `hooks modules reloaded in full: the set was refolded in part since it last loaded whole` が出て、`--plugin-dir` の module も全部読み直される (その load が開いた `$.process.open` の子も終わる)。2.1.336 で 5 回再現した。次の 9 通りでは起きなかった: reload なし (3 通り: `--plugin-dir` の mod だけ、`*` を hook する mod と並べる、拒まれる `on()` を呼ぶ mod と並べる)、拒まれない `on()` だけを呼ぶ module の reload (`classic.SessionStart` を足すものも)、`classic.Stop` を hook する module の reload、どれも呼ばない module の reload (`*` の有無と、拒まれる `on()` を呼ぶ mod を並べた時)。読み直しの条件はこれ以上切り分けていない
-- skill `plugin-authoring` 経由の開発では `$CLAUDE_CONFIG_DIR/dev-mods/<sessionId>` が作業場所になる (skill 本文の placeholder `${CLAUDE_DEV_MODS_DIR}` が置換される。環境変数ではない)。mod を有効にするかは permission mode で決まる (2.1.321 で実測): bypassPermissions と auto では訊かずに有効になり (`Mods: In this permission mode the mods Claude writes turn on without asking.`、turn の終わりに読まれ、読み込みの通知で model がもう 1 turn 応える)、dontAsk では有効にならない (debug log `dev mods: mod hot-reloading is off here (dont_ask)`)。それ以外の mode は最初の書き込みで `Mods` の質問「Turn on the mods Claude writes in this session?」(How does this work? / Turn them on / Not now) を 1 度訊き、人だけが答えられる (rule・hook では答えられない。default で訊くことはコードの読み取りで、2.1.321 の実機では未確認)。SDK host が答える前に閉じた場合は 3 回まで訊き直す。起動時にそのフォルダに既に置いてある mod は、同じ session id で起動すると訊かずに読まれる (dontAsk を除く)。accept-edits mode でも、この mods フォルダに mod を作る Write / Edit は確認を挟む
-- skill `plugin-authoring` は作った mod を他人が install する 1 行のコマンドを示して README の install 節に書き、共有時は public / private を訊いてファイルを確かめてから GitHub リポを作る
+- `--plugin-dir` のフォルダは対話 session で自動監視され、内容が変わった保存で reload する（実測 `reloaded in 5.7ms`。変更のない保存では reload しない）。reload 時は `register` と `session.start` が再実行され、`$.state` は維持される（[events.md](events.md) 参照）。
+- headless の長寿命 session では `--plugin-dir` は既定で監視されず、`CLAUDE_CODE_PLUGIN_DIR_WATCH=1` で有効になる。一方 `skills-dir` の mod は headless でも既定で監視され、保存の 1〜3 秒後に reload する（`<name>@skills-dir reloaded in ...`、`=0` で停止。2.1.321 実測）。
+- 監視は idle 時 30 秒・active 時 400ms のポーリングのため、idle 中の保存は反映まで最大 30 秒程度かかる（実測）。
+- **`/plugin disable` で全 module が再読み込みされる条件（2.1.336 で 5 回再現）**: 通常は `/plugin disable` した 1 plugin のみが unload されるが、`session.start` hook 内で拒否される `on()`（例: `on('engine.create')`）を呼ぶ module を hot-reload した後に別の plugin を disable すると、debug log に `hooks modules reloaded in full: the set was refolded in part since it last loaded whole` が出力され、`--plugin-dir` の module も含め全体が再読み込みされる（その load が開いていた `$.process.open` の子プロセスも終了する）。一方、次の 9 通りでは発生しなかった: reload なし（`--plugin-dir` 単体、`*` hook mod と並置、拒否される `on()` の mod と並置）、拒否されない `on()` のみを呼ぶ module の reload（`classic.SessionStart` 追加を含む）、`classic.Stop` を hook する module の reload、`on()` を呼ばない module の reload（`*` の有無および拒否される `on()` mod 並置）。これ以上の条件切り分けは未実施。
+- **`plugin-authoring` skill 経由の開発（2.1.321 実測）**: 作業先は `$CLAUDE_CONFIG_DIR/dev-mods/<sessionId>`（skill 本文中の `${CLAUDE_DEV_MODS_DIR}` が置換される。環境変数ではない）。有効化は permission mode で決まる:
+  - `bypassPermissions` / `auto`: 確認なしで有効化（`Mods: In this permission mode the mods Claude writes turn on without asking.`。turn 終了時に読み込まれ、読み込み通知を受けて model がもう 1 turn 応答する）。
+  - `dontAsk`: 有効化されない（debug log: `dev mods: mod hot-reloading is off here (dont_ask)`）。
+  - その他の mode: 最初の書き込み時に `Mods` の確認「`Turn on the mods Claude writes in this session?`」（`How does this work?` / `Turn them on` / `Not now`）を 1 度だけ表示し、人のみが回答できる（rule・hook では回答不可。default mode で質問される点はソース確認のみで 2.1.321 実機未確認）。SDK host が回答前に閉じた場合は 3 回まで再質問する。
+  - 起動時点で同フォルダに既に存在する mod は、同じ session id で起動すれば質問なしで読み込まれる（`dontAsk` 除く）。`accept-edits` mode でも同フォルダへの Write / Edit は確認を挟む。
+  - `plugin-authoring` は作成した mod の install 1 行コマンドを README の install 節へ記載し、共有時は public / private とファイル内容を確認してから GitHub リポジトリを作成する。
 
-## 型定義
+## 型定義と `tsconfig.json`
 
-- engine は人が所有するフォルダから mod を読み込むたびに `.claude-plugin/types/` と tsconfig を書く (中身は reference の `claude-mods/overview`)。`/plugin-types [dir]` でも書き出せる
-- 自前で tsconfig を書くなら型定義冒頭の推奨: `"target": "es2023", "lib": ["es2023"], "types": [], "module": "esnext", "moduleResolution": "bundler", "strict": true, "noUncheckedIndexedAccess": true, "noEmit": true, "skipLibCheck": true, "jsx": "react", "jsxFactory": "h", "jsxFragmentFactory": "Fragment"`、`"include": [".claude-plugin/types", "hooks", "types", "tests"]`。`lib` に DOM を入れない (DOM の `Text` が要素の `Text` を隠す)
-- `.js` module の型付けは `/** @type {import('claude-code').Register} */ export const register = (on, options) => { ... }`
+- ユーザー所有フォルダから mod を読み込むたびに engine が `.claude-plugin/types/` と `tsconfig.json` を自動生成する（中身は [overview.md](overview.md) を参照）。`/plugin-types [dir]` でも明示的に書き出せる。
+- 自前で `tsconfig.json` を書く場合の推奨設定（型定義冒頭より）: `"target": "es2023", "lib": ["es2023"], "types": [], "module": "esnext", "moduleResolution": "bundler", "strict": true, "noUncheckedIndexedAccess": true, "noEmit": true, "skipLibCheck": true, "jsx": "react", "jsxFactory": "h", "jsxFragmentFactory": "Fragment"`、`"include": [".claude-plugin/types", "hooks", "types", "tests"]`。`lib` に DOM を入れてはならない（DOM の `Text` が UI 要素の `Text` を隠してしまう）。
+- `.js` module の型付け: `/** @type {import('claude-code').Register} */ export const register = (on, options) => { ... }`。
 
-## noun の契約 (mod 同士の合成)
+## noun の契約（mod 同士の合成）
 
-- `engine.create` で `$` に noun を足す mod は、その型を `types/index.d.ts` 1 か所に持つ: import の無い宣言ファイルで、noun 名 (PascalCase) で始まる型を export し、`declare module 'claude-code' { interface EngineInterface { <noun>: <Type> } }` で宣言する。自分の hooks はそこから import し、`engine.create` が返す noun の値は `EngineInterface['<noun>']` で検査される。hook は `on('engine.create', ...)` と名前で書き、`const { ...beneath } = await next(e)` → return しない文 → 最後の 1 文で `return { ...beneath, <noun>: ... }` の形にする (validate が受け付ける唯一の形。reference の `claude-mods/capabilities` の `engine.create` 行)
-- 他 mod の noun を呼ぶ mod は契約を写さず読む: `plugin.json` の `"dependencies"` に挙げると engine がその契約を `.claude-plugin/types/` に置く (公式リポでは `mods/tsconfig.json` の include で読む)
-- noun を呼ぶ mod の test は provider (`engine.create` で noun を足す inline plugin) を `plugins` で座らせ、`on('<noun>.<method>', ...)` で答える。provider が無いと `$` の build が「誰も提供しない noun」を名指して hook を拒む
-- served `$` method (plugin が足した noun の method) は、呼んだ agent の cwd で走る
+- **提供側（provider）**: `engine.create` で `$` に noun を追加する mod は、その型を `types/index.d.ts` の 1 か所にまとめる。import を含まない宣言ファイルとし、noun 名（PascalCase）で始まる型を export して `declare module 'claude-code' { interface EngineInterface { <noun>: <Type> } }` を宣言する。自身の hooks はそこから import し、`engine.create` が返す値は `EngineInterface['<noun>']` で検査される。hook は `on('engine.create', ...)` と名前指定で書き、`const { ...beneath } = await next(e)` → return しない文 → 最後の 1 文で `return { ...beneath, <noun>: ... }` の形式にする（validate が許容する唯一の形式。[capabilities.md](capabilities.md) の `engine.create` 行参照）。
+- **利用側（consumer）**: 他 mod の noun を呼ぶ mod は型契約をコピーせず、`plugin.json` の `"dependencies"` に記載する。これにより engine が相手 mod の契約を `.claude-plugin/types/` に配置する（公式リポジトリでは `mods/tsconfig.json` の include で参照）。
+- **テスト**: noun を呼ぶ mod の test では、`engine.create` で noun を追加する inline plugin を `test(..., { plugins: [...] })` で並置し、`on('<noun>.<method>', ...)` で応答させる。provider が無いと `$` の構築時に未提供 noun として hook が拒否される。
+- **実行 cwd**: served `$` method（plugin が追加した noun の method）は、呼び出し元 agent の cwd で実行される。

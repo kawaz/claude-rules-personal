@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Write one user message straight into a running Claude Code session's peer socket.
+"""Send one user message directly to a running Claude Code session's peer socket.
 
 usage: uds-send.py <CLAUDE_CONFIG_DIR> <pid> <text> [--from-name NAME]
 
-Reads <config>/sessions/<pid>.json (messagingSocketPath, sessionId) and the peerToken in
-<config>/sessions/<pid>.*.key, then sends an auth frame and a `type: "user"` frame, one JSON
-object per line. The session exists in sessions/ only after workspace trust is accepted.
+Reads <config>/sessions/<pid>.json (messagingSocketPath, sessionId) and peerToken from
+<config>/sessions/<pid>.*.key, then writes an auth frame and a `type: "user"` frame as
+newline-delimited JSON. Note that <pid>.json is created only after workspace trust is accepted.
 """
 import argparse
 import glob

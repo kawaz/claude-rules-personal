@@ -1,7 +1,7 @@
 // Logs every event this plugin can see to JSONL.
-//   <dir>/events-<sessionId>-<part>.jsonl   one line per event: seq, time, event, caller, keys, origin
-//   <dir>/samples-<sessionId>.jsonl         the first `e` of each event name (clipped)
-// <dir> is $MODS_LAB_DIR, or <plugin root>/log when unset.
+//   <dir>/events-<sessionId>-<part>.jsonl   one line per event (n, t, ev, by, keys, plus optional origin/component/tool)
+//   <dir>/samples-<sessionId>.jsonl         first `e` observed for each event name (clipped)
+// <dir> defaults to $MODS_LAB_DIR, or <plugin root>/log when unset.
 
 const CLIP = 1500
 const PART_BYTES = 3 * 1024 * 1024 // $.fs.read / write reject over 4 MiB
