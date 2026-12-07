@@ -1,19 +1,26 @@
 # 開発版 (-dev) と公開版のリポの分け方
 
-kawaz が 2026-12-04 に示した、これから寄せていく形。運用の細部はまだ固まっていないので、新しいプロダクトを作る時はこの形を既定にし、迷う点は kawaz に確かめる。
+kawaz が 2026-12-04 に示した、これから寄せていく形。運用の細部はまだ固まっていないため、新しいプロダクトを作る時はこの形を既定にし、迷う点は kawaz に確かめる。
 
-## リポ
+```mermaid
+flowchart LR
+    Dev["開発版リポ: {name}-dev (private) / ID: com.github.kawaz.{name}-dev"] -->|"公開前サニタイズ (sanitize-work-identifiers)"| Pub["公開版リポ: {name} (public) / ID: com.github.kawaz.{name}"]
+    Dev -.-> Sec["両版とも Developer ID 署名・ACL 付き Keychain・Secure Enclave 鍵 (識別子は分離)"]
+    Pub -.-> Sec
+```
 
-- 開発は `<name>-dev` という private リポで行う。配布物と公開するコードは `-dev` の付かないリポ (`<name>`) に置く
-- `-dev` の側では、個人情報や家の固有の値 (家族の名前、端末の MAC、アカウント名など) が記録・docs・commit に残ることを気にせずに作業する
-- 公開側へ移す時に、docs とコードが公開してよい中身になるようにする (この時が public への移し替えで、サニタイズの発動点。for-all の rule `sanitize-work-identifiers` の「private を public 化するとき」に当たる)
+## リポの分離
+
+- 開発は `<name>-dev` の private リポで行い、配布物と公開コードは `-dev` の付かない `<name>` リポに置く
+- `-dev` 側では、個人情報や自宅固有の値 (家族の名前、端末の MAC、アカウント名など) が記録・docs・commit に残ることを気にせず作業する
+- 公開側へ移す時に、docs とコードが公開してよい内容になるよう整える。この移行が public 化に当たり、`for-all` の `sanitize-work-identifiers` rule のサニタイズ発動点となる
 
 ## 署名と識別子
 
-- 開発版も Developer ID で正しく署名する (署名の方針は reference の `macos-signing`)
-- bundle id、Keychain の access group、launchd の label などの識別子は、開発版と公開版で必ず別のものにする (例: 公開版 `com.github.kawaz.<name>`、開発版 `com.github.kawaz.<name>-dev`)。同じ識別子を使うと、開発版が公開版の Keychain の項目や TCC の許可を読み書きしてしまう
+- 開発版も Developer ID で正しく署名する (署名方針は reference の `macos-signing`)
+- bundle id・Keychain の access group・launchd の label といった識別子は、開発版と公開版で必ず別にする (例: 公開版 `com.github.kawaz.<name>`、開発版 `com.github.kawaz.<name>-dev`)。同じ識別子を使うと、開発版が公開版の Keychain 項目や TCC 許可を読み書きしてしまう
 
 ## 秘密と暗号
 
-- 秘密 (パスワード、token、cookie、鍵) は ACL 付きの Keychain に置くのが基本。読めるバイナリを署名と Team ID で絞る (reference の `macos-process-protection`、`keychain-secrets`)
-- 暗号化と署名の鍵は Secure Enclave を使う (鍵を取り出せない形で持つ)
+- 秘密情報 (パスワード、token、cookie、鍵) は ACL 付き Keychain に置くのを基本とし、読めるバイナリを署名と Team ID で絞る (reference の `macos-process-protection`・`keychain-secrets`)
+- 暗号化と署名の鍵には、鍵を取り出せない形で保持できる Secure Enclave を使う

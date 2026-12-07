@@ -3,7 +3,7 @@ title: "{タイトル}"
 status: open
 category: task
 created: YYYY-MM-DD
-origin: "{自リポ TODO / 他プロジェクト依頼 (= 依頼元プロジェクト)}"
+origin: "{自リポ TODO / 他プロジェクト依頼 (依頼元プロジェクト)}"
 ---
 
 # {タイトル}
@@ -23,7 +23,7 @@ origin: "{自リポ TODO / 他プロジェクト依頼 (= 依頼元プロジェ�
 
 ## TODO
 
-{wip の間は進捗を checkbox で書く。idea / open の間はこの節ごと削除してよい}
+{wip の間は進捗をチェックボックスで書く。idea / open の間はこの節ごと削除してよい}
 
 - [ ] {次に手を付けるサブタスク}
 - [ ] ...
@@ -35,4 +35,4 @@ origin: "{自リポ TODO / 他プロジェクト依頼 (= 依頼元プロジェ�
 - 運用上の再発可能性: `runbooks/<topic>.md`
 - 経緯・ハマり所を残したい: `journal/YYYY-MM-DD-<slug>.md`
 
-解決時は status を `resolved` か `discarded` にして `close_reason` を書けば、plugin が `docs/issue/archive/` へ移動する (= 削除ではない)。
+解決時は `status` を `resolved` か `discarded` にして `close_reason` を書けば、plugin が `docs/issue/archive/` へ移動する (削除ではない)。

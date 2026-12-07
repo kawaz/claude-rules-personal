@@ -1,6 +1,6 @@
 # CLI 設計パターン
 
-kawaz 製 CLI に共通の設計規約。好みの表明と、常駐プロセスを持つ CLI の標準サブコマンド体系。
+kawaz 製 CLI に共通の設計規約。サブコマンド・フラグの基本方針と、常駐プロセスを持つ CLI の標準サブコマンド体系。
 
 - [preferences](preferences.md) — CLI のサブコマンド・`--help`・bool フラグ・引数位置・completion を決める時に読む。
   CLI 設計, サブコマンド, --help, completion

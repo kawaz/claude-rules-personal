@@ -1,6 +1,6 @@
-# 型の主張・any・非 null の主張を lint で禁じる設定
+# 型の主張・`any`・非 null の主張を lint で禁じる設定
 
-`typescript-typing` rule の水準を機械検査する設定。oxlint 1.87 / typescript-eslint (ESLint 10, TypeScript 6) で動作を確認した。
+`typescript-typing` rule の水準を機械検査する設定。oxlint 1.87 と typescript-eslint (ESLint 10, TypeScript 6) で動作を確認済み。
 
 ## 検査する規則
 
@@ -48,9 +48,9 @@ export default tseslint.config(
 );
 ```
 
-- typescript-eslint は TypeScript 7 に未対応で、`typescript-eslint does not support TS 7.0.` で起動しない。lint 用に TypeScript 6 を devDependency に置く
-- 型情報を使う `no-unsafe-*` は `projectService` と `tsconfig.json` が要る。型情報なしで回せる 3 規則だけなら oxlint で足りる
+- typescript-eslint は TypeScript 7 に未対応で、`typescript-eslint does not support TS 7.0.` で起動しない。lint 用に TypeScript 6 を devDependency に置く。
+- 型情報を使う `no-unsafe-*` には `projectService` と `tsconfig.json` が必要。型情報なしで回せる 3 規則だけなら oxlint で足りる。
 
-## 既存コードへの入れ方
+## 既存コードへの段階導入
 
-違反が多いコードベースでは、規則を先に `warn` で有効にして違反数を見えるようにし、置き換えの段ごとに減らして、最後に `error` にする。新しく書くコードは最初から違反ゼロで書く。
+違反が多いコードベースでは、まず規則を `warn` で有効にして違反数を可視化し、置き換えの段ごとに減らしてから最後に `error` へ切り替える。新しく書くコードは最初から違反ゼロで書く。

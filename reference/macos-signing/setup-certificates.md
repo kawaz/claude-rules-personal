@@ -1,16 +1,26 @@
 # 証明書取得と GitHub Secrets 投入
 
-macOS の codesign / notarization に使う **6 種の GitHub Secrets** を投入する手順。
+macOS の codesign / notarization に使う **6 種の GitHub Secrets** を投入する手順。投入した secrets を消費する CI 側の構成は [ci-release-pipeline.md](ci-release-pipeline.md) を参照。
 
-**AI がほぼ全部できる。** kawaz に回すのは、そのプロダクト用の App-Specific Password を **新規発行する**ときだけ (発行後は 1Password 経由で AI が受け取る)。
+**AI がほぼすべて実行できる。** kawaz に依頼するのは、そのプロダクト専用の App-Specific Password を**新規発行するときだけ** (発行後は 1Password 経由で AI が受け取る)。
 
-**「Secrets は人間の手作業」と丸ごと投げ返さない。** 取得元は下の表で確定している。特に `APPLE_ID` は iCloud のアカウントや証明書からは取れない (下の「`APPLE_ID` の探し方」)。
+**「Secrets は人間の手作業」として丸ごと差し戻さない。** 取得元は下の表で確定している。特に `APPLE_ID` は iCloud アカウントや証明書からは取れない (下の「`APPLE_ID` の探し方」を参照)。
 
-新規プロダクトに署名を入れるときの動き方:
+```mermaid
+flowchart LR
+    S1["1. ローカル keychain から IDENTITY / TEAM_ID / p12 を作成"] --> S2["2. 1Password から APPLE_ID / App-Specific Password を取得"]
+    S2 --> Q{"専用パスワードは発行済みか?"}
+    Q -->|"はい"| Done["6 種を gh secret set で投入完了"]
+    Q -->|"いいえ"| Shared["共用の CICD Notarization on GitHub を仮投入し docs/issue/ に起票"]
+    Shared --> Ask["落ち着いたタイミングで依頼文から kawaz へ専用発行を依頼"]
+    Ask --> Done
+```
 
-1. 下の「AI が先に済ませる」1〜3 を実行 (identity / Team ID / 証明書 / Apple ID / App-Specific Password)
-2. reference の `gh-ops/homebrew-tap-deploy-key` で deploy key を作る (承認を 1 回取る)
-3. そのプロダクト用の App-Specific Password が未発行なら、共用の物で先に進め、記録を残す (下の「専用の App-Specific Password が無い時」)。専用の物は後で kawaz に頼む
+新規プロダクトに署名を入れるときの進め方:
+
+1. 下の「AI が先に済ませる」1〜3 を実行する (identity / Team ID / 証明書 / Apple ID / App-Specific Password)
+2. Homebrew tap へ配信するなら、reference の `gh-ops/homebrew-tap-deploy-key` に従い deploy key を作る (承認を 1 回取る)
+3. そのプロダクト用の App-Specific Password が未発行なら、共用の値で先に進めて記録を残す (下の「専用の App-Specific Password が無い時」)。専用の値は後で kawaz に依頼する
 
 ## 取得元
 
@@ -18,22 +28,22 @@ macOS の codesign / notarization に使う **6 種の GitHub Secrets** を投�
 |---|---|
 | `APPLE_SIGNING_IDENTITY` | ローカル keychain の identity 名 |
 | `APPLE_TEAM_ID` | identity 名の末尾 `(TEAMID)`、または証明書の `UID` / `OU` |
-| `APPLE_CERTIFICATE_BASE64` | 一時 keychain 経由で p12 化 (Keychain のダイアログを kawaz が 1 回承認) |
+| `APPLE_CERTIFICATE_BASE64` | 一時 keychain 経由で p12 化 (Keychain ダイアログを kawaz が 1 回承認) |
 | `APPLE_CERTIFICATE_PASSWORD` | ランダム生成してそのまま投入 |
 | `APPLE_ID` | **1Password の「Apple Signing and Notarization」** |
 | `APPLE_APP_SPECIFIC_PASSWORD` | 同上 (プロダクト別に発行。無い間は共用の「CICD Notarization on GitHub」) |
 
-Homebrew tap へ配信するなら `HOMEBREW_TAP_DEPLOY_KEY` も要る。これも AI が全部できる (reference の `gh-ops/homebrew-tap-deploy-key`。承認を 1 回取ってから実行)。
+Homebrew tap へ配信する場合は `HOMEBREW_TAP_DEPLOY_KEY` も必要。これも AI がすべて実行できる (reference の `gh-ops/homebrew-tap-deploy-key`。承認を 1 回取ってから実行)。
 
-### `APPLE_ID` の探し方 (間違えやすい)
+### `APPLE_ID` の探し方 (間違えやすい点)
 
-- **iCloud のアカウントで代用しない。** `defaults read MobileMeAccounts` から取れるのは iCloud のもので、Developer Program に使っているアカウントとは**別**のことがある (実踏で誤投入)
-- **証明書からは取れない。** Developer ID Application の subject は `UID=<TeamID>, CN=Developer ID Application: <組織名> (<TeamID>), OU=<TeamID>, O=<組織名>, C=US` で、 メールアドレスは入っていない (`subjectAltName` にも無い。実測済み)。証明書が示すのは 「配布元の組織」であって「notarize に使うアカウント」ではないため
-- **正解は 1Password の「Apple Signing and Notarization」**。個人 Apple ID とは限らない
+- **iCloud アカウントで代用しない**: `defaults read MobileMeAccounts` で取れるのは iCloud のアカウントであり、Developer Program のアカウントとは**別**のことがある (実踏で誤投入)
+- **証明書からは取れない**: Developer ID Application の subject は `UID=<TeamID>, CN=Developer ID Application: <組織名> (<TeamID>), OU=<TeamID>, O=<組織名>, C=US` で、メールアドレスは含まれない (`subjectAltName` にも無い、実測済み)。証明書が示すのは「配布元の組織」であり、「notarize に使うアカウント」ではないため
+- **正解は 1Password の「Apple Signing and Notarization」**: 個人 Apple ID とは限らない
 
 ## AI が先に済ませる
 
-`$REPO` を対象リポにすればそのまま実行できる。**値は一切表示しない** (長さと件数だけ出して切り出しの成否を見る)。
+`$REPO` を対象リポに置き換えればそのまま実行できる。**秘密の値は一切表示せず**、長さと件数だけで切り出しの成否を見る。
 
 ### 1. 署名 identity と Team ID (ダイアログなし)
 
@@ -50,7 +60,7 @@ printf '%s' "$IDENTITY" | gh secret set APPLE_SIGNING_IDENTITY --repo "$REPO"
 printf '%s' "$TEAM_ID"  | gh secret set APPLE_TEAM_ID --repo "$REPO"
 ```
 
-`security find-identity -v -p codesigning | grep -c "Developer ID Application"` が 0 なら 証明書自体が無い → 「Apple Developer Program 登録」へ。
+`security find-identity -v -p codesigning | grep -c "Developer ID Application"` が 0 なら証明書自体が無いので、「Apple Developer Program 登録」へ進む。
 
 ### 2. 証明書 (Keychain のダイアログが 1 回出る)
 
@@ -75,17 +85,17 @@ printf '%s' "$P2"        | gh secret set APPLE_CERTIFICATE_PASSWORD --repo "$REP
 
 #### `security export -t identities` の罠 (実踏 2026-06-12)
 
-login keychain の **全 identity を一括で p12 に含める** (特定 identity だけ選ぶオプションが無い)。 Apple Development 等の無関係な秘密鍵を CI secret へ上げてしまうので、上のように **一時 keychain へ取り込んでから不要な identity を削除**する。
+login keychain の**全 identity を一括で p12 に含める** (特定 identity だけを選ぶオプションが無い)。Apple Development 等の無関係な秘密鍵を CI secret へ上げてしまうため、上のように**一時 keychain へ取り込んでから不要な identity を削除**する。
 
-削除は SHA-1 hash 指定 (`-Z`)。`-c "Apple Development"` (名前指定) は中間証明書等に 複数マッチして `ambiguous, matches more than one certificate` で失敗する。
+削除は SHA-1 hash 指定 (`-Z`) を使う。`-c "Apple Development"` のような名前指定は中間証明書等に複数マッチし、`ambiguous, matches more than one certificate` で失敗する。
 
-> 余分な identity が混入した p12 でも codesign は `$APPLE_SIGNING_IDENTITY` 名指しで署名するため **動作はする**。問題は不要な秘密鍵の過剰共有。作り直して secret を上書きすれば次のリリースから反映。
+> 余分な identity が混入した p12 でも `codesign` は `$APPLE_SIGNING_IDENTITY` を名指しで署名するため**動作はする**。問題は不要な秘密鍵の過剰共有であり、作り直して secret を上書きすれば次回リリースから反映される。
 
-#### この手順で秘密鍵とパスワードが同じ uid に見える所 (この Mac の上で動かすので)
+#### この手順で秘密鍵とパスワードが同じ uid から見える箇所
 
-- `security import … -A` は、一時 keychain の秘密鍵を「全アプリにダイアログ無しで」使わせる設定にする (man security の `-A`: 「Allow any application to access this key without warning (insecure, not recommended!)」)。一時 keychain は作った直後から unlock されているので、スクリプトが動いている間は、同じ uid の任意のプロセスが Developer ID の秘密鍵を取り出せる (推定)。`-A` の代わりに `-T /usr/bin/security` で `security` だけを許す形に絞れる見込みだが、この手順での動作は未検証
-- `-P "$P1"`、`-P "$P2"`、`-p "$KCPASS"` は argv に乗るので、その間は `ps` で見える (`/bin/ps` は setuid root で、別の uid からも見える)。`P2` は GitHub に入れる `APPLE_CERTIFICATE_PASSWORD` そのもの。argv に置かない形は reference の `keychain-secrets` の `security -i` (stdin にコマンド行を流す) だが、`export` / `import` / `create-keychain` での動作は未検証
-- 秘密をメモリや置き場に持つプロセスの守りの考え方は reference の `macos-process-protection` (M6: 秘密を argv に置かない)
+- `security import … -A` は一時 keychain の秘密鍵を「全アプリにダイアログ無しで」使わせる設定にする (`man security` の `-A`: "Allow any application to access this key without warning (insecure, not recommended!)")。一時 keychain は作成直後から unlock されているため、スクリプト実行中は同じ uid の任意のプロセスが Developer ID の秘密鍵を取り出せる (推定)。`-A` の代わりに `-T /usr/bin/security` で `security` のみ許可する形に絞れる見込みだが、この手順での動作は未検証
+- `-P "$P1"`、`-P "$P2"`、`-p "$KCPASS"` は argv に載るため、実行中は `ps` から見える (`/bin/ps` は setuid root のため別 uid からも見える)。`P2` は GitHub へ投入する `APPLE_CERTIFICATE_PASSWORD` そのもの。argv に載せない形として reference の `keychain-secrets` の `security -i` (stdin へコマンド行を流す) があるが、`export` / `import` / `create-keychain` での動作は未検証
+- 秘密をメモリやディスクに持つプロセスの防御方針は reference の `macos-process-protection` (M6: 秘密を argv に置かない) を参照
 
 ### 3. Apple ID と App-Specific Password (1Password から)
 
@@ -98,7 +108,7 @@ op item get "Apple Signing and Notarization" --fields label=<product 用のフ�
 
 - `op whoami` が `account is not signed in` なら、まず kawaz にサインインを頼む
 - **そのプロダクト用の App-Specific Password がまだ無ければ**、共用の「CICD Notarization on GitHub」を入れて先に進む (次の節)
-- op が使えない状況で kawaz が手元にいるなら、クリップボード経由でも受け取れる。 **形式検査だけして値は表示しない**:
+- `op` が使えない状況で kawaz が手元にいるなら、クリップボード経由でも受け取れる。**形式検査だけを行い値は表示しない**:
 
 ```bash
 V=$(pbpaste)
@@ -115,43 +125,41 @@ gh secret list --repo "$REPO"    # 6 種が並ぶ
 
 ## 専用の App-Specific Password が無い時
 
-立ち上げの検証や最初のリリースの足を止めないため、1Password の「Apple Signing and Notarization」にある共用の「CICD Notarization on GitHub」を `APPLE_APP_SPECIFIC_PASSWORD` に入れて進めてよい。
+立ち上げ検証や初回リリースの足を止めないため、1Password の「Apple Signing and Notarization」にある共用の「CICD Notarization on GitHub」を `APPLE_APP_SPECIFIC_PASSWORD` に入れて進めてよい。
 
 ```bash
 op item get "Apple Signing and Notarization" --fields "label=CICD Notarization on GitHub" --reveal \
   | tr -d '\n' | gh secret set APPLE_APP_SPECIFIC_PASSWORD --repo "$REPO"
 ```
 
-- 共用の物を入れたら、**そのことを忘れない所に記録する**: そのプロダクトのリポの `docs/issue/` に「専用の App-Specific Password に差し替える」issue を起票する (セッションの会話や memory だけにしない)
-- 最初の勢いが落ち着いたら (最初のリリースが出て、手作業の依頼が途切れた頃)、下の依頼文で kawaz に専用の物を作ってもらう。受け取ったら secret を差し替え、issue を閉じる
+- 共用の値を入れたら、**忘れない場所へ記録する**: 対象リポの `docs/issue/` に「専用の App-Specific Password に差し替える」issue を起票する (セッション会話や memory だけに留めない)
+- 初回リリースが出て手作業の依頼が一段落したら、下の依頼文で kawaz に専用の値を作ってもらう。受け取ったら secret を差し替え、issue を閉じる
 
 ## kawaz へ出す依頼文 (このまま提示する)
 
-専用の App-Specific Password を作ってもらう時に出す。**ログイン先・名前・保存先・受け渡し方まで書く。** 手順の説明や理由は添えず、やってほしいことだけを書く。
+専用の App-Specific Password を作ってもらうときに提示する。**ログイン先・名前・保存先・受け渡し方まで明記し**、手順の説明や理由は添えず、依頼内容だけを書く。
 
 ```markdown
 <product> 用の notarize のパスワードを、そろそろ作ってください (今は共用の「CICD Notarization on GitHub」で動かしています)。
 
-- <https://account.apple.com/account/manage> に <署名用の Apple ID> でログイン
-  (1Password の「Apple Signing and Notarization」にあるアカウント)
+- <https://account.apple.com/account/manage> に <署名用の Apple ID> でログイン (1Password の「Apple Signing and Notarization」にあるアカウント)
 - 「サインインとセキュリティ」→「App 用パスワード」に移動
 - 「<product> Notarization」という名前で新規作成
 - 1Password の「Apple Signing and Notarization」に保存
-- op 経由で渡してもらえれば私が投入します。op が未サインインなら、
-  コピーしてもらえれば pbpaste で受け取ります (値は表示しません)
+- op 経由で渡してもらえれば私が投入します。op が未サインインなら、コピーしてもらえれば pbpaste で受け取ります (値は表示しません)
 
 投入後、失敗している run を再開します: `gh run rerun <id> --failed --repo kawaz/<product>`
 ```
 
 ## secrets はプロダクト別 (方針)
 
-別プロダクトの secrets を使い回さない。漏洩時の rotate 単位と影響範囲がプロダクトに閉じる。立ち上げの間に共用の「CICD Notarization on GitHub」を使うのは例外で、記録を残して後で専用の物に差し替える (上の「専用の App-Specific Password が無い時」)。
+別プロダクトの secrets を流用しない。漏洩時の rotate 単位と影響範囲をプロダクト内に閉じるため。立ち上げ期間に共用の「CICD Notarization on GitHub」を使うのは例外であり、記録を残して後日専用の値へ差し替える (上の「専用の App-Specific Password が無い時」)。
 
-**rotate 単位の主対象は `APPLE_APP_SPECIFIC_PASSWORD`**。`APPLE_ID` / `APPLE_TEAM_ID` / `APPLE_SIGNING_IDENTITY` は Team 共通値なので結果的に既存プロダクトと同じになるが、AI が ローカルと 1Password から取り直すので値の受け渡しは発生しない。証明書 (p12) も既存の Developer ID Application を流用するが、**p12 は毎回エクスポートし直す**。
+**rotate 単位の主対象は `APPLE_APP_SPECIFIC_PASSWORD`**。`APPLE_ID` / `APPLE_TEAM_ID` / `APPLE_SIGNING_IDENTITY` は Team 共通値なので結果的に既存プロダクトと同一になるが、AI がローカルと 1Password から取り直すため値の転記は発生しない。証明書 (p12) も既存の Developer ID Application を使うが、**p12 は毎回エクスポートし直す**。
 
 ## 証明書の種類
 
-notarization には **Developer ID Application** が必須 ($99/年の Apple Developer Program)。 Apple Development (無料) では Gatekeeper の警告が残る。
+notarization には **Developer ID Application** が必須 ($99/年の Apple Developer Program)。Apple Development (無料) では Gatekeeper の警告が残る。
 
 ### Apple Developer Program 登録 (初回のみ、kawaz の手作業)
 
@@ -161,9 +169,9 @@ notarization には **Developer ID Application** が必須 ($99/年の Apple Dev
 
 ## ローテーション / 廃止
 
-- App-Specific Password rotate: <https://account.apple.com/account/manage> で旧パスワード無効化 → 依頼文を再提示
-- 証明書入れ替え: 「AI が先に済ませる」の 2 を再実行して 2 種を上書き
-- プロダクト廃止: `gh secret delete <NAME> --repo "$REPO"` を 6 種分。 App-Specific Password は <https://account.apple.com/account/manage> でも無効化する
+- App-Specific Password の rotate: <https://account.apple.com/account/manage> で旧パスワードを無効化 → 上の依頼文を再提示 (`Invalid credentials` 等の診断は [troubleshooting.md](troubleshooting.md) を参照)
+- 証明書の入れ替え: 「AI が先に済ませる」の 2 を再実行して 2 種を上書き
+- プロダクト廃止: `gh secret delete <NAME> --repo "$REPO"` を 6 種分実行。App-Specific Password は <https://account.apple.com/account/manage> でも無効化する
 
 ## ローカル署名 (CI を待たず手元で試す)
 
@@ -172,9 +180,3 @@ codesign --force --sign "$IDENTITY" --timestamp --options runtime <binary>
 codesign -dv --verbose=4 <binary>
 spctl -a -vvv -t exec <app>        # Gatekeeper 判定 (.app のみ。-t install はインストーラ package 用)
 ```
-
-## 関連
-
-- `ci-release-pipeline.md` — 投入した secrets を消費する release.yml の署名ステップ
-- `troubleshooting.md` — `Invalid credentials` (App-Specific Password 失効) 等の診断
-- reference の `gh-ops/homebrew-tap-deploy-key` — `HOMEBREW_TAP_DEPLOY_KEY` の生成と登録

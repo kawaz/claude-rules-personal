@@ -1,12 +1,12 @@
 # release.yml の署名・notarize パターン
 
-macOS ジョブ (matrix の `*-apple-darwin`) に挿入する署名・notarize ステップ。 canonical: `kawaz/cache-warden` / `kawaz/authsock-warden` (.app あり)、`kawaz/jj-worktree` (bare binary)。
+macOS ジョブ (matrix の `*-apple-darwin`) に組み込む署名・notarize ステップ。基準実装は `kawaz/cache-warden` / `kawaz/authsock-warden` (`.app` あり) と `kawaz/jj-worktree` (bare binary)。VERSION bump から tag / release 作成までの全体フローは reference の `justfile/release-pipeline` を参照。
 
-順序: **keychain セットアップ → codesign bottom-up → hardened runtime の検査 → notarytool submit --wait → (staple) → keychain クリーンアップ (always)**。`secrets` 6 種は `setup-certificates.md` で投入済み前提。
+順序は **keychain セットアップ → codesign bottom-up → Hardened Runtime 検査 → `notarytool submit --wait` → (staple) → keychain クリーンアップ (`always`)**。6 種の secrets は [setup-certificates.md](setup-certificates.md) で投入済みの前提。署名・notarize 失敗時の切り分けは [troubleshooting.md](troubleshooting.md) を参照。
 
 ![署名 → hardened runtime の検査 → notarize → 形態ごとの staple → keychain クリーンアップの流れ](assets/ci-release-signing-order.svg)
 
-## 共通: 一時 keychain に証明書 import
+## 共通: 一時 keychain に証明書を import
 
 `runner.os == 'macOS'` の各ステップに `if:` を付ける。
 
@@ -32,19 +32,19 @@ macOS ジョブ (matrix の `*-apple-darwin`) に挿入する署名・notarize �
     security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
 ```
 
-変数は quote する。**していないと `actionlint` (shellcheck SC2086) が落ちる**ので、 CI に actionlint を入れているリポではそのまま貼れない。
+変数は必ずダブルクォートで囲む。**囲まないと `actionlint` (shellcheck SC2086) が落ちる**ため、CI に `actionlint` を入れているリポではそのまま貼れない。
 
 ## codesign のルール
 
-- **bottom-up で署名**: ネストがある .app は内側のバイナリ → 外側の .app の順
+- **bottom-up で署名する**: ネストがある `.app` は内側のバイナリ → 外側の `.app` の順に署名する
 - **`--deep` は使わない**: ネストの署名順序を保証せず Apple 非推奨
 - **`--options runtime`** (Hardened Runtime) と **`--timestamp`** を付ける (notarize 必須要件)
-- `--force` で既存署名を上書き
-- **署名の直後に、署名した実行ファイルを全部 `check_hardened` で検査する** (下の「共通: hardened runtime の検査」)。notarize は hardened runtime の無いものと `get-task-allow` 付きのものを落とすが、`disable-library-validation` や `allow-dyld-environment-variables` のような hardened runtime の例外は通す。秘密を持つプロセスの守りの条件 (reference の `macos-process-protection` の M1〜M3) はこの検査で確かめる
+- `--force` で既存署名を上書きする
+- **署名直後に、署名した全実行ファイルを `check_hardened` で検査する** (下の「共通: Hardened Runtime の検査」)。notarize は Hardened Runtime の無いものと `get-task-allow` 付きを落とすが、`disable-library-validation` や `allow-dyld-environment-variables` などの Hardened Runtime 例外は通す。秘密を持つプロセスの防御条件 (reference の `macos-process-protection` の M1〜M3) はこの検査で担保する
 
-## 共通: hardened runtime の検査
+## 共通: Hardened Runtime の検査
 
-`check_hardened` は reference の `macos-process-protection` の M3 にある関数。リポの `scripts/check-hardened.sh` に写して置き、署名ステップの直後に呼ぶ。universal binary は arch ごとに調べ、条件を満たさないファイルは消して失敗する。
+`check_hardened` は reference の `macos-process-protection` の M3 にある関数。リポの `scripts/check-hardened.sh` に配置し、署名ステップの直後に呼ぶ。universal binary は arch ごとに検査し、条件を満たさないファイルは削除して失敗させる。
 
 ```yaml
 - name: Check hardened runtime (macOS)
@@ -56,7 +56,7 @@ macOS ジョブ (matrix の `*-apple-darwin`) に挿入する署名・notarize �
 
 ## 形態 A: .app バンドルあり (staple 可)
 
-LaunchAgent 常駐サービス等で TCC の Bundle ID 永続化が必要なプロダクト (`tcc-app-bundle.md`)。 `.app` を作る → bottom-up 署名 → zip notarize → **staple できる**。
+LaunchAgent 常駐サービス等で TCC の Bundle ID 永続化が必要なプロダクト ([tcc-app-bundle.md](tcc-app-bundle.md))。`.app` を作成 → bottom-up 署名 → zip で notarize → **staple 可能**。
 
 ```yaml
 - name: Sign .app bundle (macOS)
@@ -93,7 +93,7 @@ LaunchAgent 常駐サービス等で TCC の Bundle ID 永続化が必要なプ�
 
 ## 形態 B: bare binary のみ (staple 不可)
 
-.app が不要な普通の CLI ツール。**単独バイナリには staple できない** (ticket 埋め込み先がない) ため、notarize は submit までで完了。Gatekeeper はオンライン検証で公証を確認する。
+`.app` が不要な通常の CLI ツール。**単独バイナリには staple できない** (ticket の埋め込み先がない) ため、notarize は `submit` までで完了する。Gatekeeper はオンライン検証で公証を確認する。
 
 ```yaml
 - name: Sign binary (macOS)
@@ -126,7 +126,7 @@ LaunchAgent 常駐サービス等で TCC の Bundle ID 永続化が必要なプ�
 
 ## 共通: keychain クリーンアップ (always)
 
-署名/notarize が失敗しても一時 keychain を必ず消す。
+署名や notarize が失敗しても一時 keychain を必ず削除する。
 
 ```yaml
 - name: Clean up keychain (macOS)
@@ -141,14 +141,7 @@ LaunchAgent 常駐サービス等で TCC の Bundle ID 永続化が必要なプ�
 
 | 状況 | 形態 |
 |---|---|
-| LaunchAgent 常駐 + 他アプリ/保護リソースへアクセス (TCC 永続化が要る) | A: .app あり |
-| 普通の CLI、TCC 関与なし | B: bare binary |
+| LaunchAgent 常駐 + 他アプリ / 保護リソースへアクセス (TCC 永続化が要る) | A: `.app` あり |
+| 通常の CLI (TCC 関与なし) | B: bare binary |
 
-形態 A の .app バンドル作成手順・Homebrew Cask 配布・tar に bare binary も同梱する理由は `tcc-app-bundle.md` を参照。
-
-## 関連
-
-- `setup-certificates.md` — 消費する 6 secrets の投入
-- `tcc-app-bundle.md` — 形態 A を選ぶ判断と .app バンドル詳細
-- `troubleshooting.md` — notarize 失敗時の診断
-- reference の `justfile/release-pipeline` — VERSION bump → release 全体フロー
+形態 A の `.app` バンドル作成手順・Homebrew Cask 配布・tar に bare binary も同梱する理由は [tcc-app-bundle.md](tcc-app-bundle.md) を参照。

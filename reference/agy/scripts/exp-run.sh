@@ -1,9 +1,9 @@
 #!/bin/bash
-# agy の実験を、毎回同じ文字列のコマンドで回すための台。引数は取らない。
-# 入力: $TMPDIR/agy-exp/cmd。1 行 = agy に渡す引数列 (bash の配列として解釈する)。
-#   行頭に `@stdin=<ファイル名> ` を付けると、$TMPDIR/agy-exp/<ファイル名> を agy の標準入力に渡す。
-#   agy は $TMPDIR/agy-exp/work/ で動く。$U は実行ごとに作る小文字の uuid。
-# 出力: $TMPDIR/agy-exp/out.txt (標準出力にも同じ物を出す)
+# agy の実験を毎回同じ固定コマンド文字列で実行するためのラッパ (引数なし)。
+# 入力: $TMPDIR/agy-exp/cmd。1 行が agy の引数列 1 回分 (bash 配列として解釈)。
+#   行頭に `@stdin=<ファイル名> ` を付けると $TMPDIR/agy-exp/<ファイル名> を標準入力に渡す。
+#   作業ディレクトリは $TMPDIR/agy-exp/work/。$U は実行ごとに生成される小文字 UUID。
+# 出力: $TMPDIR/agy-exp/out.txt (標準出力にも同じ内容を出力)
 set -u
 : "${TMPDIR:?TMPDIR is not set}"
 here="${TMPDIR%/}/agy-exp"

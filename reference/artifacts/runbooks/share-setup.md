@@ -1,15 +1,15 @@
 # artifacts-share の置き場を作る・トークンを作り直す
 
-[share](../share.md) が使う R2 バケット・API トークン・キーチェーンの 2 項目を用意する手順。バケットの作成・ルール・公開の切り替え・トークンの作成は、kawaz のログイン (`cf auth login` 済みの `cf` = Cloudflare CLI) で行う。ログインが切れていると `Could not refresh your stored OAuth token` になるので、そのときは kawaz に `! cf auth login` を頼む (エージェントが自分で再ログインしない)。
+[share](../share.md) が利用する R2 バケット・API トークン・macOS Keychain 2 項目の構築手順。バケット作成・ライフサイクル設定・公開切替・トークン発行は、kawaz がログイン済みの Cloudflare CLI (`cf`、`cf auth login` 済み) で行う。セッション切れで `Could not refresh your stored OAuth token` が出た場合は、エージェント自身で再ログインせず kawaz に `! cf auth login` を依頼する。
 
 ## 値の扱い
 
-- トークンの値は**表示しない・コマンドの引数に出さない・ファイルに書かない**。`cf user tokens create` の応答を変数に受け、`security -i` の標準入力に 16 進 (`-X`) でキーチェーンに入れる (`security add-generic-password -w <値>` と書くと `ps` に出る。書き方の一般形は reference の `keychain-secrets`)。`$(…)` で受けた値を echo しない
-- アカウント ID・バケット名・公開ドメイン・トークンの id は秘密ではないが、公開リポには書かない。キーチェーンの `settings` 項目にだけ置く
+- トークン値は**表示しない・コマンド引数に出さない・ファイルへ書かない**。`cf user tokens create` の応答を変数へ受け、`security -i` の標準入力へ 16 進 (`-X`) で渡して Keychain に登録する (`security add-generic-password -w <値>` は `ps` に露出する。一般形は [keychain-secrets](../../keychain-secrets/_index.md))。変数展開結果を `echo` しない
+- アカウント ID・バケット名・公開ドメイン・トークン ID は秘密情報ではないが公開リポジトリへは書かず、Keychain の `settings` 項目にのみ保持する
 
-## トークンを作り直す (バケットはそのまま)
+## トークンを作り直す (バケットは維持)
 
-トークンが漏れた・失効したときはこれだけでよい。設定の `token_id` も新しい id に替える。
+トークンの漏洩・失効時はこの手順のみ実行する。設定の `token_id` も新しい ID へ更新する。
 
 ```bash
 cfg=$(security find-generic-password -s artifacts-share -a settings -w)
@@ -23,21 +23,21 @@ security add-generic-password -U -s artifacts-share -a settings -w "$(jq -c --ar
 security find-generic-password -s artifacts-share -a r2-token >/dev/null && echo "r2-token: 入った"   # -w を付けないので値は出ない
 ```
 
-- アカウントのトークン (`cf accounts tokens`) は今のログインでは作れない (403)。ユーザーのトークン (`cf user tokens`) で作る
-- 古いトークンは kawaz が Cloudflare のダッシュボード (My Profile → API Tokens) で消す。今のログインの `cf` はトークンを作れるが、一覧・更新 (無効化)・削除は 403 (`cf user tokens delete` も通らない)
-- トークンに期限は付けていない。漏れたら上の手順で作り直し、古いトークンをダッシュボードで消す
-- `security -i` の出力は捨てる (エラー時に入力の行をそのまま出すことがあるため)
+- アカウントトークン (`cf accounts tokens`) は現在のログイン権限では作成不可 (403) のため、ユーザトークン (`cf user tokens`) で作成する
+- 旧トークンは kawaz が Cloudflare ダッシュボード (My Profile → API Tokens) から削除する。現在の `cf` ログインはトークン作成のみ可能で、一覧・更新 (無効化)・削除は 403 (`cf user tokens delete` も不可)
+- トークンに有効期限は設定していない。漏洩時は上記手順で再発行し、旧トークンをダッシュボードで削除する
+- `security -i` の出力はエラー時に入力行をそのまま出力する場合があるため破棄する
 
 ## owner を足す
 
-上げてよいリポの owner は設定の `owners` (owner 名の配列) で決まる。足すのは kawaz が決めたものだけ。
+公開を許可するリポジトリの owner は設定の `owners` (owner 名の配列) で管理する。kawaz が承認したものだけを追加する。
 
 ```bash
 cfg=$(security find-generic-password -s artifacts-share -a settings -w)
 security add-generic-password -U -s artifacts-share -a settings -w "$(jq -c '.owners += ["<owner>"] | .owners |= unique' <<<"$cfg")"
 ```
 
-## バケットから作る
+## バケットから新規作成する
 
 ```bash
 B=<バケット名>
@@ -53,13 +53,13 @@ security add-generic-password -U -s artifacts-share -a settings \
   -w "$(jq -cn --arg a "$A" --arg b "$B" --arg u "https://$D" '{account_id: $a, bucket: $b, public_url: $u, owners: ["<owner>"]}')"
 ```
 
-続けて上の「トークンを作り直す」を実行する (設定に `token_id` が入る)。
+続けて上記の「トークンを作り直す」を実行し、設定へ `token_id` を書き込む。
 
-確かめる:
+動作確認:
 
 ```bash
 cf r2 buckets lifecycle get "$B" | jq '.rules | length'   # 32
 security find-generic-password -s artifacts-share -a settings -w | jq .
 ```
 
-最後に、artifacts workspace の下の検証用ディレクトリで `new` → 公開 URL を `curl -sI` → `prune` を通す。
+最後に、artifacts workspace 配下の検証用ディレクトリで `new` → 公開 URL への `curl -sI` → `prune` を通して疎通を確認する。

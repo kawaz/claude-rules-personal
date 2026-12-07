@@ -1,6 +1,6 @@
 # docs 執筆の参照知識
 
-kawaz リポの `docs/` 構造標準と、何をどこに書き残すかの判断。入口は「どこに置くか」「いつ書くか」「裁定待ちをどう管理するか」の 3 つ。テンプレ本体は `templates/` 配下にあり、索引は docs-layout に含まれる。
+kawaz リポジトリの `docs/` 構造標準と、何をどこに書き残すかの判断。入口は「どこに置くか」「いつ書くか」「裁定待ちをどう管理するか」の 3 つ。テンプレ本体は `templates/` 配下にあり、一覧は [docs-layout](docs-layout.md) に載っている。
 
 - [docs-layout](docs-layout.md) — 命名規則・ディレクトリ構造・各カテゴリの運用・テンプレ一覧・既存リポの移行・参考実装。
   docs 構造, どこに置く, DESIGN.md, STRUCTURE.md, decisions, DR-NNNN, findings, journal, runbooks, docs/issue, テンプレ

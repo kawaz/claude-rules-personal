@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# artifacts-setup — 今いるリポに artifacts workspace ({repo}/artifacts/) が無ければ作る
+# artifacts-setup — 現在のリポジトリに artifacts workspace ({repo}/artifacts/) が無ければ作成する
 #
-# 用途: 生成物をブラウザで見せる置き場 (claude-rules-personal の reference artifacts/workspace) を用意する。
-#       何度実行しても同じ結果になる (既にあれば何もしない)。
-# 実行: リポの workspace の中 (どの階層でもよい) で、引数なしで実行する。
-# 前提: パスが ~/.local/share/repos/github.com/{owner}/{repo}/{workspace} の形で、{repo}/main が jj のリポであり、
-#       履歴の起点が空の commit (Initial empty commit) であること (レイアウトは reference の vcs/jj-colocate-setup)。
-#       前提に合わない場所では何も作らずにエラーで終わる。
-# 出力: 無し。作れた・既にあるなら 0 で終わり、作れない時だけ理由を stderr に出して 1 で終わる。
+# 用途: 生成物をブラウザで閲覧する置き場 (claude-rules-personal の reference/artifacts/workspace.md) を冪等に準備する。
+# 実行: リポジトリの workspace 内 (階層不問) で引数なし実行する。既存なら何もしない。
+# 前提: パスが ~/.local/share/repos/github.com/{owner}/{repo}/{workspace} 形式で {repo}/main が jj リポジトリであり、
+#       履歴の起点が空の commit (Initial empty commit) であること (レイアウトは reference/vcs/jj-colocate-setup.md)。
+#       前提を満たさない場所では何も作らずエラー終了する。
+# 出力: なし。作成成功または既存時は exit 0、失敗時のみ stderr に理由を出して exit 1。
 set -euo pipefail
 
 readonly REPOS_ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/repos/github.com"

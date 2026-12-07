@@ -1,31 +1,31 @@
-# 無人で読むツールの secret を macOS のキーチェーンに置く
+# 無人実行ツールの secret を macOS Keychain に置く
 
-自作ツールが API トークン等を無人で読む (launchd、定時実行、CLI ツールの既定の読み口) なら、macOS のキーチェーンの generic password に置き、`/usr/bin/security` で読む。人が対話で使う secret は 1Password の `op run` で渡す (reference の `op-run-secret-injection`)。人のアカウントで使う op は、launchd 配下では Touch ID の確認が画面に届かず、無人では通らない。1Password の service account の token なら確認なしで通るが、その token 自体を無人で読める所 (ここで扱うキーチェーン) に置くことになる。
+launchd・定期実行・CLI ツールの既定読み口など、自作ツールが API トークン等を無人で読む場合は macOS Keychain の generic password に保存し `/usr/bin/security` で読み出す。人が対話的に使う secret は 1Password の `op run` を使う ([op-run-secret-injection](../op-run-secret-injection.md))。個人アカウントの `op` は launchd 配下で Touch ID 承認が届かず無人実行できない (1Password Service Account トークンなら無人実行できるが、結局そのトークン自体を無人読み可能な Keychain へ置くことになる)。
 
-secret の渡し方と置き場の選び方を、この文書と関連する reference で辿ると次の通り。
+secret の渡し方と置き場の選定フローは次の通り。
 
 ![人が対話で使うなら op run、無人で読むならキーチェーン、読み手を絞るなら M4 を選ぶ流れ](assets/secret-placement-decision.svg)
 
-実例は 2 つ: ある観測スクリプトの credential の取り出し口 (登録・取り出しを 1 本のスクリプトに閉じる) と、artifacts-share (reference の `artifacts/share`) の `load_settings` / `load_credentials`。
+実例は、登録・読み出しを 1 スクリプトに閉じた観測スクリプトの認証口と、[artifacts/share](../artifacts/share.md) の `load_settings` / `load_credentials`。
 
-## 項目の名前
+## 項目の命名規則
 
-- **service**: 値を読むツールの名前。ツールごとに 1 つ (例 `artifacts-share`)
-- **account**: そのツールの中の何の値か (例 `r2-token`、`settings`)
-- 1 つのツールが複数の連携先の値を持つなら、account を `<連携先>/<名前>` にする (例 `github/token`)
-- label は付けない
+- **service**: 値を読むツール名。ツールごとに 1 つ (例: `artifacts-share`)
+- **account**: そのツール内の用途名 (例: `r2-token`, `settings`)
+- 1 ツールが複数サービスの値を持つ場合は `<連携先>/<名前>` 形式にする (例: `github/token`)
+- `label` は付与しない
 
-service と account をこの形に固定すれば、項目の対応表をツールの外に持たなくてよい。
+service と account をこの規約で固定すれば、外部に項目対応表を持たずに済む。
 
-## 登録する
+## 登録手順
 
-人が手で入れる時は、値を最後の `-w` に付けずに置く。man security の記述 ("Put at end of command to be prompted (recommended)") どおり、対話で尋ねられる。`-U` は既にあれば上書き。
+人が対話で登録する場合は `-w` の後ろに値を付けず末尾に置く (`man security` 推奨の対話プロンプト方式。`-U` で既存上書き)。
 
 ```bash
 security add-generic-password -U -s <service> -a <account> -w
 ```
 
-ツールやスクリプトが値を流し込む時は、`security -i` (対話モード) の stdin にコマンド行を流し、値は `-X` (16 進) で渡す。`-w <値>` を argv に書くと `ps` に出る。16 進にすると引用符やバックスラッシュのエスケープも要らない。`printf` は bash の builtin なので値は `ps` に出ない。
+スクリプトから値を登録する場合は、`security -i` (対話モード) の標準入力へコマンドを流し、値は `-X` (16 進) で渡す (`-w <値>` を引数へ書くと `ps` に露出する)。16 進渡しなら引用符やバックスラッシュのエスケープも不要であり、`printf` は bash builtin のため `ps` にも残らない。
 
 ```bash
 hex=$(printf '%s' "$value" | od -An -v -tx1 | tr -d ' \n')
@@ -33,20 +33,18 @@ printf 'add-generic-password -U -s %s -a %s -X %s\n' "$service" "$account" "$hex
   /usr/bin/security -i >/dev/null 2>&1
 ```
 
-`security -i` の出力は捨てる (エラー時に入力の行をそのまま出すことがある)。
-
-入ったかの確認は `-w` を付けない `find-generic-password` で行う。属性だけが出て値は出ない。
+`security -i` はエラー時に入力行をそのまま出力する場合があるため出力を捨てる。登録確認は `-w` を付けずに `find-generic-password` を実行する (属性のみ確認し値は出力しない)。
 
 ```bash
 security find-generic-password -s <service> -a <account> >/dev/null && echo 入った
 ```
 
-## 読む
+## 読み出し手順
 
-- `/usr/bin/security find-generic-password -s <service> -a <account> -w` を子プロセスとして起動し、stdout だけを受ける。シェルのコマンド文字列を組まず、引数を配列で渡す
-- 終了コード 44 は項目なし (errSecItemNotFound)。「未登録。登録は <手順>」のエラーにする。それ以外の非 0 はキーチェーンのロック等なので、別のエラーにする (「無い」と言わない)
-- `-w` の出力は値の末尾に改行が 1 つ付く。それを 1 つ落とし、残りが空でないことを確かめる
-- エラー文・ログには service / account と終了コードだけを出し、値を入れない
+- `/usr/bin/security find-generic-password -s <service> -a <account> -w` を引数配列で子プロセス起動し、stdout のみ受け取る (シェル文字列結合はしない)
+- 終了コード `44` (`errSecItemNotFound`) は項目未登録として登録手順を案内する。それ以外の非 0 は Keychain ロック等の障害であり、「項目がない」と誤案内しない
+- `-w` の出力末尾には改行が 1 つ付く。1 つ取り除いたうえで空でないことを検証する
+- エラーやログには `service`・`account`・終了コードのみ記録し、値は絶対に出さない
 
 ```bash
 rc=0
@@ -59,14 +57,14 @@ esac
 [[ -n $value ]] || die "値が空: $service / $account"
 ```
 
-bash の `$(…)` は末尾の改行をすべて落とす。改行を 1 つだけ落としたい時は、他の言語で stdout をバイト列で受けて末尾の `\n` を 1 つ外す。
+bash の `$(…)` は末尾の改行をすべて除去する。末尾の `\n` を厳密に 1 つだけ落としたい場合は他言語で stdout をバイト列として受け取り末尾 1 バイトを削る。
 
-## 秘密でない設定も同じ service に置ける
+## 非秘密の設定も同一 service に置ける
 
-アカウント ID・バケット名・公開ドメインのように秘密ではないが public のコードに書きたくない値は、同じ service の別 account (例 `settings`) に JSON 1 つで置ける。読んだ側で各キーの形を検査してから使う (artifacts-share の `load_settings` は `jq` で型と正規表現を確かめ、合わなければどのキーが不正かを出して止まる)。
+アカウント ID・バケット名・公開ドメインのように秘密ではないが公開リポジトリへ直書きしたくない設定は、同一 `service` の別 `account` (例: `settings`) に JSON で格納できる。読み出し側で各キーの型と形式を検証してから使う (`artifacts-share` の `load_settings` は `jq` で型・正規表現を検査し、不正時は該当キー名を出して停止する)。
 
 ## 守りの限界
 
-`security` で作った項目は、同じユーザーの任意のプロセスが確認なしで `find-generic-password -w` で読める (実測)。launchd agent からも読める。キーチェーンは読み手を絞る守りにならないので、守りは置く token の権限を絞って作る (読み取り専用、対象のバケットや Project 1 つだけ等)。漏れても損失がその権限の範囲に留まる token だけを置き、人の全権 token や書き込み権限が広い token は置かない。
+`security` コマンドで作成した項目は、同一ユーザの任意プロセスが確認なしで `find-generic-password -w` により読み取れる (実測済み、launchd agent からも読める)。Keychain 自体は読み手を絞る防御にならないため、**格納するトークン側の権限を最小化する** (読み取り専用、特定バケットや単一プロジェクト限定など)。漏洩時の被害が許容範囲に収まるトークンのみを置き、個人アカウントの全権トークンや広い書き込み権限のトークンは置かない。
 
-読み手を自分のコードに絞りたい時は、`security` コマンドで読む形をやめ、自作のバイナリが自分の身元にだけ読ませる項目を作る (reference の `macos-process-protection` の M4)。
+読み手を自作バイナリのみに限定したい場合は `security` コマンド運用をやめ、自作バイナリの身元にのみアクセスを許す項目を作る (reference の `macos-process-protection` の M4)。

@@ -1,4 +1,4 @@
-# 保存ファイル構成と index.jsonl
+# 保存ファイル構成と `index.jsonl`
 
 ```
 dump/{dump_id}/
@@ -9,70 +9,70 @@ dump/{dump_id}/
   {ts}-{seq}.{attempt}.response.body
 ```
 
-1 本 1 ファイルの組にする。1 ファイルの jsonl に追記する形だと、本文を JSON 文字列に包む変換が要り、調べたい 1 本だけを開けない。dump あたり数百〜千のファイルになる懸念は、index.jsonl を入口にしてファイル名を辿ることで受ける。
+1 リクエストごとに独立したファイル組として保存する。単一の JSONL へ本文まで追記すると JSON 文字列エスケープが必要になり特定 1 件だけを開けなくなる。1 dump あたり数百〜千ファイルになり得る点は、`index.jsonl` を索引としてファイル名を辿ることで吸収する。
 
-## メタ json と body の分離
+## メタ JSON と body の分離
 
-- `*.request.json` / `*.response.json` には status、headers などのメタデータを置く。書いた後は変更しない
-- body は stream 型かどうかに関わらず、常に `*.body` として別ファイルに生バイトで保存する。stream 型かどうかは json 側のフラグで示す
-- **ファイル名は json 側が指す** (`body_file` 等)。拡張子で中身を表さない (mime ごとの拡張子表を持つと仕様が太る)。body の種類は json 側の `content-type` で判断する
-- response のメタ json と body は試行ごとに 1 組 (`{attempt}` は 1 始まり、[model](model.md))
-- 認証系ヘッダは json にも書かない ([capacity](capacity.md))
+- `*.request.json` / `*.response.json` には status・headers 等のメタデータを記録し、書き込み後は変更しない
+- body はストリーム型か否かに関わらず常に `*.body` に生バイトで別保存する。ストリーム型かは JSON 側フラグで表す
+- **ファイル名は JSON 側から参照する** (`body_file` 等)。拡張子で内容種別を表現せず (MIME ごとの拡張子表を持つと仕様が肥大化する)、種別判定は JSON 側の `content-type` を使う
+- response のメタ JSON と body は試行ごとに 1 組 (`{attempt}` は 1 始まり、[model](model.md))
+- 認証系ヘッダはメタ JSON にも含めない ([capacity](capacity.md))
 
-## `seq` (request id)
+## `seq` (request ID)
 
-`{ts}-{seq}` の `seq` は **proxy の request 通し番号と同一**にし、`*.request.json` と index.jsonl にも記録する。proxy の events / stats / log と同じ番号で突き合わせられる。タイムスタンプでの突き合わせは、並行 request で取り違えるおそれがあるため使わない。同じ `ts` の 2 本も `seq` で分かれる。
+`{ts}-{seq}` の `seq` には **proxy の request 通し番号をそのまま使用**し、`*.request.json` と `index.jsonl` にも記録する。proxy の events / stats / log と同一番号で突き合わせられる (タイムスタンプ照合は並行 request で取り違える恐れがあるため使わない)。同一 `ts` の複数 request も `seq` で一意に分かれる。
 
-## 圧縮の保存 (`store`)
+## 圧縮データの保存方式 (`store`)
 
-start の `store: "raw" | "decoded"`、既定 `raw`。json 側に通信上の `content-encoding` と `body_stored` を残す。
+`start` の `store: "raw" | "decoded"` (既定 `raw`) で指定し、メタ JSON に通信上の `content-encoding` と `body_stored` を記録する。
 
-- `raw`: Content-Encoding を展開せず、圧縮されたままのバイトで保存する。`max_bytes` や全体上限で数えるバイト数が通信上のバイト数と一致し、decompression bomb の心配がない。展開は閲覧 UI や CLI など読む側の責務で、読む側で展開後のサイズに上限を設ける
-- `decoded`: 展開して保存する。計数 = 展開後の保存バイト数で、判定は展開後の write の位置 ([capacity](capacity.md))
+- `raw`: `Content-Encoding` を展開せず圧縮バイト列のまま保存する。`max_bytes` や全体上限の計数が通信サイズと一致し、decompression bomb のリスクもない。展開は閲覧 UI や CLI など読み手の責務とし、読み手側で展開後サイズ上限を設ける
+- `decoded`: 展開して保存する。計数は展開後のディスク書き込みバイト数とし、展開後の write 位置で上限判定する ([capacity](capacity.md))
 
-## 手入れの記録 (`rewrites`、任意)
+## 書き換え差分の記録 (`rewrites`、任意)
 
-記録本体は受けた形のまま、proxy が加えた変更を `*.request.json` / `*.response.json` の `rewrites` に残せる。
+本体は受信時の生の形のまま残しつつ、proxy が加えた変更を `*.request.json` / `*.response.json` の `rewrites` に記録できる。
 
-- ヘッダ: `{op: "set" | "add" | "remove", name, value?}` の配列で構造化
-- body: アプリ自由の JSON (内容は規定しない。例 `{"cache_control_ttl": "1h"}`)
+- ヘッダ: `{op: "set" | "add" | "remove", name, value?}` の配列で構造化する
+- body: アプリ固有の自由な JSON (形式は規定しない。例: `{"cache_control_ttl": "1h"}`)
 
-## 書く時点
+## 書き込みタイミング
 
-- `*.request.json` / `*.response.json` はヘッダが揃った時点で書き、以後変えない。`rewrites` を載せるなら、proxy が送る形を決めた時点 (request なら upstream へ送る直前、response なら upstream のヘッダを受けて client へ返す形を決めた直後) で書く
-- body ファイルは逐次追記 (チャンク単位の容量判定は [capacity](capacity.md))
-- 1 本の存在の記録は index.jsonl の最初のイベントが担うので、json の書く時点が多少遅れても「来た」ことは残る
+- `*.request.json` / `*.response.json` はヘッダが揃った時点で書き出し、以後更新しない。`rewrites` を含める場合は送信形が確定した時点 (request は upstream 送信直前、response は upstream ヘッダ受信後にクライアント返却形を決めた直後) で書き出す
+- `*.body` はチャンク到着ごとに逐次追記する (チャンク単位の容量判定は [capacity](capacity.md))
+- リクエスト到来の事実自体は `index.jsonl` の最初のイベントが担うため、メタ JSON の書き出しが多少遅れても記録漏れは起きない
 
-## index.jsonl
+## `index.jsonl`
 
-dump の進行を時系列で追記する**軽いメタだけのイベントログ**。ヘッダや本文は置かない (それらはメタ json と body)。条件に一致する request が一度も来なかった dump でも、index.jsonl だけは作られる。follow モード ([api](api.md)) はこの行をそのまま接続へ流す。
+dump の進行を時系列で追記する**軽量メタデータ専用のイベントログ**。ヘッダや本文は含めず、該当ファイル名のみ指す。条件一致する request が 0 件だった dump でも `index.jsonl` は作成する。follow モード ([api](api.md)) はこの各行をそのままストリーム配信する。
 
-調査用途では「何の待ちで遅いか」を切り分けるため、イベントを時刻点ごとに分ける (1 request あたり複数行)。各イベントは `ts` を持ち、区間を閉じるイベントは直前の対応イベントからの `duration_ms` も持つ。
+レイテンシ要因の切り分けのためイベントを時刻点ごとに分割する (1 request あたり複数行)。各イベントは `ts` を持ち、区間を閉じるイベントは直前の対応イベントからの `duration_ms` を併記する。
 
-| event | 時刻点 | 主な欄 |
+| `event` | 時刻点 | 主なフィールド |
 |---|---|---|
-| `start` | dump 開始 | 適用されたパラメータ、labels |
-| `request_headers` | client からヘッダ受信完了 | `seq`、メタ json のファイル名、突き合わせに要る軽い欄 |
-| `request_body_end` | client から body 受信完了 | bytes、`duration_ms` |
-| `upstream_connect` | upstream への接続 (試行ごと) | `attempt` |
-| `upstream_headers` | upstream から first byte (試行ごと) | `attempt`、status、メタ json のファイル名、stream かどうか、`duration_ms` |
-| `upstream_body_end` | upstream から body 受信完了 (試行ごと) | `attempt`、bytes、`truncated`、`duration_ms` |
+| `start` | dump 開始 | 適用パラメータ、`labels` |
+| `request_headers` | クライアントからヘッダ受信完了 | `seq`、メタ JSON ファイル名、照合用の軽量項目 |
+| `request_body_end` | クライアントから body 受信完了 | `bytes`、`duration_ms` |
+| `upstream_connect` | upstream 接続 (試行ごと) | `attempt` |
+| `upstream_headers` | upstream からの first byte (試行ごと) | `attempt`、`status`、メタ JSON ファイル名、stream フラグ、`duration_ms` |
+| `upstream_body_end` | upstream から body 受信完了 (試行ごと) | `attempt`、`bytes`、`truncated`、`duration_ms` |
 | `upstream_close` | upstream の transport close (試行ごと) | `attempt`、`duration_ms` |
-| `response_headers_sent` | client へヘッダ送信完了 | `adopted` (返した試行番号、proxy 自身が組んだ応答なら `null`) |
-| `response_body_end` | client へ body 送信完了 | bytes、`duration_ms` |
-| `transport_close` | client 側の transport close | `duration_ms` |
+| `response_headers_sent` | クライアントへヘッダ送信完了 | `adopted` (採用した試行番号、proxy 自前応答は `null`) |
+| `response_body_end` | クライアントへ body 送信完了 | `bytes`、`duration_ms` |
+| `transport_close` | クライアント側の transport close | `duration_ms` |
 | `stop` | dump 停止 | `reason`、`stopped_at`、`bytes_written` |
 
-- 完了情報はメタ json を書き直さず、イベントとして追記する。`upstream_headers` があって `upstream_body_end` が無い試行は、書き込み中または異常終了と判断できる
-- 上限で打ち切った試行は `upstream_body_end` に `truncated: true` を付け、その後に `stop` を書く。停止後は何も書かない
-- `adopted` を client 向けのイベントに置くのは、採用する試行が決まるのが送る時点で、試行のメタ json を書いた時点では決まっていないため ([model](model.md))
+- 完了情報はメタ JSON を書き直さずイベント追記で表す。`upstream_headers` があって `upstream_body_end` がない試行は「書き込み中」または「異常終了」と判別できる
+- 上限打ち切り時は `upstream_body_end` に `truncated: true` を記録してから `stop` を書き、以降は追記しない
+- `adopted` をクライアント向けイベント側に置くのは、採用試行が確定するのが返却時点であり試行メタ JSON 書き出し時点では未定なため ([model](model.md))
 
-## 書き込みのタイミング (flush)
+## flush 規則
 
-イベントは request / response の完了を待たず、**発生時に書き込みバッファへ載せ、1 秒以内には必ず追記する** (時間か件数で flush)。完了トリガーで開始情報を一緒に書く形だと、完了が来ないまま死んだ場合に request の存在の記録自体が残らない。最初のイベント (`request_headers`) が残っていれば「来た」ことと、どの段階で止まったかが分かる。
+イベントは request / response の完了を待たず、**発生時に書き込みバッファへ積み、1 秒以内に必ずディスクへ追記する** (時間または件数トリガーで flush)。完了時にまとめて書く設計だと、未完了のままクラッシュした request の存在記録が消えてしまう。最初のイベント (`request_headers`) が残っていれば到達事実と停止段階を追跡できる。
 
 ## 未決
 
-- `{ts}` の形式
-- 各イベントの詳細なフィールド定義 (上の表は主な欄だけ)
-- メタ json でのヘッダの表現 (名前 → 値の map か、同名ヘッダを保つ配列か)
+- `{ts}` の書式
+- 各イベントの厳密なフィールド定義 (上表は主要項目のみ)
+- メタ JSON におけるヘッダ表現 (キー → 値の map か、同名ヘッダを保持する配列か)

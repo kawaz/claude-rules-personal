@@ -1,44 +1,44 @@
-# DuckDB-WASM のダッシュボード (artifacts に置いて Parquet をブラウザで集計する)
+# DuckDB-WASM ダッシュボード (artifacts 配置 + ブラウザ集計)
 
-[data-lake](data-lake.md) の形で溜めた Parquet を、サーバ側に集計のプロセスを置かずに、ブラウザの中の DuckDB-WASM で読んで画面にする形。置き場と配信は reference の `artifacts/workspace` (artifacts workspace と caddy-app-proxy) に乗る。
+[data-lake](data-lake.md) に蓄積した Parquet を、集計サーバを立てずにブラウザ内の DuckDB-WASM で可視化する構成。配置と配信は [artifacts/workspace](../artifacts/workspace.md) (artifacts workspace + caddy-app-proxy) に乗る。
 
-## 構成
+## ディレクトリ構成
 
 ```
-<repo>/main/dashboard/            # ソース (版管理する)
+<repo>/main/dashboard/            # ソース (版管理対象)
   package.json  build.ts  index.html  src/*.ts
-<repo>/artifacts/dashboard/       # 成果物 (版管理しない)。https://artifacts-<owner>-<repo>.<host>.tmpspace.net/dashboard/
+<repo>/artifacts/dashboard/       # ビルド成果物 (版管理外)。https://artifacts-<owner>-<repo>.<host>.tmpspace.net/dashboard/
   index.html  app.js  styles.css
-  data -> <app_data_dir>/lake         # データレイクへの symlink 1 本
+  data -> <app_data_dir>/lake     # データレイクへの symlink 1 本
 ```
 
-- ソースは main で書いて版管理し、ビルドの成果物だけを artifacts に置く。置く処理は justfile のレシピにする (型検査・lint・テスト・ビルド・配置を 1 本で)
-- 成果物の置き換えでは、前の成果物のうち今回無いものを消すが、**`data/` は対象にしない**。ビルドが `data/` を作ったら止める (symlink を上書きしないため)。`index.html` は最後に置く (新しい `index.html` が古い `app.js` を読む間を作らない)
-- 成果物の URL は `app.js?v=<hash>` の形でキャッシュを切る (reference の `webui-structure`)
+- ソースは `main` で管理し、ビルド成果物だけを `artifacts/` へ配置する。型検査・lint・テスト・ビルド・配置を `justfile` レシピ 1 本にまとめる
+- 成果物差し替え時は前回出力から不要ファイルを掃除するが、**`data/` は削除対象外**とし、ビルド出力に `data/` が含まれた場合は symlink 上書き防止のため停止する。`index.html` は最後に配置する (新 `index.html` が旧 `app.js` を読む瞬間を作らないため)
+- アセット URL は `app.js?v=<hash>` でキャッシュバスティングする (reference の `webui-structure`)
 
-## data は symlink で配信する
+## `data` は symlink で配信する
 
-artifacts の運用は「中に symlink を置かない (file_server が追って配信してしまう)」だが、ダッシュボードの data は**記録を配信すること自体が目的**なので、意図して symlink を置く (写しを作ると写し直しの仕組みが要り、実体とずれる)。
+`artifacts/` の一般規約は「symlink を置かない (`file_server` が追って配信してしまう)」だが、ダッシュボードの `data` は**記録の配信自体が目的**のため意図的に symlink を置く (複製方式だと同期機構が必要になり実体と乖離する)。
 
-- つなぐのはデータレイクのディレクトリ (`lake/`) だけ。アプリのデータディレクトリ全体をつなぐと、ロックファイル・一時置き場・アプリのほかのデータまで配信される。データレイクを 1 段切っておく理由はこれ ([data-lake](data-lake.md))
-- caddy の file_server は symlink の先も 200 で返し、Range にも 206 で答える。CORS を許した別サブドメインは要らない
+- 繋ぐ対象は `lake/` のみに限る。アプリのデータディレクトリ全体を公開するとロックファイル・一時置き場・他データまで露出する ([data-lake](data-lake.md) で `lake/` を 1 段切る理由)
+- Caddy の `file_server` は symlink 先にも 200 を返し、HTTP Range リクエストにも 206 で応答するため、CORS 許可の別サブドメインは不要
 
-## 読むファイルの一覧
+## 対象ファイル一覧の取得
 
-DuckDB-WASM は HTTP 越しに glob (`*.parquet`) ができないので、読むファイルの一覧を別に取って 1 つずつ登録する。
+DuckDB-WASM は HTTP 越しに glob (`*.parquet`) できないため、ファイル一覧を別途取得して 1 件ずつ登録する。
 
-- 一覧は書き手が `lake/manifest.json` に書く ([data-lake](data-lake.md))。ダッシュボードは manifest を取り、スキーマに通してから使う (valibot 等。reference の `typescript/_index.md`)。配信している HTTP サーバの機能 (caddy の file_server のディレクトリ一覧 JSON 等) に頼らない
-- manifest が無い時 (書き手がまだ一度も書いていない) は、それと分かる表示にする
-- manifest と取得の間に、書き手のまとめ直しが元のファイルを消すことがある (ロックはブラウザから取れない)。取得の 404 では manifest を取り直して 1 回だけやり直す
-- 同じ記録が 2 つのファイルに入っていることがある (まとめ直しの途中で落ちた時)。読む側は記録の id で重複を除く。除き方は書き手 (CLI 側) と同じ規則にする
+- 書き手が更新する `lake/manifest.json` ([data-lake](data-lake.md)) を取得し、valibot 等のスキーマ検証を通してから使う (reference の `typescript/_index.md`)。HTTP サーバ固有のディレクトリ一覧 JSON には依存しない
+- `manifest.json` 未作成時 (初回計測前) は、その旨が分かる表示にする
+- `manifest.json` 取得〜Parquet 取得の間に compaction が元ファイルを削除する場合がある (ブラウザからはロック取得不可)。404 発生時は `manifest.json` を再取得して 1 回だけリトライする
+- compaction 途中クラッシュ等で同一記録が 2 ファイルに重複している場合があるため、CLI 側と同じ規則で記録 `id` による重複除去を行う
 
-## DuckDB-WASM の読み込み
+## DuckDB-WASM の初期化と CDN キャッシュ共有
 
 ```ts
 import * as duckdb from "@duckdb/duckdb-wasm";
 
 const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
-// 別 origin の worker は直接起動できないので、importScripts するだけの worker を Blob URL で作る
+// 別 origin の worker は直接起動できないため、importScripts するだけの worker を Blob URL で生成
 const workerUrl = URL.createObjectURL(
   new Blob([`importScripts(${JSON.stringify(bundle.mainWorker)});`], { type: "text/javascript" }),
 );
@@ -48,20 +48,16 @@ URL.revokeObjectURL(workerUrl);
 
 const conn = await db.connect();
 await conn.query("SET autoinstall_known_extensions = false; SET autoload_known_extensions = false");
-await conn.query("LOAD parquet"); // DuckDB-WASM に Parquet の読み込みは組み込まれていない
+await conn.query("LOAD parquet"); // DuckDB-WASM には Parquet 読み込みが組み込まれていない
 // 各ファイルを db.registerFileURL(name, url, duckdb.DuckDBDataProtocol.HTTP, false) で登録してから
 // read_parquet([...names], union_by_name = true) で読む
 ```
 
-- **WASM と worker は jsDelivr の CDN から、版を固定した URL で読む** (`getJsDelivrBundles()` はパッケージ自身の版で URL を組む)。`@duckdb/duckdb-wasm` は `package.json` で exact に固定する
-- ブラウザの HTTP キャッシュは、読み込んだページのサイト (スキーム + 登録ドメイン) ごとに分かれる。artifacts のページはどれも `tmpspace.net` (Public Suffix List に無い) の下なので、**どのリポのダッシュボードから読んでも、URL が同じならキャッシュは 1 つ**。リポごとに同梱すると、リポの数だけ数十 MB ずつキャッシュされる
-- そのため**ダッシュボードどうしで `@duckdb/duckdb-wasm` の版を揃える**。版を上げる時は全部のダッシュボードを一緒に上げる。今の版は `1.33.1-dev57.0` (2026-11-13 時点で npm の `latest` タグが指す版。中の DuckDB は v1.5.4)
-- `LOAD parquet` は DuckDB の拡張の配布元 (`extensions.duckdb.org`) から拡張を取る。jsDelivr とあわせて 2 か所へ通信する
-- 転送量の目安: WASM が br 圧縮で約 6 MB (展開後 36 MB)、worker 約 160 KB、parquet 拡張 約 520 KB。初回の表示まで、キャッシュ無しで約 2 秒、キャッシュありで 1 秒前後 (記録 1 MB 程度の時)
+- **jsDelivr CDN から固定バージョンを読む**: `getJsDelivrBundles()` はパッケージ自身のバージョンで URL を組み立てるため、`package.json` で `@duckdb/duckdb-wasm` を exact 指定にする
+- **全ダッシュボードでバージョンを統一する**: ブラウザの HTTP キャッシュはサイト (スキーム + 登録ドメイン) 単位で分離されるが、artifacts ページはすべて `tmpspace.net` (Public Suffix List 外) 配下のため、URL が一致すれば**リポジトリをまたいでキャッシュを 1 つに共有**できる (リポジトリごとに同梱すると各数十 MB が重複キャッシュされる)。バージョン更新時は全ダッシュボードを一斉に上げる。現行固定版は `1.33.1-dev57.0` (2026-11-13 時点の npm `latest`、内包 DuckDB v1.5.4)
+- `LOAD parquet` は `extensions.duckdb.org` から拡張を取得するため、外部通信先は jsDelivr と合わせて 2 箇所になる
+- **転送量と起動時間の目安**: WASM が Brotli 圧縮で約 6 MB (展開後 36 MB)、worker 約 160 KB、parquet 拡張 約 520 KB。データ 1 MB 程度で初回表示までキャッシュなし約 2 秒、キャッシュあり 1 秒前後
 
-## 集計の規則を CLI と揃える
+## 集計規則を CLI と同期する
 
-CLI (`report` 等) と同じ集計をダッシュボードでも出すと、集計の規則が CLI の言語と TypeScript の 2 か所にできる。
-
-- ダッシュボード側に、CLI のテストと同じ入力・同じ期待値のテストを置き、規則の食い違いを検出する
-- 規則を変える時は両方を同じ変更で直す
+CLI (`report` 等) と同じ集計をダッシュボードでも出すと実装が 2 箇所に分散する。ダッシュボード側にも CLI テストと同一の入力・期待値テストを置き、規則変更時は両方を同一変更で更新する。

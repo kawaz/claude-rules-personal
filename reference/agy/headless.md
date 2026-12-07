@@ -1,23 +1,23 @@
-# agy を非対話で使う (`-p` と stream-json)
+# agy の非対話実行 (`-p` と stream-json)
 
-`agy` は Google の Antigravity の CLI で、Gemini と、同じ口から Claude 等のモデルを呼べる。Claude Code のセッションから別のモデルに仕事を出す時に、非対話で使う。
+`agy` は Google の Antigravity CLI であり、同一インターフェースから Gemini や Claude 等のモデルを呼び出せる。Claude Code セッションから別モデルへ作業を委譲する際の非対話実行リファレンスである。
 
-確かめた版: 1.5.13〜1.5.15 (macOS、2026-11-21〜25)。「未確認」と書いた項目は、help やドキュメントの記述だけが根拠。
+検証済みバージョン: 1.5.13〜1.5.15 (macOS、2026-11-21〜25)。「未確認」と明記した項目は help やドキュメント記述のみを根拠としている。
 
-## 基本の形
+## 基本コマンド
 
 ```bash
 agy -p "<依頼の本文>" --model gemini-4-carbon-high --output-format json
 ```
 
-- カレントディレクトリが、モデルから見える作業ディレクトリになる。`--add-dir <ディレクトリ>` で足せる (何度も書ける)
-- 依頼の本文は引数で渡す。長い本文はファイルに書き、`"$(cat prompt.md)"` で渡す
-- 最小の依頼でも入力は 9,000 トークン前後になる (agy のシステムプロンプトの分)
-- 小さなファイルを 1 つ読ませて答えさせるだけなら、30〜40 秒で返る。数百 KB の文書を全部読んで報告を書かせる依頼は、1 回で 10〜50 分かかった
+- カレントディレクトリがモデルの作業ディレクトリになる。追加ディレクトリは `--add-dir <ディレクトリ>` で複数指定できる
+- プロンプト本文は引数で渡す。長文はファイルに書き `"$(cat prompt.md)"` で渡す
+- 最小のプロンプトでも入力は 9,000 トークン前後になる (agy のシステムプロンプト分)
+- 小さなファイル 1 つの読解・回答は 30〜40 秒で返る。数百 KB の文書全体を読んで報告書を作成する依頼は 1 回あたり 10〜50 分かかった
 
 ## モデル
 
-`agy models` で一覧が出る。名前は `<系列>-<強さ>` の形。
+`agy models` で一覧を確認できる。モデル名は `<系列>-<強さ>` の形式。
 
 | 系列 | 名前 |
 |---|---|
@@ -30,23 +30,23 @@ agy -p "<依頼の本文>" --model gemini-4-carbon-high --output-format json
 | Claude | `claude-opus-5-5-low` 〜 `-high`、`claude-sonnet-5-5-low` 〜 `-high` |
 | GPT-OSS | `gpt-oss-120b-medium` |
 
-- `--effort` (low|medium|high|xhigh|max) を、強さ付きのモデル名と違う強さで併せるとエラーで起きない (`conflicts with --effort=…`、終了コード 1)。通るのは、強さ付きの名前だけ、同じ強さの `--effort` を併せる、強さの無い系列名 + `--effort` (`--model gemini-3.8-flash --effort high`)、`--effort` だけ。知らないモデル名・無い effort も同じ形のエラー
-- `--model` を省いた時に使われるモデルは、出力に出ない
-- サインインしていないと `agy models` は `Please sign in to view available models` で失敗する。`-p` は端末から起こすと認証の入力待ちのまま 60 秒で失敗し、stream-json で標準入力が pipe の時は約 0.2 秒で失敗する (標準エラーに `authentication required. Run 'antigravity' to log in`、終了コード 1)。サインインは人が引数なしの `agy` を端末で 1 回起動して行う
+- `--effort` (`low|medium|high|xhigh|max`) を強さ付きモデル名と異なる強さで併用すると起動エラーになる (`conflicts with --effort=…`、終了コード 1)。有効な組み合わせは「強さ付きモデル名のみ」「同強さの `--effort` 併用」「強さなしの系列名 + `--effort` (`--model gemini-3.8-flash --effort high`)」「`--effort` のみ」。未知のモデル名や無効な effort も同形式のエラーになる
+- `--model` 省略時に実際に選ばれたモデル名は出力に現れない
+- 未サインイン時、`agy models` は `Please sign in to view available models` で失敗する。`-p` は端末起動だと認証入力待ちのまま 60 秒で失敗し、stream-json で標準入力が pipe の場合は約 0.2 秒で失敗する (stderr に `authentication required. Run 'antigravity' to log in`、終了コード 1)。サインインは人間が端末で引数なしの `agy` を 1 回起動して行う
 
-## 出力の形
+## 出力形式
 
-| `--output-format` | 中身 |
+| `--output-format` | 内容 |
 |---|---|
-| `text` (既定) | 応答の本文だけ |
-| `json` | 1 個の JSON。`conversation_id`、`status` (`SUCCESS` / `ERROR`)、`response`、`duration_seconds`、`num_turns`、`usage` (入力・出力・思考・cache の各トークン)。失敗時は `error` と `finished_reason`、拒否された道具があれば `denied_actions` |
-| `stream-json` | 1 行 1 イベントの NDJSON。最初に `init` (作業ディレクトリ、使える道具の一覧、`permission_mode`)、途中は `step_update` (`text_delta` で応答の断片)、各依頼の終わりに `result` (`json` と同じ中身) |
+| `text` (既定) | 応答本文のみ |
+| `json` | 単一 JSON。`conversation_id`、`status` (`SUCCESS` / `ERROR`)、`response`、`duration_seconds`、`num_turns`、`usage` (入力・出力・思考・キャッシュの各トークン)。失敗時は `error` と `finished_reason`、権限拒否ツールがあれば `denied_actions` |
+| `stream-json` | 1 行 1 イベントの NDJSON。最初に `init` (作業ディレクトリ、利用可能ツール一覧、`permission_mode`)、途中で `step_update` (`text_delta` による応答断片)、各依頼終了時に `result` (`json` と同構造) |
 
-- **`result` の `usage`・`duration_seconds`・`num_turns` は会話全体の累計** (前のプロセスの分も含む)。`duration_seconds` は会話が始まってからの経過。1 回の依頼の使用量は、`step_update` のうち `step_type:"agent_response"`・`state:"DONE"` の行の `usage` に出る
-- 起動に失敗した時 (未サインイン、モデル名と effort の食い違い等) は、`init` の前に `conversation_id` が空の `"status":"ERROR"` の `result` が 1 行出る
-- 標準出力をファイルに向けても、行は step ごとに逐次書かれる。シェル 1 回と 300 語の文章の 1 回で約 17 KB (うち `step_update` が約 12.5 KB)
+- **`result` の `usage`・`duration_seconds`・`num_turns` は会話全体の累計** (前プロセス分も含む)。`duration_seconds` は会話開始からの経過時間。単一依頼ごとの使用量は `step_update` のうち `step_type:"agent_response"`・`state:"DONE"` の行にある `usage` を参照する
+- 起動失敗時 (未サインイン、モデル名と effort の衝突等) は `init` より前に `conversation_id` が空の `"status":"ERROR"` の `result` が 1 行出力される
+- 標準出力をファイルへリダイレクトしても行は step ごとに逐次書き出される。シェル 1 回 + 300 語の文章生成で約 17 KB (うち `step_update` が約 12.5 KB)
 
-`--json-schema <JSON の文字列か、ファイルのパス>` を付けると、応答がスキーマに沿い、`result` に `structured_output` の欄が足される (stream-json でも、各依頼の `result` に入る)。
+`--json-schema <JSON 文字列またはファイルパス>` を指定するとスキーマ準拠の応答になり、`result` に `structured_output` が追加される (stream-json でも各依頼の `result` に入る)。
 
 ```bash
 agy -p 'Give the capital of Japan and France.' \
@@ -55,81 +55,103 @@ agy -p 'Give the capital of Japan and France.' \
 # → "structured_output":{"france":"Paris","japan":"Tokyo"}
 ```
 
-## 会話を続ける
+## 会話継続と stream-json のプロセスフロー
 
-1 回目の `json` の出力にある `conversation_id` を、次の回に `--conversation <ID>` で渡すと、同じ会話の続きになる (前の回の内容を覚えている)。`-c` / `--continue` は直前の会話を続ける。
+```mermaid
+sequenceDiagram
+    participant Caller as 呼び出し元
+    participant Agy as agy (antigravity)
+    participant Store as conversations/<ID>.db
 
-- ID は agy が発行する。自分で作った uuid を `--conversation` に渡すと `conversation "…" not found` と警告し、別の ID で新しい会話を始める (Claude の `--session-id` のように先に決めることはできない)
+    Caller->>Agy: 起動 (--input-format stream-json --output-format stream-json)
+    Note over Agy: 3.5〜5 秒で init 出力 (conversation_id 確定)
+    Agy-->>Caller: init (conversation_id)
+    Caller->>Agy: {"event":"user","message":{"content":"依頼 1"}}
+    Agy-->>Caller: step_update (text_delta / usage) ...
+    Agy-->>Caller: result (累計 usage / status)
+    Caller->>Agy: {"event":"user","message":{"content":"依頼 2"}}
+    Note over Caller,Agy: 中断は本体 / プロセスグループへ SIGINT/SIGTERM (約 40ms で interrupted)
+    Agy-->>Caller: result
+    Caller->>Agy: stdin EOF (残り依頼を処理して正常終了)
+    Agy->>Store: 会話状態を保存
+    Note over Caller,Store: 再開時は --conversation <ID> で新プロセス起動 (同一 ID の同時オープンは厳禁)
+```
 
-## 1 つのプロセスに何回も流す (stream-json の入力)
+### プロセスをまたいだ会話継続 (`--conversation`)
+
+1 回目の JSON 出力に含まれる `conversation_id` を次回実行時に `--conversation <ID>` で渡すと文脈を引き継げる。`-c` / `--continue` は直前の会話を再開する。
+
+- ID は agy 側が発行する。自前の UUID を `--conversation` に渡すと `conversation "…" not found` の警告を出し、別の ID で新規会話を始める (Claude の `--session-id` のような事前指定はできない)
+
+### 1 プロセスへの連続投入 (`--input-format stream-json`)
 
 ```bash
 agy --input-format stream-json --output-format stream-json < in.jsonl
 ```
 
-`in.jsonl` は 1 行 1 依頼で、形は次のとおり (`event` が無いと `stream input message is missing the "event" field` で終わる)。
+`in.jsonl` は 1 行 1 依頼で次の形式をとる (`event` 欠落時は `stream input message is missing the "event" field` で終了)。
 
 ```json
 {"event":"user","message":{"content":"Remember 7733. Reply only: OK"}}
 {"event":"user","message":{"content":"What number did I ask you to remember? Reply only the number."}}
 ```
 
-- 1 行ごとに 1 回の応答が走り、それぞれ `result` が出る。`init` は最初の 1 回だけで、`conversation_id` も 1 つ。2 回目の依頼で 7733 と答えた (文脈は続く)
-- 起動が 1 回で済むので、`--conversation` で毎回起動するより速い
-- ドキュメントは「今の回の `result` を受け取ってから次を書く」と書くが、回の途中で次の依頼を書いても、agy が今の回を終えてから書いた順に処理し、`result` も書いた順に出る。`result` に依頼を見分ける欄は無いので、書いた順に当てる
-- 回の途中も標準入力を読み進める。1 行 1.2 MB の依頼も即座に書き切れた
-- 標準入力を閉じると、今の回と書いてあった残りの依頼を処理してから正常に終わる。起こした親が終わっても (SIGKILL でも) 同じで、親の居ないまま書き切って終わる
-- この形では `-p` の本文は捨てられる。`--input-format stream-json` には `--output-format stream-json` が必須
-- `--conversation <ID>` と併せて起動すると、終わったプロセスの会話を同じ ID のまま続けられる。再開時に `--model` を替えても同じ会話として続く (ただし下の cache が効かなくなる)
-- 起動から 3.5〜5 秒で、依頼を書く前に `init` が出て、そこに `conversation_id` が入る (応答を待たずに ID が分かる)
-- 走っているプロセスの会話の ID は、外からも分かる。`--conversation` 無しで起こしたプロセスでも、`lsof` で開いているファイル (`~/.gemini/antigravity-cli/conversations/<ID>.db`、`presence/<ID>.lock`) の名前に出る (`init` の前から)。引数と起動時刻は `ps` で読める
+- 1 行ごとに 1 回の応答が走り、それぞれ `result` を返す。`init` は初回のみ出力され `conversation_id` も 1 つで共有される (2 回目の依頼で 7733 を回答)
+- 起動オーバーヘッドが 1 回で済むため、`--conversation` で毎回起動するより高速
+- ドキュメントには「現在の `result` を受け取ってから次を書く」とあるが、処理中に次の依頼を書いても agy が完了後に記述順で処理し、`result` も順に返る。`result` に依頼識別子はないため送信順で対応付ける
+- 処理中も標準入力を読み進めるため、1 行 1.2 MB の依頼でも即座に書き込み完了できた
+- 標準入力を閉じると、実行中およびキュー済みの残り依頼を処理してから正常終了する。親プロセスが消滅 (SIGKILL 含む) しても同様に書き切って終了する
+- この形式では `-p` 本文は無視される。`--input-format stream-json` には `--output-format stream-json` が必須
+- `--conversation <ID>` を併用すれば終了済みプロセスの会話を同一 ID で再開できる。再開時に `--model` を切り替えても会話は続くがキャッシュは効かなくなる
+- 起動から 3.5〜5 秒で依頼送信前に `init` が出力され、`conversation_id` を応答前に取得できる
+- 実行中プロセスの会話 ID は外部からも確認できる。`--conversation` なしで起動したプロセスでも、`lsof` で開いているファイル名 (`~/.gemini/antigravity-cli/conversations/<ID>.db`、`presence/<ID>.lock`) から `init` 前でも特定でき、引数と起動時刻は `ps` で参照できる
 
-## 回を止める
+## 実行中のターンを中断する
 
-今の回だけを止めてプロセスを生かす口は無い (`control_request` を送るとエラーで終わる)。
+現在のターンだけを止めてプロセスを維持する手段はない (`control_request` を送るとエラー終了する)。
 
-- 本体のプロセスか、その process group に SIGINT か SIGTERM を送ると、約 40 ms で `"status":"ERROR"`、`"finished_reason":"interrupted"` の `result` を出して、終了コード 1 で終わる。書いてあってまだ始まっていなかった依頼は処理されず、`result` も出ない
-- exec しないシェルを挟んで起こした時は、そのシェルの pid に送っても本体に届かない。process group に送れば届く
-- 止めた会話は `--conversation <ID>` で再開でき、壊れていない (止める前に覚えさせた事を答え、止めたコマンドは「中断されて出力が無い」と把握していた)
-- `agy` はラッパのシェルスクリプトで、本体 `antigravity` を exec する。プロセスを名前で探す時は `antigravity` で探す (`agy` の名前で探すと外れ、信号がラッパを起動したシェルに行く)
+- 本体プロセスまたはプロセスグループに `SIGINT` / `SIGTERM` を送ると、約 40 ms で `"status":"ERROR"`・`"finished_reason":"interrupted"` の `result` を出力し終了コード 1 で終了する。キュー済みの未開始依頼は処理されず `result` も出ない
+- `exec` しないシェル経由で起動した場合、シェルの PID へ送っても本体へ届かない。プロセスグループへ送る
+- 中断した会話は壊れておらず、`--conversation <ID>` で再開できる (中断前に記憶させた内容を保持し、中断されたコマンドは「中断されて出力がない」と認識していた)
+- `agy` は本体 `antigravity` を `exec` するラッパシェルスクリプトである。プロセス検索時は `agy` ではなく `antigravity` で探す (`agy` で探すと外れ、シグナルが呼び出し元シェルへ飛ぶ)
 
-## 同じ会話を 2 つのプロセスで開かない
+## 同一会話の同時オープン禁止
 
-agy は同じ会話の 2 重のオープンを拒まず、書き込みを合わせもしない。同じ `--conversation <ID>` を 2 つのプロセスで同時に開くと、片方の書き込みが失われる (2026-11-25、Claude Sonnet):
+agy は同一会話の二重オープンを拒否せず書き込みのマージも行わない。同じ `--conversation <ID>` を 2 プロセスで同時に開くと片方の書き込みが失われる (2026-11-25、Claude Sonnet 実測)。
 
-- B を先に開いて C で後から開き、それぞれ別の事を覚えさせて閉じると、後から依頼を書いた C の分だけが残った (閉じる順を変えても同じ)。最初の 1 回では B の分だけが残ったので、どちらが残るかを当てにしない
-- 後から開いた方を、依頼を書く前に SIGINT で止めれば何も失われない。依頼を書いた後に止めると、止めた方の書き込みが残り、先に開いていた方の分が消えた (止めても取り消されない)
-- 1 つの会話は 1 つのプロセスだけが開くように、呼ぶ側で縛る。2 重に気づいた時に後の方を止めるだけでは、既に書いた分を守れない
+- B を先に開き C を後から開いてそれぞれ別の内容を記憶させて閉じると、後から依頼した C 分だけが残った (閉じる順序を変えても同じ)。ただし初回試行では B 分だけが残ったため、どちらが残るかは不定
+- 後から開いた側を依頼送信前に `SIGINT` で止めればデータ損失は起きないが、依頼送信後に止めると止めた側の書き込みが残り先に開いていた側が消える (中断してもロールバックされない)
+- 1 会話 = 1 プロセスの排他制御は呼び出し側で担保する。二重起動に気づいて後から止めても、既に送信した書き込みは守れない
 
-## cache
+## キャッシュ
 
-`usage.cache_read_tokens` が cache から読んだ分 (`input_tokens` は cache 以外の分)。cache に書いた分と TTL は出力に出ない。下の数字は、`result` の累計から前の回の値を引いた、再開した 1 回分の値。
+`usage.cache_read_tokens` がキャッシュヒット分、`input_tokens` が非キャッシュ分である (キャッシュ書き込み量と TTL は出力されない)。以下の数値は `result` 累計から前回値を引いた再開 1 回分の差分。
 
-- agy 経由の `claude-sonnet-5-5-low` で、会話を閉じてから再開するまでの間隔を変えて測った (2026-11-25): 1 分後・3 分半後は会話の分まで cache が効き (cache 約 13,300、cache 以外約 600)、6 分半後・11 分半後・21 分半後は会話の分が外れた (cache 約 7,700、cache 以外約 6,200)。会話の cache の寿命は 3 分半〜6 分半の間 (5 分前後)
-- 約 7,700 の分は、どの会話の最初の回でも効いていた (agy のシステムプロンプト等、会話をまたいで共通の部分)
-- プロセスを生かしておいても、cache の寿命は延びない (cache はモデルの提供元の側にある)。間を 5 分以上空けると、次の回は会話の分を cache 無しで読み直す
-- `--model` を替えると cache は効かない
-- TTL を選ぶオプション・設定は無い (help、ドキュメント、`settings.json`、本体の文字列で確かめた)。個人のアカウントでは要求が Google のサーバを経てモデルに渡るので、TTL はその側が決める
-- Gemini は当たり外れが決まらない。`gemini-3.8-flash-low` で同じ測り方をすると (2026-11-25)、最初の回は `cache_read_tokens` が 0。再開した 1 回分は、当たると cache 約 6,900・cache 以外約 2,300、外れると cache 0・cache 以外約 9,100。再開までの間隔ごとの当たり外れは、2 分後・4 分後・12 分後が当たり、7 分後・22 分後・42 分後が外れ。間隔で決まる寿命は読み取れない (Gemini の暗黙の cache は、当たるかが保証されない仕組み)
+- agy 経由の `claude-sonnet-5-5-low` で会話終了〜再開の間隔を変えて計測 (2026-11-25): 1 分後・3 分半後は会話分までヒット (cache 約 13,300、非 cache 約 600)、6 分半後・11 分半後・21 分半後は会話分がミス (cache 約 7,700、非 cache 約 6,200)。会話キャッシュの TTL は 3 分半〜6 分半の間 (5 分前後)
+- 約 7,700 トークン分はどの会話の初回でもヒットしていた (agy のシステムプロンプト等の共通部分)
+- プロセスを生かし続けてもキャッシュ寿命は延びない (キャッシュはモデル提供元側にあるため)。5 分以上空くと次回は会話分をキャッシュなしで再読み込みする
+- `--model` を切り替えるとキャッシュは無効になる
+- TTL を変更するオプションや設定はない (help、ドキュメント、`settings.json`、バイナリ内文字列で確認)。個人アカウントでは Google サーバ経由でモデルへ渡るため TTL はサーバ側で決まる
+- Gemini はキャッシュの命中が不確定。`gemini-3.8-flash-low` で同様に計測 (2026-11-25) すると初回は `cache_read_tokens` が 0、再開時は命中すると cache 約 6,900・非 cache 約 2,300、外れると cache 0・非 cache 約 9,100 だった。間隔別の結果は 2 分後・4 分後・12 分後が命中、7 分後・22 分後・42 分後が外れであり、間隔に依存する TTL は読み取れない (Gemini の暗黙キャッシュは命中保証なし)
 
 ## 失敗の見分け方
 
-終了コードだけでは成功したかが分からない。`json` / `stream-json` の `status` と、標準出力の文を見る。
+終了コードだけでは成否を判定できない。`json` / `stream-json` の `status` と標準出力の文面を合わせて確認する。
 
-| 起きる事 | 見え方 |
+| 発生する事象 | 出力・終了コード |
 |---|---|
-| 権限の無い道具 (シェル等) を使おうとした | `jetski: no output produced — a tool required the "command" permission …`。終了コード 0、`status` は `SUCCESS` のまま `response` が空。`denied_actions` に載る |
-| 利用枠が尽きた | `Individual quota reached … Resets in <時間>` と `AGY_ERROR: {…"error_code":429…}`。終了コード 3 |
-| `--print-timeout` の時間切れ | `AGY_ERROR` に `"status":"DEADLINE_EXCEEDED"`、`"reason":"print_timeout"`。終了コード 3。途中までの応答は返らない |
-| `--agent` に無い名前を渡した | `unknown agent "<名前>"`。終了コード 1 |
-| 依頼した報告のファイルが書かれていない | 何も出ない。終わった後に自分で確かめ、無ければ標準出力を報告の代わりに残す |
+| 権限のないツール (シェル等) を実行しようとした | `jetski: no output produced — a tool required the "command" permission …`。終了コード 0、`status` は `SUCCESS` のまま `response` が空。`denied_actions` に記録される |
+| 利用枠超過 | `Individual quota reached … Resets in <時間>` と `AGY_ERROR: {…"error_code":429…}`。終了コード 3 |
+| `--print-timeout` 超過 | `AGY_ERROR` に `"status":"DEADLINE_EXCEEDED"`、`"reason":"print_timeout"`。終了コード 3。途中出力は返らない |
+| `--agent` に存在しない名前を指定 | `unknown agent "<名前>"`。終了コード 1 |
+| 依頼した報告ファイルが未作成 | エラーは出ない。終了後に存在確認し、未作成なら標準出力を報告代わりに保存する |
 
-- 利用枠が尽きた時の「Resets in <時間>」は当てにならない。2 時間半弱と出た枠が、1 時間弱で戻っていた (2026-11-25)。時間を置いて 1 往復で確かめる
-- 利用枠は Gemini のモデル全体で 1 つに数えられる。既定のモデルで尽きた時、`gemini-3.8-flash-medium` も同じ残り時間で 429 になり、`claude-sonnet-5-5-low` は通った (2026-11-25)。同じモデルに重い依頼を 4 つ並行で流すと、1 時間ほどで尽きた
-- `--print-timeout <時間>` (例: `5400s`) で 1 回の上限を決める。既定の 0 は終わるまで待つ
+- 利用枠超過時の「Resets in <時間>」は正確ではない。2 時間半弱と表示された枠が 1 時間弱で回復していた (2026-11-25 実測)。時間を置いて 1 往復で回復を確認する
+- 利用枠は Gemini モデル全体で合算される。既定モデルで尽きた際に `gemini-3.8-flash-medium` も同じ残り時間で 429 になったが、`claude-sonnet-5-5-low` は通過した (2026-11-25 実測)。同一モデルへ重い依頼を 4 並列で流すと約 1 時間で尽きた
+- `--print-timeout <時間>` (例: `5400s`) で 1 回のタイムアウトを指定できる。既定の 0 は無制限
 
 ## ログ
 
-- 実行ごとに `~/.gemini/antigravity-cli/log/cli-<開始の日時>.log` に残る。`--log-file <パス>` で出力先を変えられる
-- 道具の呼び出しごとに `Monitor agy_tool_safety FINISHED: triggered=…, reason="…"` の行が出る。`triggered=true` は打ち切りの印ではない (ファイルの編集のたびに `reason="unsupported_tool: edit_file"` として出るが、編集は通っている)
-- 作業ディレクトリの中の rule やメモリに当たるファイルを編集すると、別の検査 (`sir_flash_lite`) が `Risk Signal B` (エージェントが自分の指示を編集している) と印を付ける。それで編集が止められるかは未確認
+- 実行ごとに `~/.gemini/antigravity-cli/log/cli-<開始日時>.log` へ保存される。`--log-file <パス>` で出力先を変更できる
+- ツール呼び出しごとに `Monitor agy_tool_safety FINISHED: triggered=…, reason="…"` が記録される。`triggered=true` は即座のブロックを意味しない (ファイル編集のたびに `reason="unsupported_tool: edit_file"` が出るが編集自体は通る)
+- 作業ディレクトリ内の rule やメモリ相当ファイルを編集すると、別検査 (`sir_flash_lite`) が `Risk Signal B` (エージェントによる自己指示の編集) を記録する。これにより編集が実際に止まるかは未確認

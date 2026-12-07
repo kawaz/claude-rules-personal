@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
-# artifacts-share — artifacts workspace の下のディレクトリを、期限付きの公開 URL で共有する (作成 / 更新 / 削除)
+# artifacts-share — artifacts workspace 配下のディレクトリを期限付き公開 URL で共有する (作成 / 更新 / 削除)
 #
-# 用途: kawaz が tailnet の外の人に見せたい生成物 (比較用の HTML、スクリーンショット) を、インターネットから
-#       見られる場所に置く。置き場は kawaz 個人の Cloudflare R2 バケットで、期限が来ると自動で消える。
-# 実行: artifacts-share new   [--dry-run] <ディレクトリ> [<期限>]   新しい URL で上げる (期限は省略すると 3d)
-#       artifacts-share sync  [--dry-run] <UUID>                     手元の中身に揃え直す
-#       artifacts-share prune [--dry-run] <UUID>                     公開を取り下げる
-# 出力: new / sync は記録と同じ形の JSON に url と viewer_url を足した 1 行 (stdout) {updated_at, uuid, ttl, path, url, viewer_url}。
-#       url は共有先のディレクトリの URL で、共有する URL はその後ろに index.html 等を続けたもの。
-#       viewer_url は url の後ろに dirview.html を続けたもので、共有したファイルをツリーとプレビューで見るビューア。
-# 同梱: 手元のファイルに加えて、dirview-bundle (kawaz/dirview) が一時ディレクトリに作るビューア dirview.html と
-#       一覧 dirview-list.json を、共有の直下に上げる。一覧は上げるファイルと同じ集合であることを確かめてから上げる。
-#       共有するディレクトリの直下に同じ名前のファイルがあれば、何も上げずに止まる
-# 記録: 共有したディレクトリの .artifacts-share.jsonl に {updated_at, uuid, ttl, path} を残す (手元だけ。
-#       R2 は 1 ファイル単位で非公開にできないので、上げない。ドットファイルは一切上げない)
-# 前提: キーチェーンに 2 項目があること (作り方は claude-rules-personal の reference artifacts/share)。
-#         -s artifacts-share -a settings  設定の JSON {account_id, bucket, public_url, token_id, owners} (秘密ではない)
-#         -s artifacts-share -a r2-token  このバケットのオブジェクトの読み書きだけを許した API トークン (秘密)
-#       curl (--aws-sigv4) と jq があること。kawaz/dirview が clone してあり (DIRVIEW_BUNDLE)、bun があること。
-# 規約: 個人情報・秘密が写るものは、上げる前に kawaz に確認する。
+# 用途: kawaz が tailnet 外へ共有したい生成物 (比較用 HTML、スクリーンショット等) を
+#       個人の Cloudflare R2 バケットへ公開する。期限到来で自動削除される。
+# 実行: artifacts-share new   [--dry-run] <ディレクトリ> [<期限>]   新規 URL で公開 (期限省略時は 3d)
+#       artifacts-share sync  [--dry-run] <UUID>                     ローカル内容へ同期 (期限延長)
+#       artifacts-share prune [--dry-run] <UUID>                     公開を取り下げ
+# 出力: new / sync は記録 JSON に url と viewer_url を加えた 1 行 (stdout): {updated_at, uuid, ttl, path, url, viewer_url}。
+#       url は共有先ディレクトリ URL (index.html 等を続けて使う)。
+#       viewer_url は url + dirview.html (ファイルツリーとプレビューを提供するビューア)。
+# 同梱: ローカルファイルに加え、dirview-bundle (kawaz/dirview) が一時ディレクトリで生成する dirview.html と
+#       dirview-list.json を共有直下へアップロードする。一覧と対象ファイルの集合一致を事前検証する。
+#       共有対象ディレクトリ直下に同名ファイルがある場合は何も変更せず中止する。
+# 記録: 共有対象ディレクトリの .artifacts-share.jsonl に {updated_at, uuid, ttl, path} を保存する (ローカル専用。
+#       R2 はファイル単位で非公開にできないためアップロードせず、ドットファイルは一切除外する)。
+# 前提: macOS Keychain に 2 項目が登録済みであること (手順: claude-rules-personal の reference/artifacts/share.md)。
+#         -s artifacts-share -a settings  設定 JSON {account_id, bucket, public_url, token_id, owners} (非秘密)
+#         -s artifacts-share -a r2-token  対象バケットのオブジェクト操作のみ許可した API トークン (秘密)
+#       curl (--aws-sigv4)・jq・bun、および clone 済みの kawaz/dirview (DIRVIEW_BUNDLE) が必要。
+# 規約: 個人情報・秘密情報が写るものは公開前に必ず kawaz へ確認する。
 set -euo pipefail
 
 readonly KEYCHAIN_SERVICE="artifacts-share"
@@ -255,9 +255,9 @@ bundle_viewer() {
   for name in "$VIEWER_NAME" "$VIEWER_LIST"; do
     [[ -f $out/$name && ! -L $out/$name ]] || die "dirview-bundle が $name を作らなかった (何も上げ下ろししていない)"
   done
-  # 一覧は公開されるので、載るファイル (= ビューアから見える名前) が上げるファイルと同じ集合であることを確かめる
-  # (規則がずれて、上げないファイルの名前が一覧から漏れる・一覧に無いファイルが上がるのを防ぐ)。
-  # ファイル名は NUL 区切りのファイルで渡す (引数で渡すと、ファイルが多いとき引数の長さの上限に当たる)
+  # 一覧は公開されるため、載るファイル (ビューアから見える名前) がアップロード対象と同一集合であることを検証する
+  # (規則の乖離により非公開ファイル名が一覧へ漏れる・一覧にないファイルが上がる事故を防ぐ)。
+  # ファイル名は NUL 区切りファイルで渡す (引数渡しだとファイル数が多い際に ARG_MAX へ達する)
   printf '%s\0' "${files[@]}" >"$bundle_dir/names" || die "一時ファイルに書けない: $bundle_dir/names"
   # shellcheck disable=SC2016 # $d / $names は jq の変数
   jq -e --rawfile names "$bundle_dir/names" \

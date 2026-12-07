@@ -1,10 +1,10 @@
 # gh-image-attach 手順書 (サブエージェント用)
 
-このファイルは **`gh --attach` が使えない場面の fallback** として画像付き投稿を委譲されたサブエージェントが読む詳細手順書 (通常経路は reference の `gh-ops/gh-image-attach`)。呼び出し側 (reference の `gh-ops/gh-image-attach`) から spawn され、下記 INPUT を受け取り、browser 自動化 (attach → drop → poll → fill → submit → 確認) を **失敗時の観測リトライ込み**で完遂し、OUTPUT だけを返す。メインとの往復対話はできない前提で、止まらず最後までやり切ること。
+この手順書は、**`gh --attach` が使えない場面の fallback** として画像付き投稿を委譲されたサブエージェント用である (通常経路は reference の `gh-ops/gh-image-attach`)。呼び出し側から spawn され、下記 INPUT を受け取り、ブラウザ自動化 (attach → drop → poll → fill → submit → 確認) を**失敗時の観測リトライ込み**で完遂して OUTPUT のみを返す。メインとの往復対話はできない前提で、止まらず最後までやり切る。
 
 ## INPUT (spawn 時にメインから渡される)
 
-```
+```text
 url: <投稿先 GH URL>
 images:
 1 <path>[:<label>]
@@ -14,14 +14,15 @@ body-file: <path or "(none)">
 textarea: <css selector or "(auto)">
 ```
 
-- `<label>` 付き画像 = body 内 `{{label}}` を URL 置換する対象
-- `<label>` 無し画像 = 本文末尾に `<img src="URL">` で順次 append
-- `body-file` が `(none)` = 全画像を `<img src="URL">` 羅列した本文を生成
+- `<label>` 付き画像: 本文内の `{{label}}` を取得した URL に置換する。
+- `<label>` 無し画像: 本文末尾に `<img src="URL">` を順次追記する。
+- `body-file` が `(none)`: 全画像を `<img src="URL">` で並べた本文を生成する。
 
 ## OUTPUT (メインに返す唯一の成果物)
 
 成功時:
-```
+
+```text
 OUTPUT:
 posted: <投稿/編集された URL (例: .../pull/123#issuecomment-456)>
 1 <label> <user-attachments URL>
@@ -30,22 +31,21 @@ posted: <投稿/編集された URL (例: .../pull/123#issuecomment-456)>
 ```
 
 失敗時:
-```
+
+```text
 OUTPUT:
 failed: <観測した状態 + メインに依頼したい次の一手>
 (取得済みなら) user-attachments URL も列挙して返す (再利用のため捨てない)
 ```
 
-> user-attachments URL は **時間軸を超えて再利用可能** (§URL 永続性)。途中まで upload が通っていれば、失敗時でも URL を返せばメインが `gh ... --edit` 等で使える。
+> `user-attachments` URL は時間を超えて再利用できる (末尾「URL の永続性」参照)。途中までアップロードが通っていれば、失敗時でも取得済み URL を必ず返すことでメイン側が `gh ... edit` 等に流用できる。
 
----
+## 0. eval の実行形式と環境確認
 
-## 0. eval の実行形式 (重要・前回ハマった)
-
-`playwright-cli eval` に **`--file` オプションは無い** (`Unknown option` になる)。 巨大 JS は一時ファイルに書き、`cat` でシェル展開して **1 引数**として渡す:
+`playwright-cli eval` には **`--file` オプションが存在しない** (`Unknown option` になる)。長い JS は一時ファイルへ書き出し、`cat` で展開して **1 引数**として渡す。
 
 ```bash
-# NG: playwright-cli eval --file=/tmp/x.js   ← 存在しないオプション
+# NG: playwright-cli eval --file=/tmp/x.js (存在しないオプション)
 # OK:
 cat > /tmp/gh-find.js <<'JS'
 ( ... JS 本体 ... )
@@ -53,14 +53,15 @@ JS
 playwright-cli -s="$AB" eval "$(cat /tmp/gh-find.js)"
 ```
 
-`--filename` は別物 (結果出力先指定) なので混同しない。 最初に `echo "$PLAYWRIGHT_MCP_EXTENSION_TOKEN"` で env を確認し、空なら即 `failed:` 返す。
+- `--filename` は結果出力先の指定であり別物なので混同しない。
+- 最初に `echo "$PLAYWRIGHT_MCP_EXTENSION_TOKEN"` で環境変数を確認し、空なら即座に `failed:` を返す。
 
-## 1. session 名決定 (socket path 上限に注意・前回ハマった)
+## 1. session 名の決定 (socket path 上限に注意)
 
-`playwright-cli` の session は Unix domain socket (`/var/folders/.../T/pw-xxx/cli/<hash>-<name>.sock`) を作る。macOS の socket path 上限 (~104 chars) を超えると `EINVAL: invalid argument ... .sock` で attach 失敗する。
+`playwright-cli` の session は Unix domain socket (`/var/folders/.../T/pw-xxx/cli/<hash>-<name>.sock`) を作る。macOS の socket path 上限 (約 104 文字) を超えると `EINVAL: invalid argument ... .sock` で attach に失敗する。
 
-- **session 名は短く (~10 chars 以内)**。`gh-image-attach-<repo>-<ts>` 形式は超過する。
-- 推奨: `AB="ghimg<repo略>"` (例: `ghimg2350`)。repo 略称 + PR/issue 番号程度。
+- **session 名は約 10 文字以内**に短く保つ (`gh-image-attach-<repo>-<ts>` のような長い名前は上限を超える)。
+- 推奨は `AB="ghimg<repo略>"` (例: `ghimg2350`。リポ略称 + PR/issue 番号程度)。
 
 ```bash
 AB="ghimg<短い識別子>"   # 例: ghimg2350
@@ -72,7 +73,7 @@ AB="ghimg<短い識別子>"   # 例: ghimg2350
 playwright-cli -s="$AB" attach --extension=chrome-beta
 ```
 
-attach 瞬間に Welcome タブが active 化する (仕様)。preflight はメインが済ませている前提。 失敗 (EINVAL / token 不正 / profile 不在) なら `failed:` でメインに返す。
+attach した瞬間に Welcome タブがアクティブになるのは仕様。preflight はメイン側で完了している前提とし、EINVAL・トークン不正・profile 不在などで失敗したら `failed:` を返す。
 
 ## 3. 対象 URL を開く
 
@@ -80,16 +81,16 @@ attach 瞬間に Welcome タブが active 化する (仕様)。preflight はメ�
 playwright-cli -s="$AB" tab-new "<url>"
 ```
 
-編集モード (`#issuecomment-NNN` 等) で textarea がまだ無い場合は、先に snapshot → Edit ボタンを click してから §4 に進む。
+編集モード (`#issuecomment-NNN` 等) で textarea がまだ開いていない場合は、先に `snapshot` を取って Edit ボタンをクリックしてから §4 へ進む。
 
-## 4. textarea 自動検出 (固定セレクタ禁止、新旧 UI 両対応)
+## 4. textarea 自動検出 (固定セレクタ禁止・新旧 UI 両対応)
 
-GH の markdown editor は文脈・UI 世代で `name`/`id`/構造が違う。
+GitHub の Markdown エディタは文脈や UI 世代によって `name` / `id` / DOM 構造が異なる。
 
-**旧 UI** (`<form>` ベース、name 属性で識別):
+**旧 UI** (`<form>` ベース、`name` 属性で識別):
 
 | 文脈 | name | id pattern |
-|------|------|-----------|
+|---|---|---|
 | 新規 issue body | `issue[body]` | `issue_body` |
 | 新規 PR body | `pull_request[body]` | `pull_request_body` |
 | 新規コメント | `comment[body]` | `new_comment_field` |
@@ -97,15 +98,16 @@ GH の markdown editor は文脈・UI 世代で `name`/`id`/構造が違う。
 | issue 本文編集 | `issue[body]` | `issue-{id}-body` |
 | PR レビュー本文 | `pull_request_review[body]` | `pull_request_review_body` |
 | PR レビューコメント | `pull_request_review_comment[body]` | `new_inline_comment_*` |
-| Discussion 新規/編集 | `discussion[body]` | `discussion_body` |
+| Discussion 新規・編集 | `discussion[body]` | `discussion_body` |
 | Release | `release[body]` | `release_body` |
 
-**新 UI** (React 化、2026-06 時点で issue/PR コメント新規 UI が切替済):
-- `name=""`、`id="_r_9i_"` 等の React 動的 ID
-- `<form>` でなく `<div data-testid="comment-composer">` 等でラップ
-- `placeholder="Use Markdown to format your comment"` で識別可
+**新 UI** (React 化、2026-06 時点で issue / PR の新規コメント UI が切替済み):
 
-固定セレクタは使わず、新旧両対応ヒューリスティック (優先順) を eval で実行。 **submit 後に React が textarea を再生成するため、本 eval は drop 直前と URL 抽出時の 双方で毎回呼び直す** (キャッシュ参照は無効化されうる):
+- `name=""`、`id="_r_9i_"` のような React 動的 ID を持つ。
+- `<form>` ではなく `<div data-testid="comment-composer">` 等でラップされる。
+- `placeholder="Use Markdown to format your comment"` で識別できる。
+
+固定セレクタは使わず、新旧両対応ヒューリスティック (優先順) を `eval` で実行する。**submit 後などに React が textarea を再生成するため、本 `eval` は drop 直前と URL 抽出時の双方で毎回呼び直す** (キャッシュ参照は無効化されうる)。
 
 ```js
 // USER_SELECTOR は textarea 引数。(auto) なら null に置換
@@ -142,32 +144,32 @@ GH の markdown editor は文脈・UI 世代で `name`/`id`/構造が違う。
 })()
 ```
 
-## 5. drop --path で全画像 1 ショット投入
+## 5. `drop --path` で全画像を 1 ショット投入
 
-textarea 確定後 snapshot で ref を取って drop。drop target は **textarea 自身** (新旧 UI とも実証)。
+textarea 確定後、`snapshot` から ref を取って `drop` する。drop 先は **textarea 自身** (新旧 UI とも実証済み)。
 
-**snapshot から textarea ref を拾うコツ (前回ハマった・出力が 3000+ ref で巨大)**: コンテナの accessible name で絞ると一発:
+`snapshot` の出力は 3000+ ref と巨大になるため、コンテナの accessible name で絞り込むと速い:
 
 ```bash
-playwright-cli -s="$AB" snapshot | grep -A 50 'form "Add a comment"'      # 旧 UI
+playwright-cli -s="$AB" snapshot | grep -A 50 'form "Add a comment"'            # 旧 UI
 playwright-cli -s="$AB" snapshot | grep -A 30 'data-testid="comment-composer"'  # 新 UI
 ```
 
 ```bash
-# ref はそのまま渡す (eN を eN として、@ プレフィックス不要)
+# ref はそのまま渡す (eN を eN として渡す。@ プレフィックス不要)
 playwright-cli -s="$AB" drop e524 \
   --path=/tmp/before.png \
   --path=/tmp/after-sp.png \
   --path=/tmp/after-pc.png
 ```
 
-- 1 ショット内で複数 `--path` を **必ず INPUT の images 順**に並べる (drop 順 = URL 順)
-- ファイル不在は drop 前にチェックして即 `failed:` 返す
-- **新 UI 注意**: drop で挿入される文字列は markdown `![](URL)` ではなく HTML `<img width=".." height=".." alt="Image" src="URL">`。URL 抽出 (§6) はどちらでも 引っかかるが、`{{label}}` 置換のため **URL リストだけ取得して body を完全書き換え** する方針が安定 (= §7/§8 と整合)
+- 1 ショット内で複数 `--path` を**必ず INPUT の images 順**に並べる (drop 順 = URL 順)。
+- ファイルの存在は `drop` 前に確認し、不在なら即 `failed:` を返す。
+- **新 UI の注意**: drop で挿入される文字列は Markdown の `![](URL)` ではなく HTML の `<img width=".." height=".." alt="Image" src="URL">` である。URL 抽出 (§6) はどちらの形式でも一致するが、`{{label}}` 置換のため **URL リストだけ取得して本文全体を書き換える**方針 (§7・§8) が安定する。
 
 ## 6. polling 待ち (中核 eval)
 
-drop 完了後、placeholder 消滅 + URL 件数一致を `setInterval` で polling (250ms 間隔、60s timeout)。**polling 開始前に composer から textarea を再取得** (`__GH_IMG_TARGET` が古い参照を握る事故を防ぐ):
+drop 完了後、placeholder 消滅と URL 件数一致を `setInterval` (250ms 間隔、60s timeout) で待つ。**polling 開始前に composer から textarea を再取得**し、`__GH_IMG_TARGET` が古い参照を握る事故を防ぐ。
 
 ```js
 await new Promise((resolve, reject) => {
@@ -192,14 +194,14 @@ await new Promise((resolve, reject) => {
 });
 ```
 
-- 完了時 `urls` の **配列順序 = drop した順序**
-- `new Set` で重複除去 (placeholder と URL が二重に並ぶ過渡期間があるため)
-- timeout したら `__GH_IMG_TARGET` の古い参照を最初に疑い、 `document.querySelector('[data-testid=comment-composer] textarea')` で取り直して再 polling
-- **より堅牢な label↔URL 対応 (任意)**: drop 挿入文字列の `<img alt="...">` には ファイル名が入る。配列順だけに頼らず、`v.match(/<img[^>]*alt="([^"]+)"[^>]*src="([^"]+)"/g)` で alt→URL の map を作ると順序ズレに強い。新 UI でも `<img alt="...">` 形式で挿入される
+- 完了時の `urls` 配列順は drop した順と一致する。
+- placeholder と URL が一時的に重複する過渡状態があるため `new Set` で重複除去している。
+- timeout 時は `__GH_IMG_TARGET` の参照切れを最初に疑い、`document.querySelector('[data-testid=comment-composer] textarea')` で再取得してから再 polling する。
+- **より堅牢な label↔URL 対応 (任意)**: drop 挿入文字列の `<img alt="...">` にはファイル名が入る (新 UI でも同様)。配列順だけに頼らず `v.match(/<img[^>]*alt="([^"]+)"[^>]*src="([^"]+)"/g)` で alt→URL のマップを作ると順序ズレに強い。
 
-## 7. URL → body 埋め込み
+## 7. URL の本文埋め込み
 
-`<label>` 付き画像は body-file 内 `{{label}}` を URL 置換:
+`<label>` 付き画像は `body-file` 内の `{{label}}` を URL で置換する:
 
 ```text
 # images: /tmp/before.png:before, /tmp/after-sp.png:after-sp
@@ -208,18 +210,16 @@ await new Promise((resolve, reject) => {
 <img width="375" src="{{after-sp}}">
 ```
 
-`<label>` 無し画像の URL は body 末尾に `<img src="<url>">` を順次 append。 `body-file` が `(none)` の場合は:
+`<label>` 無し画像の URL は本文末尾に `<img src="<url>">` を順次追記する。`body-file` が `(none)` の場合は次の形式を本文とする:
 
 ```markdown
 <img src="<url1>">
 <img src="<url2>">
 ```
 
-を本文にする。
+## 8. textarea の完全書き換え (React state 同期必須)
 
-## 8. fill で textarea 完全書き換え (React state 同期必須)
-
-playwright `fill` だけでは新 UI の React state が更新されないことがある。 **native value setter 経由で `input` event を dispatch する eval が確実**:
+playwright の `fill` だけでは新 UI の React state が更新されない場合がある。**native value setter 経由で `input` イベントを dispatch する `eval`** を使う。
 
 ```js
 (() => {
@@ -233,43 +233,32 @@ playwright `fill` だけでは新 UI の React state が更新されないこと
 })()
 ```
 
-- これで submit ボタンが enabled になる (React state 同期)
-- 本文は一時ファイルに書き出してから JS 文字列リテラルに埋め込む (shell quoting 事故回避)
+- これにより React state が同期され、submit ボタンが enabled になる。
+- 本文は一時ファイルへ書き出してから JS 文字列リテラルに埋め込み、shell quoting 事故を防ぐ。
 
-## 9. submit ボタン自動検出 (新旧 UI 両対応 + 危険ボタン除外 + wait)
+## 9. submit ボタン自動検出 (新旧 UI 両対応・危険ボタン除外・wait)
 
-submit ボタン名は文脈で変わる:
+submit ボタン名は文脈ごとに異なる:
 
 | 文脈 | ボタン名 |
-|------|----------|
+|---|---|
 | 新規コメント | Comment |
 | コメント編集 | Update comment |
 | 新規 issue | Submit new issue |
-| issue/PR 本文編集 | Update comment |
+| issue / PR 本文編集 | Update comment |
 | Discussion 新規 | Comment |
 | Release | Publish release / Save draft |
 | PR レビュー | Submit review |
 
-### 設計原則 (前回事故からの learning — 重要)
+### 安全ガードの 3 原則
 
-「close/delete/cancel 系ボタンを絶対に踏まない」「期待ボタンが disabled なら fallback で 他ボタンを選ばず wait」が**最優先**。前回 (2026-06-11 PR#2388) は React state 同期遅延で `Comment` が一瞬 disabled だった隙に、fallback の `submits[submits.length-1]` が拾った **`Close with comment`** をクリックして PR を勝手に CLOSED にしてしまった。
+**「close / delete / cancel 系ボタンを絶対に踏まない」「期待するボタンが disabled なら他ボタンへ逃げず待つ」**を最優先する。2026-06-11 の PR#2388 では、React state 同期の遅延で `Comment` が一瞬 disabled だった隙に、fallback (`submits[submits.length-1]`) が拾った **`Close with comment`** をクリックしてしまい、PR を意図せず CLOSED にする事故が起きた。
 
-3 つのガード:
+1. **`REJECT_RE` で破壊系・離脱系を絶対除外**: 候補構築の時点で `close, delete, cancel, discard, reset, dismiss, reject, remove, unsubscribe, lock, transfer, convert, archive` を含む textContent / aria-label のボタンを除外する (`Close with comment` / `Close pull request` / `Close issue` を確実に遮断)。
+2. **`SUBMIT_RE` の完全一致許可リストで primary を選択**: 部分一致 (`comment` を含むもの) にすると `Close with comment` が引っかかるため完全一致とする (`comment, update comment, submit new issue, create, publish, save draft, update, submit review, reply, post comment, add a comment` 等)。
+3. **disabled は wait、fallback は禁止**: primary ボタンが disabled なら最大約 5 秒 (250ms × 20 回) polling して enable を待つ。タイムアウトしても**別ボタンへ fallback せず throw** する。
 
-1. **REJECT_RE: 破壊系/離脱系を絶対除外** (allBtns 構築時点で除く。disabled でも見えなくする)
-   - `close, delete, cancel, discard, reset, dismiss, reject, remove, unsubscribe, lock, transfer, convert, archive` を含む textContent / aria-label を持つボタンは候補から消す
-   - 特に `Close with comment` / `Close pull request` / `Close issue` はこの手順の目的から外れ、誤クリックの副作用が極めて大きい
-
-2. **SUBMIT_RE: 完全一致の許可リスト**で primary を選ぶ (部分一致禁止)
-   - 部分一致 ("comment" を含むなら何でも) にすると `Close with comment` が引っかかる → 完全一致
-   - `comment, update comment, submit new issue, create, publish, save draft, update, submit review, reply, post comment, add a comment` 等
-
-3. **disabled は wait、fallback は禁止**
-   - primary 名一致したボタンが disabled なら、最大 ~5s (250ms × 20 回) poll で enable 待ち
-   - wait timeout でも見つからなければ **fallback せず throw** (= 失敗として返す)
-   - 「分からなければ最後の submit-type を選ぶ」式の fallback は **完全に廃止** (これが事故の原因)
-
-### 実装 (eval 内で wait + click まで完結)
+### 実装 (eval 内で wait から click まで完結)
 
 ```js
 (async () => {
@@ -278,7 +267,7 @@ submit ボタン名は文脈で変わる:
                    || window.__GH_IMG_TARGET.closest('[data-testid]');
   if (!composer) throw new Error('no container');
 
-  // (1) 危険ボタン除外 + 可視性のみで候補集合を作る (disabled は除外しない=wait 対象)
+  // (1) 危険ボタン除外 + 可視性のみで候補集合を作る (disabled は wait 対象のため残す)
   const REJECT_RE = /\b(close|delete|cancel|discard|reset|dismiss|reject|remove|unsubscribe|lock|transfer|convert|archive)\b/i;
   function listCandidates() {
     return [...composer.querySelectorAll('button')]
@@ -296,7 +285,7 @@ submit ボタン名は文脈で変わる:
     return cands.find(b => SUBMIT_RE.test(b.textContent.trim().replace(/\s+/g, ' ')));
   }
 
-  // (3) primary が見つかるまで・enable されるまで wait (最大 ~5s)
+  // (3) primary が見つかり enable されるまで wait (最大約 5s)
   const DEADLINE = Date.now() + 5000;
   let primary = null;
   while (Date.now() < DEADLINE) {
@@ -305,7 +294,7 @@ submit ボタン名は文脈で変わる:
     await new Promise(r => setTimeout(r, 250));
   }
 
-  // (4) wait してもダメなら fallback せず throw (close を絶対踏まないため)
+  // (4) wait してもダメなら fallback せず throw (close 系誤クリック防止)
   if (!primary) {
     const cands = listCandidates();
     throw new Error(`no submit button matching allowlist. candidates=${cands.map(b => b.textContent.trim()).join(' | ')}`);
@@ -314,7 +303,7 @@ submit ボタン名は文脈で変わる:
     throw new Error(`primary submit "${primary.textContent.trim()}" stayed disabled after wait. textarea may not be React-synced. re-run §8.`);
   }
 
-  // (5) 念のため最終 sanity check: 選ばれたボタンが REJECT_RE に当たっていないか
+  // (5) 最終 sanity check: 選ばれたボタンが REJECT_RE に当たっていないか
   const label = (primary.textContent + ' ' + (primary.getAttribute('aria-label') || '')).trim();
   if (REJECT_RE.test(label)) {
     throw new Error(`SAFETY: rejected button "${label}" was about to be clicked. aborting.`);
@@ -326,23 +315,22 @@ submit ボタン名は文脈で変わる:
 })()
 ```
 
+**前提と注意点**:
+
+- §8 の native setter + `input` イベントによる書き換えが完了していること (React state 同期済み)。§9 の wait ループが再 render 遅延を吸収するため明示 sleep は不要だが、間隔を空けられるなら 250ms 程度置いてもよい。
+- `snapshot` で ref を取って `playwright-cli click` すると、その間に React 再生成が走って ref が無効化されることがあるため、`eval` 内で DOM 参照を握ったまま直接 `click()` する。
+
 ### 副作用が出た時のリカバリ
 
 万一 close 系を踏んでしまった場合:
-- PR/Issue close: `gh pr reopen N --repo owner/repo` / `gh issue reopen N --repo owner/repo`
-- これは **メインに `failed:` で返して** メイン側で実行する (サブエージェントの autonomous state change は classifier に弾かれる)
-- OUTPUT に `posted:` も併記する (コメント自体は投稿されている可能性が高い。URL を捨てない)
 
-### click 前提条件 (これも前回事故の原因の一部)
-
-- §8 で **native setter + input event** による fill が完了している (= React state 同期済)
-- §8 完了から §9 までに僅かでも React 再 render の時間があると安全 (§9 の wait ループが 吸収するので明示 sleep は不要だが、間隔をあけられるなら 250ms 程度待ってもよい)
-
-> **eval 内で直接 click** する理由: snapshot で ref を取って playwright-cli click すると、 その間に React 再生成が走って ref が無効化される事故があった。eval 内なら DOM 参照を 直接握ったまま click できる。
+- PR / Issue の reopen は `gh pr reopen N --repo owner/repo` / `gh issue reopen N --repo owner/repo` で行う。
+- ただしサブエージェントの自律的な状態変更は classifier に弾かれるため、**メインへ `failed:` で返してメイン側で実行する**。
+- コメント自体は投稿されている可能性が高いため、OUTPUT に `posted:` と取得済み URL も併記して捨てない。
 
 ## 10. 投稿確認
 
-`gh` CLI で投稿成立を裏取り:
+`gh` CLI で投稿成立を裏取りする:
 
 ```bash
 # 新規コメント (URL から番号抽出)
@@ -354,20 +342,20 @@ gh api repos/owner/repo/issues/comments/NNN --jq .body | grep -F 'user-attachmen
 gh issue view N --repo owner/repo --json body --jq .body | grep -F 'user-attachments'
 ```
 
-成立を確認したら OUTPUT (`posted:` + URL 列) を組んで返す。
+成立を確認したら OUTPUT (`posted:` と URL 列) を組んで返す。
 
-## 11. 失敗時の挙動 (止めない、自分で観測リトライ)
+## 11. 失敗時の挙動 (自己観測リトライ)
 
-メインに丸投げせず、**サブエージェント内で観測 → 再試行**を回す。 バウンドした試行 (各 2〜3 回程度) で復帰できなければ `failed:` で返す:
+メインへ丸投げせず、**サブエージェント内で観測 → 再試行** (各 2〜3 回程度の上限付き) を行い、復帰できなければ `failed:` を返す。
 
 | 失敗 | 打つ手 |
-|------|--------|
-| polling timeout | snapshot で textarea 内容確認、`__GH_IMG_TARGET` 再取得 → 再 drop |
-| submit 後 form が open のまま | snapshot でエラー読む (ログイン切れ / textarea 空 / size 超過) |
+|---|---|
+| polling timeout | `snapshot` で textarea 内容を確認し、`__GH_IMG_TARGET` を再取得して再 drop |
+| submit 後も form が開いたまま | `snapshot` でエラー表示を読む (ログイン切れ・textarea 空・サイズ超過など) |
 | URL 埋め込みが意図と違う | §7 を組み直して §8 から再実行 |
-| upload 失敗 (CDN エラー) | snapshot 確認、画像が壊れていれば `failed:` で返す (リサイズはメイン責務) |
+| upload 失敗 (CDN エラー) | `snapshot` を確認し、画像破損なら `failed:` で返す (リサイズはメイン責務) |
 
-ログイン切れ・profile 前面化要求など **対話が要る失敗は `failed:` でメインに返す** (サブエージェントは kawaz と直接対話できないため)。
+ログイン切れや profile 前面化要求など**ユーザとの対話が要る失敗は `failed:` でメインへ返す** (サブエージェントは kawaz と直接対話できないため)。
 
 ## 12. 後始末
 
@@ -376,18 +364,18 @@ playwright-cli -s="$AB" tab-close <タブインデックス>
 # Welcome connect.html も閉じてグループ消滅 → セッション自然終了でよい
 ```
 
-掃除しないとブラウザにゴミタブが残る。
+タブを閉じないとブラウザに不要なタブが残る。
 
-## URL の永続性 (再利用可能・実証済)
+## URL の永続性 (再利用可能・実証済み)
 
-upload 後の `https://github.com/user-attachments/assets/<uuid>` は **時間軸を超えて 再利用可能** (2026-06-09 06:01 取得 → 07:17 編集で再利用成功)。一度 upload した URL は 別コメント/別 issue/編集再投稿で **再 upload せず本文に書くだけで表示される**。 だから OUTPUT で URL を必ず返す (メインがあとで `gh ... edit` で使い回せる)。
+アップロード後の `https://github.com/user-attachments/assets/<uuid>` は時間を超えて再利用できる (2026-06-09 06:01 取得 → 07:17 編集で再利用成功)。一度アップロードした URL は別コメント・別 issue・編集再投稿で再アップロードせず本文に書くだけで表示されるため、OUTPUT には必ず URL を含める。
 
-## 検証履歴 (動作確認済みの中核事実)
+## 検証履歴
 
 | 検証 | 文脈 | UI 世代 | 結果 |
-|------|------|--------|------|
-| 2026-06-09: PR コメント編集再投稿 | `#issuecomment-NNN` | 旧 UI (form) | drop 2 画像 → URL 抽出 → `{{label}}` embed → submit 全 PASS。URL 時間軸永続も実証 |
-| 2026-06-10: 新規コメント | issue 新規コメント | 新 UI (comment-composer / React) | drop 2 画像 → URL 抽出 → native setter で fill → submit PASS |
-| 2026-06-11: PR#2388 新規コメント | PR 新規コメント (業務用 GitHub アカウント) | 新 UI | drop 3 画像 → URL 抽出 → fill 完了 (len=1574)、しかし submit 検出ロジックの fallback (allBtns 末尾 submit-type 選択) が **「Close with comment」を踏んで PR を CLOSED** にする副作用。コメント自体は正常投稿。`gh pr reopen 2388` で復旧 → §9 を全面書き換え (close 系除外 + 完全一致 allowlist + disabled wait + fallback 廃止) |
+|---|---|---|---|
+| 2026-06-09: PR コメント編集再投稿 | `#issuecomment-NNN` | 旧 UI (`form`) | drop 2 画像 → URL 抽出 → `{{label}}` 埋め込み → submit 全 PASS。URL 永続性も実証 |
+| 2026-06-10: 新規コメント | issue 新規コメント | 新 UI (`comment-composer` / React) | drop 2 画像 → URL 抽出 → native setter で fill → submit PASS |
+| 2026-06-11: PR#2388 新規コメント | PR 新規コメント (業務用 GitHub アカウント) | 新 UI | drop 3 画像 → URL 抽出 → fill 完了 (`len=1574`) 後、旧 fallback が `Close with comment` を踏んで PR を CLOSED にした (コメント自体は正常投稿、`gh pr reopen 2388` で復旧)。これを受け §9 を全面改訂 (`REJECT_RE` + `SUBMIT_RE` 完全一致 + disabled wait + fallback 廃止) |
 
-新 UI 適応の要点: ①textarea 検出に testid/placeholder を追加 ②再生成対策で drop/poll/fill/submit 直前に再取得 ③fill は native setter+input event ④submit は **REJECT_RE で close/delete/cancel を除外 + SUBMIT_RE 完全一致の allowlist + disabled なら wait + fallback 廃止** (= 2026-06-11 PR#2388 事故からの learning)。
+新 UI 対応の要点: ①textarea 検出に `data-testid` と `placeholder` を追加、②再生成対策で drop / poll / fill / submit 直前に毎回再取得、③fill は native setter + `input` イベント、④submit は `REJECT_RE`・`SUBMIT_RE` 完全一致・disabled wait・fallback 廃止の 4 点で安全性を担保。

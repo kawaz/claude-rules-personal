@@ -1,83 +1,76 @@
 # jj のコミット操作の基本
 
-## 原則: git 脳を捨てる
+## 原則: git の手順を持ち込まない
 
-jj で git のやり方 (restore, revert, reset) を持ち込むとだいたい破綻する。jj はコミットの並べ替え・組み替えが圧倒的に簡単なので、「元に戻す」のではなく「正しい形に組み替える」。
+jj に git のやり方 (`restore` / `revert` / `reset`) を持ち込むとかえって破綻しやすい。jj はコミットの並べ替えや組み替えが容易なため、「元に戻す」のではなく「望ましい形に組み替える」方針を取る。
 
 ## 覚えるべき 5 コマンド
 
-副作用のない参照系 (st/show/diff/log) は除いて、コミット操作はこの 5 つでほぼ全部できる:
+参照系 (`st` / `show` / `diff` / `log`) を除くと、日常のコミット操作は次の 5 コマンドでほぼ完結する。
 
-- **`jj commit -m "msg" <files...>`** — 指定ファイルを msg で確定し、子に空 @ を作って前進する (= `jj describe + jj new` の合体、公式 help 明記)。日常の「commit したい」はこれ一発。**パスなしの `jj commit -m "msg"` は禁則** (= マルチセッション運用で他セッションが @ に追加した未認識ファイルを巻き込む事故源、後述の「パス指定なしで他セッション変更を巻き込む」参照)。git の `git commit -m "msg" <files...>` と同じ感覚で使える
-- **`jj new`** — 名無しの編集可能な空コミットを生やす。jj では add や commit は不要 (ワークスペースの変更は全て自動コミット)。`jj new` で空コミットに移動すれば、さっきまでのコミットとワークスペースが切り離されてカジュアルに保護される。`commit` を使わず手動で「描いて→新空 change へ」したい時や、特定 revision の子として空 change を生やしたい時に使う
-- **`jj rebase`** — コミットを移動・挿入する
-- **`jj split`** — コミットを分割する (commit との差は後述の使い分け節)
-- **`jj edit`** — カレントワークスペースを別コミットに切り替える (git switch に近い)
+- **`jj commit -m "msg" <files...>`** — 指定ファイルの変更を `msg` で確定し、子に空の `@` を作って前進する (`jj describe` + `jj new` の合体、公式 help に明記)。日常のコミットはこれ 1 発で済む。**パスなしの `jj commit -m "msg"` は禁則** (他セッションが `@` に追加した未認識ファイルを巻き込むため。後述)。
+- **`jj new`** — 名無しの編集可能な空コミットを作る。jj では `add` や `commit` が不要で作業ツリーの変更は自動コミットされるため、`jj new` で空コミットへ移るだけで直前のコミットを保護できる。特定リビジョンの子として空 change を生やしたい時にも使う。
+- **`jj rebase`** — コミットを移動・挿入する。
+- **`jj split`** — コミットを分割する (`commit` との違いは後述)。
+- **`jj edit`** — カレントワークスペースを別コミットへ切り替える (`git switch` に近い)。
 
-なお `jj describe -m "msg"` 単体は **過去 change の description を後から書き直す時 (`-r <change>`) にだけ使う**。@ に describe しても空 @ は進まないので「commit したつもり」事故になる (後述)。
+`jj describe -m "msg"` 単体は**過去 change の description を後から書き直す時 (`-r <change>`) にのみ使う**。`@` に `describe` しても空の `@` は進まず、「コミットしたつもり」事故になる (後述)。
 
-## jj edit — 気兼ねなくコミット間を行き来
+## `jj edit` — コミット間を気兼ねなく行き来する
 
-`jj edit X` でワークスペースの中身が X の状態に完全に切り替わる。
+`jj edit X` を実行すると、ワークスペースの内容が `X` の状態へ完全に切り替わる。
 
-- 編集中のファイルは? → jj はあらゆる jj コマンド実行時 (`jj st` や `jj --help` すら) にワークスペースの変更を自動 snapshot する。`jj edit` 等でワークスペース切り替えが必要な場面でも同様に保護される
-- git の stash のようなコンフリクトも起きない。元のコミットに `jj edit` すればすぐ元の状態に戻れる
-- 複数コミット間を気兼ねなく行き来できるのが jj の強み
-- デフォルトでは 1MB 以上のファイルは自動 snapshot 対象外だが、config で変更可能。対象外ファイルがあれば jj が Warning/Hint で教えてくれるので、最初から特別気にする必要はない
+- jj はあらゆる jj コマンドの実行時 (`jj st` や `jj --help` を含む) にワークスペースの変更を自動スナップショットする。`jj edit` で切り替える際も編集中の内容は自動保護される。
+- `git stash` のようなコンフリクトは起きず、元のコミットへ `jj edit` すればすぐ元の状態へ戻れる。
+- 既定では 1MB 以上のファイルは自動スナップショット対象外だが設定変更できる。対象外ファイルがあれば jj が Warning / Hint を出すため、事前に意識しすぎる必要はない。
 
 ## `jj commit` と `jj split` の使い分け
 
-シンプルな用途では両者の動作はほぼ同じだが、`commit --help` に明示された 4 つの差がある:
+単純な用途では両者の挙動は似ているが、`jj commit --help` に明記された 4 つの違いがある。
 
-1. **interactive デフォルト**: commit=no (全選択) / split=yes (diff editor)
-2. **`-r` の有無**: commit は @ 専用 / split は任意 revision に効く (= 過去 change の分割可)
-3. **bookmark の前進**: split (without `-o`/`-A`/`-B`) は @ (= remaining 側) に bookmark を前進させる / commit は前進させない
-4. **`-o`/`-A`/`-B` 配置オプション**: split のみ (selected を別位置に挿入できる)
+1. **interactive の既定値**: `commit` は no (全選択)、`split` は yes (diff editor が開く)。
+2. **`-r` オプションの有無**: `commit` は `@` 専用、`split` は任意リビジョンに適用できる (過去 change の分割が可能)。
+3. **bookmark の前進**: `split` (`-o` / `-A` / `-B` なし) は bookmark を `@` (remaining 側) へ前進させるが、`commit` は前進させない。
+4. **`-o` / `-A` / `-B` 配置オプション**: `split` のみ対応 (選択した変更を別位置へ挿入できる)。
 
-公式 help 引用:
+公式 help より:
 
 > When called without path arguments or `--interactive`, `jj commit` is equivalent to `jj describe` followed by `jj new`.
 
-= path 引数なしは `jj describe + jj new` の合体。ただし **マルチセッション運用ではパスなしは禁則** (= 他セッションが @ に追加した未認識ファイルを巻き込む)。常に `jj commit -m "msg" <paths>` でパス指定する。
-
-実用上の選び方:
+パス引数なしでは `jj describe` + `jj new` と同等だが、**マルチセッション運用ではパスなし指定を禁止**し、常に `jj commit -m "msg" <paths>` でパスを指定する。
 
 | やりたいこと | 選ぶコマンド |
 |---|---|
-| @ の中身を path 指定で commit (= 日常) | `jj commit -m "msg" <paths>` |
-| bookmark を末端に追随させながら部分 commit | `jj split -m "msg" <paths>` |
-| 過去 change を後から分割 (`-r <change>`) | `jj split` 一択 |
-| selected を別位置に挿入 (`-o`/`-A`/`-B`) | `jj split` 一択 |
+| `@` の変更をパス指定で確定する (日常) | `jj commit -m "msg" <paths>` |
+| bookmark を末端へ追随させながら部分コミットする | `jj split -m "msg" <paths>` |
+| 過去の change を後から分割する (`-r <change>`) | `jj split` 一択 |
+| 選択した変更を別位置へ挿入する (`-o` / `-A` / `-B`) | `jj split` 一択 |
 
-シンプルな日常 commit は commit、bookmark を進めたい / 位置を選びたい / 過去を分割したい時だけ split、というのが棲み分けの目安。
+日常のコミットは `commit`、bookmark を進めたい・配置先を選びたい・過去 change を分割したい時だけ `split` を使う。
 
-## ユーザーが「コミット」と言った場合
+## ユーザが「コミット」と指示した時の手順
 
-1. 適切な関心事単位でコミットを分割する (chore/feat/refactor/docs 等)
-2. 末端 change から順に `jj commit -m "msg" <files...>` でパス指定して確定 (@ も自動で空に進む)
-3. 最後に @ が空 change のまま (= 次の作業の入れ物として開いている) であることを確認
-4. @ に他セッションが追加した未 commit ファイルが残っていれば、放置せず読む (= 別 commit で固定するか、削除するか判断)
+1. 適切な関心事単位 (`chore` / `feat` / `refactor` / `docs` 等) でコミットを分ける。
+2. 末端 change から順に `jj commit -m "msg" <files...>` でパス指定して確定する (`@` も自動で空に進む)。
+3. 最後に `@` が空 change (次の作業用の入れ物) の状態であることを確認する。
+4. `@` に他セッションが追加した未コミットファイルが残っていれば、放置せず中身を読んで別コミットで固定するか削除するかを判断する。
 
 ## pre-commit フック未対応
 
-jj は Git の pre-commit フックを実行しない。push 前に手動で lint/format を確認するか、`jj fix` を使用する。
+jj は Git の pre-commit フックを実行しない。push 前に手動で lint / format を確認するか、`jj fix` を使う。
 
-## パス指定なしで他セッション変更を巻き込む
+## パス指定なしで他セッション変更を巻き込む事故
 
-並列 Claude セッション / 別 workspace 運用では、自分が認識していない @ への追加 (例: 他セッションが起票した docs/issue/<file>.md) が混入しうる。パスなしの `jj commit -m "msg"` は @ の全変更を確定するので、そういうファイルも同じ commit に巻き込まれる (= ノイズ commit / 意味不明 commit)。
+並列 Claude セッションや別 workspace 運用では、自分が認識していない変更 (他セッションが起票した `docs/issue/<file>.md` 等) が `@` に混在することがある。パスなしの `jj commit -m "msg"` は `@` の全変更を確定するため、無関係なファイルまで同一コミットへ巻き込まれる。逆方向として、自分の作業中ファイルが他セッションのパスなし `jj commit` / `jj split` に巻き込まれる事故も起きる。
 
-逆方向の事故もある: 自分が作業中のファイルが、他セッションがパスなし `jj commit` / `jj split` を打った瞬間に巻き込まれる。
+- **予防**: `jj commit` も `jj split` も**常に `<files...>` でパス指定する**。`docs/issue/` のような疎結合領域もパス指定なら並列作業で干渉しない。
+- **移動・改名時の注意**: ファイルを移動・改名した場合は**移動元と移動先の両方のパス**を指定する。移動先だけだと追加側しか確定されず、削除側が `@` に残って `just push` の clean 検査で止まる (残ってしまったら `jj squash -u <移動元...>` で親に寄せる)。
+- **push 直前の確認**: `jj status` で `@` に他セッションの追加ファイルが残っていないか確認し、残っていれば放置せず読んで対応を決める (詳細は `for-me/rules/push-workflow.md`)。
 
-予防: **常に `jj commit -m "msg" <files...>` でパス指定** する。`jj split` も同様。docs/issue/ のような疎結合領域はパス指定で並列に進めても干渉しない。
+## `jj describe` だけ実行して終わる事故
 
-ファイルを移動・改名した時は **移動元と移動先の両方のパス**を指定する。移動先だけだと add 側だけが確定し、delete 側が @ に残って `just push` の clean 検査で止まる (残った時は `jj squash -u <移動元...>` で親に寄せる)。
+`jj describe -m "msg"` は **`@` に説明文を付けるだけ**で新しい空の `@` を作らない。ここで作業を終えると、次の Write / Edit が前回の change にそのまま混入し、意図せず巨大なコミットになってしまう。
 
-push 直前は `jj status` で @ に他セッション追加ファイルが居残っていないか確認し、残っていれば**放置せず**読む (= 別 commit で固定するか、削除するか判断)。詳細は `for-me/rules/push-workflow.md`。
-
-## `jj describe` だけ実行して終わる (commit したつもり事故)
-
-`jj describe -m "msg"` は **@ に description を付けるだけ**で空 @ を作らない。これだけで終わると、次の Write/Edit が前回の作業と同じ change に紛れ込んで「いつの間にか巨大 commit」になる。
-
-基本は `jj commit -m "msg"` で「確定 + 空 @ を作る」を一発。`jj describe` 単体は **過去 change の description を書き直したい時に `-r <change>` 付きで使う** ものと割り切る。
-
-jj 公式 README / チュートリアルに `describe` 例が多い (`commit` は git ユーザ向け説明として位置付けが控えめ) のが学習バイアスの原因。それらをそのまま真似ると AI がこの罠にハマる。
+- 通常は `jj commit -m "msg" <files...>` で「確定 + 空 `@` 作成」を 1 回で行う。
+- `jj describe` 単体は、過去 change の説明文を書き直す時 (`-r <change>`) 専用と割り切る。
+- jj 公式の README やチュートリアルでは `describe` の例が多く (`commit` は git ユーザ向け補足として控えめな扱い)、その学習バイアスで AI がこの罠に陥りやすい点に注意する。

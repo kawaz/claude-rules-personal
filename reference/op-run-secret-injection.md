@@ -1,31 +1,29 @@
-# op run で secret を env に注入する
+# `op run` で secret を環境変数へ注入する
 
-env に `op://...` 参照を書いて op run に解決させる。
-
-人が対話で使う secret の渡し方。launchd や定時実行で無人で読むツールの secret はキーチェーンに置く (reference の `keychain-secrets`)。
+環境変数に `op://...` 参照を書き、`op run` に実行時解決させる手順。人が対話的に実行するコマンド向けの方法であり、launchd や定期ジョブなど無人で読むツールの secret は macOS Keychain に置く ([keychain-secrets](keychain-secrets/_index.md))。
 
 ```bash
-# .env に op:// 参照
+# .env に op:// 参照を書く
 SOMEVAR=op://Vault/Item/field
 
-# 1 段目 (確認): masked のまま動作確認
+# 1 段目 (確認): masking 有効のまま動作確認
 op run --env-file=.env -- <command>
 
-# 2 段目 (本実行で値が必要なとき): --no-masking で生値を出す
+# 2 段目 (本実行で生値が必要なときのみ): --no-masking を付与
 op run --no-masking --env-file=.env -- <command>
 ```
 
-**間違い**: `SOMEVAR=$(op read "op://...")` の `$()` 展開は op の masking フィルタを経由せず、生値が shell 変数に入る (= AI / log / history に露出)。`op://` 参照は env に書いて op run 経由で渡す。
+**アンチパターン**: `SOMEVAR=$(op read "op://...")` は `op` の masking フィルタを経由せず生値がシェル変数に入るため、AI コンテキスト・ログ・履歴へ露出する。必ず `op://` 参照を環境変数へ書いて `op run` 経由で渡す。
 
-## 2 段の確認 & 実行
+## 2 段階の確認と実行
 
-1. **1 段目 (確認実行)**: `--no-masking` なしで実行。子プロセスは実値で動くが stdout/stderr は masked。AI が結果を読んでも値が context に乗らない。コマンドの形 / 認証経路 / 動作の正常性を確認する
-2. **2 段目 (本実行)**: 値そのものが log / 設定ファイル / 子プロセスを跨ぐ pipe 等に必要なときだけ `--no-masking` を付ける。出力先 (リダイレクト先 / ログファイル) を確認してから
+1. **1 段目 (確認実行)**: `--no-masking` なしで実行する。子プロセスへは実値が渡る一方、stdout / stderr はマスクされるため AI が結果を読んでもコンテキストに値が乗らない。コマンド形式・認証経路・正常動作をここで確認する
+2. **2 段目 (本実行)**: ログ・設定ファイル・パイプ経由の下流プロセス等へ生値自体を渡す必要がある場合のみ `--no-masking` を付ける。実行前にリダイレクト先やログ出力先を必ず確認する
 
-通常は 1 段目で済む。2 段目に進む前に「本当に値が必要か」を自問する。
+通常は 1 段目で完結する。2 段目へ進む前に「本当に生値の出力が必要か」を確認する。
 
-## 守りの限界
+## 防御の限界
 
-op run は値を子プロセスの環境変数に入れる。子が動いている間、その値は同じ uid のプロセスから見える (`ps -Eww -p <pid>` で子の環境変数が出る。観測、macOS 26.5.2、2026-11-27)。masking が隠すのは op run が中継する stdout / stderr だけ。
+`op run` は解決後の値を子プロセスの環境変数へ設定するため、子プロセス稼働中は同一 UID の別プロセスから参照できる (`ps -Eww -p <pid>` で子の環境変数が取得可能。macOS 26.5.2、2026-11-27 実測)。masking が保護するのは `op run` が中継する stdout / stderr のみ。
 
-人が対話で使う一時的なコマンドなら許容できる。秘密を同じ uid の他のプロセスから守るべきプロセス (常駐の daemon、他のプロセスが結論を信頼する helper) に渡す経路には使わず、標準入力か、渡す相手だけが持つ fd で渡す (reference の `macos-process-protection` の M6)。
+対話実行の一時コマンドなら許容範囲だが、同一 UID の他プロセスから秘密を隔離すべき常駐 daemon や信頼境界となる helper へは `op run` を使わず、標準入力または対象プロセス専用 fd で渡す (reference の `macos-process-protection` の M6)。

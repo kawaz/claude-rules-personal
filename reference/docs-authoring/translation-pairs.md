@@ -1,28 +1,38 @@
 # 言語ポリシーと翻訳ペア運用
 
-OSS（公開リポジトリ）では以下の **必須対象**で日本語原本 + 英語翻訳のペア運用:
+OSS (公開リポジトリ) では、以下の**必須対象**を日本語原本 + 英語翻訳のペアで運用する:
 
 - `README.md` (英訳) + `README-ja.md` (原本)
 - `docs/DESIGN.md` (英訳) + `docs/DESIGN-ja.md` (原本)
-- `docs/MANUAL.md` (英訳) + `docs/MANUAL-ja.md` (原本) [作る場合]
+- `docs/MANUAL.md` (英訳) + `docs/MANUAL-ja.md` (原本) — 作成する場合
 
-その他（`docs/` 配下のサブディレクトリすべて: DR / research / findings / journal / knowledge / runbooks / issue / design）は **日本語のみ**。kawaz 自身が読みやすい優先。
+その他 (`docs/` 配下のサブディレクトリすべて: DR / research / findings / journal / knowledge / runbooks / issue / design) は**日本語のみ**とし、kawaz 自身の読みやすさを優先する。
 
-## 開発フロー（英語版の更新タイミング）
+## 開発フロー (英語版の更新タイミング)
 
-英語版の翻訳はローカル作業中はやらない（コンテキストの無駄）。**push 時のガードで漏れを防ぐ**:
+ローカル作業中は英語版の翻訳を行わない (コンテキストの無駄を防ぐ)。**push 時ガードで更新漏れを防ぐ**:
 
-1. ローカル作業中は `*-ja.md` のみ編集
-2. `just push` 実行時に `check-outdated-translations` (justfile recipe) が「翻訳先 (en) が正本 (ja) より古い」を検出 → エラー
-3. その時点で英語版を翻訳更新 → commit → push 再試行
+```mermaid
+flowchart LR
+    EDIT["*-ja.md を編集・commit"] --> PUSH["just push"]
+    PUSH --> GATE["check-outdated-translations (bump-semver vcs outdated)"]
+    GATE -->|英訳が最新| OK["push 実行"]
+    GATE -->|正本 ja の方が新しい| ERR["エラーで停止"]
+    ERR --> TRANS["英語版 *.md を翻訳更新・commit"]
+    TRANS --> PUSH
+```
 
-## 相互リンクのテンプレ
+1. ローカル作業中は `*-ja.md` のみ編集する。
+2. `just push` 実行時に `check-outdated-translations` (justfile recipe) が「翻訳先 (en) が正本 (ja) より古い」状態を検出してエラー終了する。
+3. その時点で英語版を翻訳更新・commit し、push を再試行する。
 
-タイトル直下に `>` blockquote で配置（末尾だと存在に気付きにくいため）。リンク先は **同じディレクトリ内の対応する相手ファイル**（README ↔ README-ja、DESIGN ↔ DESIGN-ja、MANUAL ↔ MANUAL-ja）。
+## 相互リンクの書式
 
-具体的なリンク行は各テンプレ (`~/.local/share/repos/github.com/kawaz/claude-rules-personal/main/reference/docs-authoring/templates/README{,-ja}.template.md` 等) の冒頭に既に埋め込んでいるので、テンプレをコピーして使う限り意識不要。手書きで新規ファイルを作る場合のフォーマット:
+タイトル直下に `>` blockquote で配置する (末尾だと存在に気付きにくいため)。リンク先は**同じディレクトリ内の対応ファイル** (`README` ↔ `README-ja`、`DESIGN` ↔ `DESIGN-ja`、`MANUAL` ↔ `MANUAL-ja`)。
 
-- 英語版 (`{NAME}.md`、`{NAME}` は `README` / `DESIGN` / `MANUAL`):
+各テンプレート (`~/.local/share/repos/github.com/kawaz/claude-rules-personal/main/reference/docs-authoring/templates/README{,-ja}.template.md` 等) の冒頭に埋め込み済みのため、テンプレートから作れば意識不要。手書きで新規作成する場合の書式 (`{NAME}` は `README` / `DESIGN` / `MANUAL`):
+
+- 英語版 (`{NAME}.md`):
   ```markdown
   # Title
 
@@ -37,12 +47,12 @@ OSS（公開リポジトリ）では以下の **必須対象**で日本語原本
 
 ## 実装
 
-translation pair の検証は `bump-semver vcs outdated` を justfile recipe (例: `check-outdated-translations`) として組み込み、`push` recipe の deps に置く。
+翻訳ペアの検証は `bump-semver vcs outdated` を justfile recipe (例: `check-outdated-translations`) として組み込み、`push` recipe の依存に置く。
 
-- **正本 = `*-ja.md`** (kawaz 慣習)、翻訳先 = 同 basename の `*.md` (en)、glob + proxy 規則で 1:1 発見
-- 検証内容: 正本 commit > 翻訳先 commit を検出 (= 翻訳先が古い = lag、失敗)
-- timestamp は **jj/git log** で取得 (stat mtime は jj workspace 切替で揺れるため避ける)
-- `ensure-clean` を deps に挟む (未コミット状態で timestamp 比較しても意味がない)
-- 相互リンク冒頭 5 行の存在チェックを併用したいリポでは別 recipe を立てる
+- **正本は `*-ja.md`** (kawaz 慣習)、翻訳先は同 basename の `*.md` (en)。glob + proxy 規則で 1:1 に対応する。
+- 正本 commit > 翻訳先 commit を翻訳遅れ (lag) として検出し、失敗させる。
+- timestamp は **jj/git log** から取得する (`stat` の mtime は jj workspace 切替で揺れるため使わない)。
+- 未コミット状態で timestamp 比較しても意味がないため、`ensure-clean` を依存に挟む。
+- 冒頭 5 行の相互リンク存在チェックを併用したいリポジトリでは別 recipe を立てる。
 
-詳細は **kawaz/bump-semver の `justfile`** (`check-outdated-translations` recipe) と `bump-semver vcs outdated --help` を参照。
+詳細は **`kawaz/bump-semver` の `justfile`** (`check-outdated-translations` recipe) と `bump-semver vcs outdated --help` を参照。

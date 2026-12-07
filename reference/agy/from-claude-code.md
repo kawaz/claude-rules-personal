@@ -1,32 +1,32 @@
-# Claude Code のセッションから agy を回す
+# Claude Code セッションから agy を呼び出す
 
-agy は Claude Code の Bash から直接呼ぶ。Agent tool の agent で包まない (Claude のモデルが 1 段挟まり、トークンと時間を使い、結果も要約されて痩せる)。
+agy は Claude Code の Bash ツールから直接実行する。Agent ツールで包まない (Claude モデルが 1 段挟まることでトークンと時間を消費し、出力も要約されて情報が落ちるため)。
 
-## 使い道 (案)
+## 主な用途
 
-- 別の系統のモデルの意見: レビューや調査を Gemini にも出し、Claude 系の判断と突き合わせる。結果を機械で読むなら `--json-schema` で形を決める
-- 話を続けながら頼む: 1 回目の `conversation_id` を `--conversation` で渡すか、stream-json の入力で 1 プロセスに次の依頼を流す (reference の `agy/headless`)
-- agy の中で仕事を分けさせる: 全許可なら `run_workflow` で agy 自身に並列の agent を走らせ、集めた結果だけを受け取れる (reference の `agy/agents`)
-- 利用枠の逃がし先: Gemini の枠が尽きても、agy から呼ぶ Claude のモデルは別に数えられ、通った
+- **別系統モデルのセカンドオピニオン**: レビューや調査を Gemini にも依頼し、Claude 系の判断と突き合わせる。機械処理するなら `--json-schema` で出力スキーマを固定する
+- **文脈を引き継ぐ継続依頼**: 1 回目の `conversation_id` を `--conversation` で渡すか、stream-json 入力で 1 プロセスに連続投入する ([headless.md](headless.md))
+- **agy 内での並列処理**: 全許可であれば `run_workflow` により agy 側で並列 agent を実行し、集約結果だけを受け取れる ([agents.md](agents.md))
+- **利用枠の退避先**: Gemini の利用枠が尽きても、agy 経由の Claude モデルは別枠としてカウントされ実行できた
 
-## auto mode の classifier に止められる
+## auto mode の classifier によるブロック
 
-Claude Code の auto mode では、agy を呼ぶコマンドが classifier に止められやすい。ユーザが「agy は自由に使ってよい」と会話で許していても、`--dangerously-skip-permissions` やシェルを使わせる依頼の行は、許可を受けた後の再実行でも止められ続けた (2026-11-21)。同じ形のファイル書き込みの依頼は通るなど、判定は毎回ぶれる。
+Claude Code の auto mode では agy 呼び出しコマンドが classifier に止められやすい。ユーザが会話上で「agy は自由に使ってよい」と許可していても、`--dangerously-skip-permissions` やシェル実行を伴う依頼は許可後の再実行でもブロックされ続けた (2026-11-21 実測)。同形式のファイル書き込み依頼は通るなど判定が不安定である。
 
-完全一致の allow (`.claude/settings.local.json` の `permissions.allow`) は classifier より先に評価されて確実に通る。ただし引数まで一字一句同じ時にしか当たらないので、依頼の本文やオプションを変えるたびに rule を足すことになり、意味が無い。**コマンドの文字列を 1 つに固定し、変わる部分をファイルで渡す**。
+`.claude/settings.local.json` の `permissions.allow` による完全一致ルールは classifier より先に評価され確実に通過するが、引数まで 1 文字単位で一致する必要があるため、プロンプトやオプションを変えるたびにルール追加が必要になる。そこで**コマンド文字列を固定し、可変パラメータはファイル経由で渡す**構成をとる。
 
-## 実験の台 (`scripts/exp-run.sh`)
+## 実験用ラッパ (`scripts/exp-run.sh`)
 
-本トピックの `scripts/exp-run.sh` は、agy の挙動を試す時の台。引数を取らず、`$TMPDIR/agy-exp/cmd` の各行を agy の引数として順に実行し、結果を `$TMPDIR/agy-exp/out.txt` に書く。agy は `$TMPDIR/agy-exp/work/` で動く。
+本トピック同梱の `scripts/exp-run.sh` は、agy の挙動検証を固定コマンドで実行するためのラッパである。引数は取らず、`$TMPDIR/agy-exp/cmd` の各行を agy の引数として順次実行し、結果を `$TMPDIR/agy-exp/out.txt` へ出力する (作業ディレクトリは `$TMPDIR/agy-exp/work/`)。
 
-1. そのプロジェクトで、次の 1 行を完全一致の allow に足す (エージェントは settings を書けないので、ccmsg の `permit` ツールの `project_permissions` で人に足してもらう。書き方は reference の `agent-runtime/auto-mode-classifier`)
+1. 対象プロジェクトで次の 1 行を完全一致 allow に追加する (エージェントは settings を直接編集できないため、ccmsg の `permit` ツールの `project_permissions` でユーザへ依頼する。詳細は [auto-mode-classifier.md](../agent-runtime/auto-mode-classifier.md))。
 
    ```
    Bash(bash ~/.local/share/repos/github.com/kawaz/claude-rules-personal/main/reference/agy/scripts/exp-run.sh)
    ```
 
-   実行するコマンドも同じ綴り (`~` のまま) で書く。絶対パスの綴りで rule と実行を揃えた形は確かめてある。`~` の綴りで当たるかは未確認
-2. `$TMPDIR/agy-exp/cmd` を Write で書く。1 行 = 1 回の agy。行頭に `@stdin=<ファイル名> ` を付けると、`$TMPDIR/agy-exp/` のそのファイルを標準入力に渡す (stream-json の入力や `agy acp` を試す時)。`$U` は実行ごとの新しい uuid
+   実行時もルールと同じ綴り (`~` のまま) で呼び出す。絶対パスでルールと実行を揃えた構成は動作確認済みだが、`~` 綴りでの一致は未確認。
+2. `$TMPDIR/agy-exp/cmd` を Write で作成する。1 行が 1 回の agy 実行に対応する。行頭に `@stdin=<ファイル名> ` を付けると `$TMPDIR/agy-exp/<ファイル名>` を標準入力へ渡す (stream-json 入力や `agy acp` 検証用)。`$U` は実行ごとに生成される UUID である。
 
    ```
    -p 'Reply only: OK' --model claude-sonnet-5-5-low --output-format json
@@ -34,8 +34,8 @@ Claude Code の auto mode では、agy を呼ぶコマンドが classifier に�
    @stdin=in.jsonl --input-format stream-json --output-format stream-json
    ```
 
-3. 上の固定コマンドを実行する。1 行に数十秒〜数分かかるので、行が多い時は `run_in_background` で回し、完了の知らせを待つ
-4. 結果は `$TMPDIR/agy-exp/out.txt` を Read で読む (`cat` や `sed` で読むコマンドも classifier に止められることがある)
+3. 上記の固定コマンドを実行する。1 行あたり数十秒〜数分かかるため、行数が多い場合は `run_in_background` で実行して完了通知を待つ。
+4. 結果は `$TMPDIR/agy-exp/out.txt` を Read で確認する (`cat` や `sed` の Bash 実行も classifier に止められる場合がある)。
 
-- allow に載ったコマンドは classifier の審査を受けない。agy の作業場所を `$TMPDIR` の中に限る取り決めを守らせるものは、agy 側にも無い (reference の `agy/permissions` の sandbox の節)。`cmd` に書く依頼の中身は、自分で `$TMPDIR` の中に閉じる
-- 台を直す時は、このファイルの中身だけを変える (コマンドの文字列が変わると allow に当たらなくなる)
+- allow 登録済みコマンドは classifier の審査を通らない。agy 側にも作業範囲を `$TMPDIR` 内に強制する仕組みはない ([permissions.md](permissions.md) の sandbox 節参照) ため、`cmd` に記述する依頼内容は呼び出し側で `$TMPDIR` 内に閉じるよう制御する
+- ラッパを改修する場合は `exp-run.sh` の中身だけを編集する (コマンド文字列が変わると完全一致 allow が外れる)
