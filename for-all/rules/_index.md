@@ -74,7 +74,7 @@
 
 ## メタ (ルール・docs 運用)
 
-- [[work-principles]] — 指示遵守・TODO・サブエージェント委譲
+- [[work-principles]] — 指示遵守・サブエージェント委譲
 - [[language-settings]] — 日本語思考・自然な技術用語・造語禁止
 - [[rule-writing-guidelines]] — rule / skill / 参照知識の編集・改廃
 - [[no-hard-wrap]] — 行長揃えの改行禁止
