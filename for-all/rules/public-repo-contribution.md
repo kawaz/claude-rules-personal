@@ -1,3 +1,3 @@
 # 公共リポジトリへのコントリビューション
 
-nixpkgs, mise, aqua, npm, Homebrew等の公共パッケージリポジトリにPR/publishする際は、対象リポジトリのCONTRIBUTING.mdや開発者ドキュメントを確認し、規約に従うこと。
+nixpkgs、mise、aqua、npm、Homebrew などの公共パッケージリポジトリへ PR・publish する際は、対象リポジトリの `CONTRIBUTING.md` や開発者ドキュメントを確認し、その規約に従う。

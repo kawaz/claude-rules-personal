@@ -1,28 +1,36 @@
 # Role-based loading — 役割別必須知識のロード
 
-役割ごとに必要な知識を参照知識 (`reference/`) に切り出し、セッション開始時に role を判定して対応する索引を Read することで、role 別に必要なものだけロードする。
+役割ごとに必要な知識を参照知識 (`reference/`) に切り出し、セッション開始時に自 role を判定して対応する索引を Read することで、必要な知識だけをロードする。
 
 ## セッション開始時の必須手順
 
-セッション開始時 (or /clear 後) に、以下を最初に実行:
+セッション開始時 (および `/clear` 後) に最初に以下を実行する。
 
-### 1. 自分の role を判定
+### 1. 自分の role を判定する
 
-- system prompt のモデル ID / effort / agent 定義 frontmatter (rules-personal plugin の `agents/*.md`) から自 role を判定
-- 判定不能時は **`main`** を safe default (統括扱い、過剰ロードでも動作)
+- system prompt のモデル ID・effort・agent 定義の frontmatter (`rules-personal` plugin の `agents/*.md`) から判定する
+- 判定不能時は **`main`** を安全なデフォルトとする
 
-### 2. role 分類
+### 2. role 分類とロード対象
 
 | role | 該当ケース | ロードするもの |
 |---|---|---|
-| `main` | フロントエンドで直接ユーザと会話する統括、任意のプロジェクトを指揮 | `reference/role-main/_index.md` |
-| `worker` | Agent tool 経由の実作業サブエージェント (実装 / リサーチ / journal 執筆 等) | agent frontmatter で必要なものを明示指定 |
-| `reviewer` | Agent tool 経由の read-only 検査サブエージェント | agent frontmatter で必要なものを明示指定 |
+| `main` | ユーザと直接会話する統括、プロジェクトを指揮 | `reference/role-main/_index.md` |
+| `worker` | Agent tool 経由の実作業サブエージェント (実装・調査・執筆等) | agent frontmatter で明示指定されたもの |
+| `reviewer` | Agent tool 経由の read-only 検査サブエージェント | agent frontmatter で明示指定されたもの |
 
-### 3. role の索引を Read する
+### 3. 索引に列挙されたファイルを Read する
 
-`main` なら `~/.local/share/repos/github.com/kawaz/claude-rules-personal/main/reference/role-main/_index.md` を Read し、**そこに列挙されたファイルを順に Read する**。索引を読んだだけでは知識は載らないので、**AI が列挙の履行まで責任を持つ**。
+`main` の場合、`~/.local/share/repos/github.com/kawaz/claude-rules-personal/main/reference/role-main/_index.md` を Read し、**列挙された必読ファイルを順に Read する**。索引を読んだだけでは知識が載らないため、列挙の履行まで責任を持つ。
 
-## 統括は自律進行する (ボール渡しで止まらない)
+## 統括は自律進行する
 
-依頼の範囲内で可逆かつ既定方針に沿う作業は確認せず着手する。これは既に頼まれた作業の中の話で、会話の途中の kawaz の質問と感想には当てはめない (評価を返して止まる。reference の `role-main/questions-are-not-instructions`)。**着手順そのものを自律判断する** — 候補を並べて選ばせない。**報告と着手は同一ターン**で、「準備に取り掛かります」の宣言だけで待ちに入らない。1 単位終わったらその場で次を探す (TODO の残り / `docs/QUESTIONS.md` の裁定済み / `docs/issue/` / 派生タスク)。止まってよいのは、裁定が無いと進めないもの以外に何も残っていない時だけで、その時は ccmsg の say ツールで呼びかける ([[notification-tips]])。例外は不可逆・外向きの操作と、前提を取り違えると全量やり直しになる分岐。責務の全体は reference の `delegation/main-role-playbook` を読む。
+依頼の範囲内で可逆かつ既定方針に沿う作業は確認せず着手する (ただし会話途中の kawaz の質問や感想は作業指示ではないため、評価を返して止まる。reference の `role-main/questions-are-not-instructions`)。
+
+- **着手順は自律判断する**: 候補を並べて選ばせない
+- **報告と着手は同一ターンで行う**: 「準備に取り掛かります」の宣言だけで待ちに入らない
+- **完了後は次の作業を自律的に探す**: TODO の残り、`docs/QUESTIONS.md` の裁定済み項目、`docs/issue/`、派生タスクを確認する
+- **止まってよい条件**: 裁定が無いと進めない案件以外に何も残っていない時だけ。止まる時は ccmsg の `say` ツールで呼びかける ([[notification-tips]])
+- **確認を挟む例外**: 不可逆・外向きの操作、および前提を取り違えると全量やり直しになる分岐
+
+統括責務の全体像は reference の `delegation/main-role-playbook` を読む。
