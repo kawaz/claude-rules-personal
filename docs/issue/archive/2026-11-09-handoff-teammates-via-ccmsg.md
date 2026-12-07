@@ -27,16 +27,16 @@ origin: pam-passkey
 
 ### 提案 (`reference/session-state/handoff.md` の改訂)
 
-- 6 節「peer と worker」の「worker は新から使えないので再 spawn 手順」を改める: **役に立つ (文脈が温まっている) worker は `session_id + agent_id` を本文で渡し、新がそのまま使う**。旧は worker に「新しい統括の session_id は X、以後の報告は ccmsg send でそちらへ」と伝える。worker は SendMessage では旧の統括にしか返せないので、新宛ては `mcp__ccmsg-v1__send` を使わせる
-- 引き継がない worker は旧が **TaskStop で止めてから** 止まる (ccmsg 上で生きている worker = 引き継いだ worker、と見分けられるようにする)
-- 旧が閉じる範囲の worker は従来どおり旧が受け取る
-- 受け側の手順に「渡された worker には ccmsg send (session_id + agent_id) で話しかける。agent_id は spawn 結果の内部値で peers には載らないので、本文に書かれたものだけが手掛かり」を足す
+- 6 節「peer と worker」の「worker は新セッションから使えないため再 spawn する手順」を改める: **役に立つ (文脈が温まっている) worker は `session_id + agent_id` を本文で渡し、新セッションがそのまま使う**。旧セッションは worker に「新しい統括の `session_id` は X、以後の報告は `ccmsg send` でそちらへ」と伝える。worker は `SendMessage` では旧の統括にしか返せないため、新セッション宛ては `mcp__ccmsg-v1__send` を使わせる
+- 引き継がない worker は旧セッションが **`TaskStop` で止めてから** 終了する (ccmsg 上で生きている worker を「引き継いだ worker」と見分けられるようにする)
+- 旧セッションが閉じる範囲の worker は従来どおり旧セッションが受け取る
+- 受け側の手順に「渡された worker には `ccmsg send` (`session_id + agent_id`) で話しかける。`agent_id` は spawn 結果の内部値で peers には載らないため、本文に書かれたものだけが手掛かりになる」と追記する
 
 ## 背景
 
-pam-passkey の統括セッションでの実機観測。
+`pam-passkey` の統括セッションでの実機観測。
 
 ## 受け入れ条件
 
-- [ ] handoff.md の 6 節と受け側の手順を上の形に
-- [ ] ccmsg skill (`skills/ccmsg/SKILL.md`) の `agent_id` の説明に「別セッションの統括から、引き継いだ worker に話しかける用途」を 1 行
+- [ ] `handoff.md` の 6 節と受け側の手順を上記の内容へ改訂する
+- [ ] ccmsg skill (`skills/ccmsg/SKILL.md`) の `agent_id` の説明に「別セッションの統括から、引き継いだ worker に話しかける用途」を 1 行追記する

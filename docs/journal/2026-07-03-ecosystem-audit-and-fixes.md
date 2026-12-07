@@ -4,42 +4,33 @@
 
 ## 何をしていたか
 
-kawaz の個人リポ群全体を横断監査し、単リポ作業では見えない構造課題 / 移行漏れ /
-参照不整合を洗い出して、即修正できるものはその場で fix、根が深いものは issue 化した。
+kawaz の個人リポ群全体を横断監査し、単リポ作業では見えない構造課題・移行漏れ・参照不整合を洗い出して、即修正できるものはその場で fix、根が深いものは issue 化した。
 
 監査は subagent 3 本の並列調査で実施:
 
-- **rules リポ構造** — `claude-rules-personal` の for-all / for-me / overlay 構成と
-  常時ロードサイズ、prose 規約の enforce 状況
-- **plugin 系 17 リポ** — marketplace.json / plugins.json の参照整合、rename 後の
-  旧名残存、bundle vs 独立リポの区別
-- **CLI 系 28 リポ** — release workflow 型、homebrew-tap 同期、未 push 残置、docs 構造
+- **rules リポ構造** — `claude-rules-personal` の `for-all` / `for-me` / overlay 構成と常時ロードサイズ、prose 規約の enforce 状況
+- **plugin 系 17 リポ** — `marketplace.json` / `plugins.json` の参照整合、rename 後の旧名残存、bundle と独立リポの区別
+- **CLI 系 28 リポ** — release workflow 型、`homebrew-tap` 同期、未 push 残置、docs 構造
 
 ## 構造所見 (3 点)
 
 ### 1. 常時ロード rules の肥大
 
-`for-all` 89.6KB + `for-me` 37.4KB、overlay 込みで 1 セッション約 50 ファイルが
-常時コンテキストに載る。`rule-writing-guidelines` の「省コンテキスト」原則に対して
-肥大傾向。5KB 超 rule が現状 7 件 (`just lint-rules` の warning で可視化)。
+`for-all` 89.6KB + `for-me` 37.4KB で、overlay 込みで 1 セッション約 50 ファイルが常時コンテキストに載る。`rule-writing-guidelines` の「省コンテキスト」原則に対して肥大傾向にあり、5KB 超の rule が現状 7 件ある (`just lint-rules` の warning で可視化)。
 
 ### 2. prose 規約が機械 enforce されず、自リポに違反が実在
 
-`push-workflow.md` が「for-all→for-me 越境リンク禁止」等を prose で規定していたが、
-機械チェックが無く、**自リポ内に実際の越境リンク違反が存在**した
-(`top-tier-model-delegation` → `[[work-principles]]` が for-me を指していた)。
-規約を書くだけでは守られない好例。
+`push-workflow.md` が「`for-all` → `for-me` 越境リンク禁止」等を prose で規定していたが機械チェックが無く、**自リポ内に実際の越境リンク違反が存在** した (`top-tier-model-delegation` → `[[work-principles]]` が `for-me` を指していた)。規約を書くだけでは守られない好例。
 
 ### 3. リポ引退の規約不在により、移行後始末漏れが同型多発
 
-後継リポで置き換えた / rename した後の後始末に定型手順が無く、同じ型の漏れが複数リポで
-再発していた:
+後継リポでの置き換えや rename 後の後始末に定型手順が無く、同じ型の漏れが複数リポで再発していた:
 
-- marketplace / plugins.json の旧参照残存 (例: `pr-monitor` 表記)
+- marketplace / `plugins.json` の旧参照残存 (例: `pr-monitor` 表記)
 - rename 後の化石ローカルクローン放置
 - 廃止記録 (README の後継明記) なしの事実上不使用化
 - 後継リポ言及の不整合
-- homebrew-tap のローカル ⇄ GitHub 同期漏れ
+- `homebrew-tap` のローカル ⇄ GitHub 同期漏れ
 
 ## 本日実施した fix
 
@@ -85,10 +76,7 @@ kawaz の個人リポ群全体を横断監査し、単リポ作業では見え�
 
 ## 議論の要点 (判断メモ)
 
-即修正した項目 (residual 固定 / promote / plugins 名更新 / lint / runbook / migrate) は
-**issue を起票せず、本 journal + commit 記録で代替**した。`docs-knowledge-flow` の
-「単純なコード修正のみ → 記録不要 (CHANGELOG / コミットメッセージで足りる)」に準拠。
-issue 化したのは「設計判断を要する / 継続追跡が必要」なものだけ。
+即修正した項目 (residual 固定 / promote / plugins 名更新 / lint / runbook / migrate) は **issue を起票せず、本 journal と commit 記録で代替** した (`docs-knowledge-flow` の「単純なコード修正のみなら記録不要、CHANGELOG やコミットメッセージで足りる」に準拠)。issue 化したのは、設計判断を要するものと継続追跡が必要なもののみ。
 
 ## 関連
 

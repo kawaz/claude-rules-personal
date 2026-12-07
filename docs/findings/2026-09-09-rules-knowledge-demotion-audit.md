@@ -4,19 +4,19 @@
 
 ## 判明した事実
 
-- 常時ロードの現状合計は **81,999 bytes** (予算 81,920 を 79 bytes 超過)。
-- **降格候補は 14 件**。内訳は knowledge 降格 11 件、単純削除 3 件。**手順書 skill へ移すべきものは無かった** (rule 内に実行資源 = スクリプト・テンプレ・付属ファイルを伴う手順は残っていない)。
-- 14 件を全て実施した場合の削減は、降格・削除で **−15,600 bytes**、rule 側に残す誘導文案で **+1,700 bytes**、差し引き **−13,900 bytes**。降格後の常時ロードは **約 68,100 bytes** (予算に対し 17% の余裕)。
-- 判断が割れる**境界例は 6 件**: `tooling-tips` の direnv 節、`notification-tips` の 1Password 節、`llm-gateway-cache-keepalive` 全体、`_index.md` 全体、`secret-hygiene` の原則節、`cli-design-preferences` 全体。
-- 降格とは別軸で、**public リポへの業務固有名詞の混入が 2 箇所**ある (`for-me/rules/git-repo-management.md`、`for-all/rules/kawaz-identity.md`)。このリポは `gh repo view` で `PUBLIC` と確認済み。
-- 既存 rule に**古いバージョン注釈と 3 分類化前の記述**が残っている (`for-me/rules/role-based-skill-loading.md`)。
+- 常時ロードの現状合計は **81,999 bytes**（予算 81,920 bytes を 79 bytes 超過）。
+- **降格候補は 14 件**。内訳は knowledge 降格 11 件、単純削除 3 件。**手順書 skill へ移すべきものは無かった**（rule 内にスクリプト・テンプレート・付属ファイルなどの実行資源を伴う手順は残っていない）。
+- 14 件をすべて実施した場合の削減は、降格・削除で **−15,600 bytes**、rule 側に残す誘導文案で **+1,700 bytes**、差し引き **−13,900 bytes**。降格後の常時ロードは **約 68,100 bytes**（予算に対し 17% の余裕）。
+- 判断が割れる **境界例は 6 件**: `tooling-tips` の direnv 節、`notification-tips` の 1Password 節、`llm-gateway-cache-keepalive` 全体、`_index.md` 全体、`secret-hygiene` の原則節、`cli-design-preferences` 全体。
+- 降格とは別軸で、**public リポへの業務固有名詞の混入が 2 箇所** ある（`for-me/rules/git-repo-management.md`、`for-all/rules/kawaz-identity.md`）。本リポは `gh repo view` で `PUBLIC` と確認済み。
+- 既存 rule に **古いバージョン注釈と 3 分類化前の記述** が残っている（`for-me/rules/role-based-skill-loading.md`）。
 
-## 実用的な示唆 / ベストプラクティス
+## 実用的な示唆・ベストプラクティス
 
-- 降格の可否は「その内容が context に無いターンで事故が起きるか」だけでは足りず、**事故の重大度 (可逆か / 認証境界を越えるか)** と、**発火語がそのターンに必ず現れるか**の 2 軸を併せて見ると判定が安定する。発火語が目の前にある種類の知識 (エラー文字列、`op://`、`--help`) は降格しやすく、通知のように文脈なく飛んでくるものは残す側に倒れる。
-- 禁則を 1 行残して詳細を降格する形が最も安全。「正しい形」だけ常時に置き、「なぜ他が駄目か」を knowledge へ送ると、実行時の判断は完結したまま bytes が落ちる。
-- 各 rule に「対極」節を書き足していく運用 (`self-written-rule-blind-spots` の適用) は正しいが、そのぶん常時ロードが肥大する。対極の実演を rule 内で繰り返すより、対極そのものを 1 本の rule に集約する方が総量では有利。
-- `_index.md` のような索引は、索引対象が全て常時ロードされている状況では二重掲載になる。索引の価値は「フェーズ別の地図」であって内容の再掲ではないので、地図としての価値を残すか bytes を取るかは設計判断として明示的に決めるべき。
+- 降格の可否は「その内容が context に無いターンで事故が起きるか」だけでは足りず、**事故の重大度（可逆か・認証境界を越えるか）** と **発火語がそのターンに必ず現れるか** の 2 軸を併せて見ると判定が安定する。発火語が目の前にある種類の知識（エラー文字列、`op://`、`--help`）は降格しやすく、通知のように文脈なく飛んでくるものは残す側に倒れる。
+- 禁則を 1 行残して詳細を降格する形が最も安全である。「正しい形」だけ常時に置き、「なぜ他が駄目か」を knowledge へ送ると、実行時の判断は完結したまま bytes を減らせる。
+- 各 rule に「対極」節を書き足していく運用（`self-written-rule-blind-spots` の適用）は正しいが、その分だけ常時ロードが肥大する。対極の実演を各 rule 内で繰り返すより、対極そのものを 1 本の rule に集約する方が総量では有利である。
+- `_index.md` のような索引は、索引対象がすべて常時ロードされている状況では二重掲載になる。索引の価値は内容の再掲ではなく「フェーズ別の地図」にあるため、地図としての価値を残すか bytes 削減を取るかは設計判断として明示的に決めるべきである。
 
 ## 検証の詳細
 
@@ -54,7 +54,7 @@
 
 ### 降格対象なしと判定した rule
 
-以下は全て純粋な行動制約で、節単位でも降格できる部分が無い: design-priority / design-thinking / default-convergence-guard / synthesis-temptation-guard / no-historical-noise / interface-wording / report-and-decomposition-form / retreat-is-last-resort / self-written-rule-blind-spots / design-impl-bidirectional-check / spec-careful-reading / document-design-rationale / sanitize-local-paths / sanitize-work-identifiers / public-repo-contribution / no-hard-wrap / discussion-style / feedback-evaluation / sloppy-ai-patterns。
+以下はすべて純粋な行動制約で、節単位でも降格できる部分が無い: `design-priority` / `design-thinking` / `default-convergence-guard` / `synthesis-temptation-guard` / `no-historical-noise` / `interface-wording` / `report-and-decomposition-form` / `retreat-is-last-resort` / `self-written-rule-blind-spots` / `design-impl-bidirectional-check` / `spec-careful-reading` / `document-design-rationale` / `sanitize-local-paths` / `sanitize-work-identifiers` / `public-repo-contribution` / `no-hard-wrap` / `discussion-style` / `feedback-evaluation` / `sloppy-ai-patterns`。
 
 ### 降格候補ごとの詳細
 
@@ -199,18 +199,18 @@ rule に残す文案:
 
 **public リポへの業務固有名詞の混入 (要対処)。** このリポは `gh repo view --json visibility` で `PUBLIC`。`for-me/rules/git-repo-management.md` の owner 表に業務先の社名のカタカナ表記が、`for-all/rules/kawaz-identity.md` の GitHub 行に業務専用アカウント名が入っている。どちらも overlay 側の identifiers に列挙されている語で、`sanitize-work-identifiers` の「public リポに入る一切」に該当するため、「業務用 GitHub アカウント」等への一般化が要る。bytes 削減とは別軸の指摘。
 
-**重複。** (a) 越境の基本形が `tooling-tips` と `claude-config-dir-isolation` の両方にある (後者は正本を断りつつ形自体を再掲している)。(b) `role-based-skill-loading` の「常駐ルール最小化の方針」が `rule-writing-guidelines` の 3分類原則と重複し、しかも 2 分類のまま古い (参照知識の層が無い)。(c) `work-principles` の委譲 tier 説明は `worker-fleet` skill と重複するが、skill 参照が明示済みで許容範囲。
+**重複。** (a) 越境の基本形が `tooling-tips` と `claude-config-dir-isolation` の両方にある（後者は正本を断りつつ形自体を再掲している）。(b) `role-based-skill-loading` の「常駐ルール最小化の方針」が `rule-writing-guidelines` の 3 分類原則と重複し、しかも 2 分類のまま古い（参照知識の層が無い）。(c) `work-principles` の委譲 tier 説明は `worker-fleet` skill と重複するが、skill 参照が明示済みで許容範囲。
 
 **古い記述。** `role-based-skill-loading` に `(v1)`、`(2026-07-20 時点)`、`(kawaz mid=45)` のバージョン・日付注釈があり、`no-historical-noise` の「バージョン番号付き注釈」に該当する。同ファイルの role 表の worker / reviewer 行が「(現状無し)」なのも、同 rule の除外リスト禁止に触れる。
 
-**無駄に長い箇所 (hard-wrap 以外)。** `discussion-style` の「議論を引き延ばさない (= 対極)」節と `feedback-evaluation` の「後戻りコストが膨らむ前の再判断」は、どちらも `self-written-rule-blind-spots` の適用例を各 rule 内で再実演していて、合わせて 1,200 bytes ほど。内容は正しいので削減提案はしないが、対極節を各 rule に書き足す運用は今後も肥大を生む。
+**無駄に長い箇所（hard-wrap 以外）。** `discussion-style` の「議論を引き延ばさない (= 対極)」節と `feedback-evaluation` の「後戻りコストが膨らむ前の再判断」は、どちらも `self-written-rule-blind-spots` の適用例を各 rule 内で再実演していて、合わせて 1,200 bytes ほど。内容は正しいので削減提案はしないが、対極節を各 rule に書き足す運用は今後も肥大を生む。
 
-### 残存 bytes の見積
+### 残存 bytes の見積り
 
 | 前提 | 残存 bytes |
 |---|---|
 | 現状 | 81,999 |
-| 14 件を全て実施 | 約 68,100 |
+| 14 件をすべて実施 | 約 68,100 |
 | `_index.md` の降格のみ見送り | 約 72,300 |
 
-いずれも予算 81,920 を下回る。
+いずれも予算 81,920 bytes を下回る。

@@ -17,16 +17,26 @@ blocked_by:
 origin: 自リポ TODO
 ---
 
-# mode classifier が subagent 宛 SendMessage と claude plugin validate/test を止める
+# auto mode classifier が subagent 宛 SendMessage と claude plugin validate/test を止める
 
 ## 概要
 
-auto mode classifier が subagent 宛 SendMessage と claude plugin validate/test を止める (2026-10-20 の thinking-guard 作業で 4 件)。許可を worker に中継する SendMessage、純粋な作業指示の SendMessage (本文に「許可」を含む)、worker の `claude plugin validate && claude plugin test`、統括の Bash (会話文脈由来の別チェック、以後その会話で恒久) が拒否された。autoMode の allow 候補: 自セッション subagent 宛 SendMessage、claude plugin validate / test。設定変更は kawaz の明示指示が要る (classifier-notes)。
+2026-10-20 の `thinking-guard` 作業中に、auto mode classifier による拒否が 4 件発生した。
+
+- 許可を worker に中継する `SendMessage`
+- 純粋な作業指示の `SendMessage`（本文に「許可」という語を含んでいた）
+- worker による `claude plugin validate && claude plugin test`
+- 統括の Bash（会話文脈由来の別チェック。以降その会話で恒久的に拒否された）
+
+`autoMode` の `allow` 候補:
+
+- 自セッション内の subagent 宛 `SendMessage`
+- `claude plugin validate` / `claude plugin test`
 
 ## 背景
 
-classifier-notes により autoMode と classifier.local.md は kawaz の明示指示なしに編集しない。
+`classifier-notes` の規定により、`autoMode` と `classifier.local.md` は kawaz の明示指示なしに編集しない。
 
 ## 受け入れ条件
 
-- [ ] kawaz の指示のもと autoMode の allow に候補を反映するか判断する
+- [ ] kawaz の指示のもと、`autoMode` の `allow` に上記候補を反映するか判断する

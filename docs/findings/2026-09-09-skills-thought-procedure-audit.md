@@ -10,14 +10,14 @@ kawaz 裁定「skill にある知識系は全部 `reference/` に移す」を前
 
 ## 判明した事実
 
-- 常時ロードの実測は **74,652 bytes** (`for-all/rules` 68,320 + `for-me/rules` 6,332)。指示にあった 73,016 との差 1,636 は、直近の降格作業で `knowledge-guide.md` が加わった分と見られる。予算 81,920 に対する残余は 7,268。
-- skill 側の総量は **245,136 bytes** (SKILL.md 本体 179,535 + 付属ファイル 65,601)。付属ファイルの内訳は `docs-structure/templates/` 16,016 (19 ファイル)、`gh-image-attach/instruction.md` 20,061、`macos-signing-notarization` の分割 md 27,677 (5 ファイル)、`questions-registry/QUESTIONS.template.md` 1,847。
-- **付属ファイルを持つ skill は 4 本だが、そのうち skill に残るのは 3 本**。`macos-signing-notarization` の分割 md 5 本は「置換して配置するテンプレ」でも「サブエージェントに渡す手順書」でもなく**ただの読み物**で、`SKILL.md` が INDEX として機能する構造は `knowledge-guide` の定める `reference/<topic>/_index.md` + 分割 md と完全に同型。よってこれは reference へ移す。
-- 逆に、**付属ファイルを持たないのに skill でなければ機能しないものが 3 系統ある**。(a) frontmatter が harness 機能を使うもの (`decomposition-ja` の `context: fork` / `agent: general-purpose`)、(b) `$ARGUMENTS` を受けて本文がそのまま投入プロンプトになるもの (`eli5`、`itumono-*` の「引数:」冒頭)、(c) hook / loader が起動点として名指しするもの (`load-role-main` / `pre-clear` / `pre-compact`)。「実行資源 = ファイル」で機械判定するとこの 3 系統を取りこぼす。
-- skill 一覧に出ているのに `skills/` に実体が無いものが 3 本ある (`app-file-placement` / `cross-env-ssh-signing` / `jj-rebase-options-reference`)。いずれも既に reference へ移した先行分で、**plugin reload 前なので description だけが context に残っている**状態。今回の移設でも同じラグが出る。
+- 常時ロードの実測は **74,652 bytes**（`for-all/rules` 68,320 + `for-me/rules` 6,332）。指示にあった 73,016 との差 1,636 は、直近の降格作業で `knowledge-guide.md` が加わった分と見られる。予算 81,920 bytes に対する残余は 7,268 bytes。
+- skill 側の総量は **245,136 bytes**（`SKILL.md` 本体 179,535 + 付属ファイル 65,601）。付属ファイルの内訳は `docs-structure/templates/` 16,016（19 ファイル）、`gh-image-attach/instruction.md` 20,061、`macos-signing-notarization` の分割 md 27,677（5 ファイル）、`questions-registry/QUESTIONS.template.md` 1,847。
+- **付属ファイルを持つ skill は 4 本だが、そのうち skill に残るのは 3 本**。`macos-signing-notarization` の分割 md 5 本は「置換して配置するテンプレート」でも「サブエージェントに渡す手順書」でもなく **ただの読み物** であり、`SKILL.md` が INDEX として機能する構造は `knowledge-guide` の定める `reference/<topic>/_index.md` + 分割 md と完全に同型である。よってこれは reference へ移す。
+- 逆に、**付属ファイルを持たないのに skill でなければ機能しないものが 3 系統ある**。(a) frontmatter が harness 機能を使うもの（`decomposition-ja` の `context: fork` / `agent: general-purpose`）、(b) `$ARGUMENTS` を受けて本文がそのまま投入プロンプトになるもの（`eli5`、`itumono-*` の「引数:」冒頭）、(c) hook / loader が起動点として名指しするもの（`load-role-main` / `pre-clear` / `pre-compact`）。「実行資源 = ファイル」で機械判定するとこの 3 系統を取りこぼす。
+- skill 一覧に出ているのに `skills/` に実体が無いものが 3 本ある（`app-file-placement` / `cross-env-ssh-signing` / `jj-rebase-options-reference`）。いずれも既に reference へ移した先行分で、**plugin reload 前なので description だけが context に残っている** 状態。今回の移設でも同じラグが出る。
 - 既存 `reference/` は平置き 9 ファイル。今回の移設で 8 トピック・約 30 ファイルが加わるが、`reference/_index.md` に載るのはトピック索引へのエントリ 8 件だけで済む。
 
-## 実用的な示唆 / ベストプラクティス
+## 実用的な示唆・ベストプラクティス
 
 - **分割の単位は「索引→本文の往復が 1 回で済むか」で決まる**。`jj-tips` を「commit 操作」「組み替え」「復旧」「アンチパターン」の 4 つに割ると、実際の作業 (例: 過去コミットから生成物を消す) が 1 ファイルで完結する。一方これを「split の説明」「rebase の説明」まで割ると、1 作業で 3 ファイル開くことになって索引の往復が増える。**「1 つの作業 = 1 ファイル」を分割の粒度にする**のが実用的な線だった。
 - **hook で発火する skill は、移設しても hook の文言を直せば同じ経路が使える**。`vcs-skill-autoload.sh` は `additionalContext` で「Skill tool で invoke してください」と書いているだけなので、「`reference/vcs/_index.md` を Read してください」に置き換えれば成立する。むしろ reference のほうが階層化できるぶん、jj を使うだけのセッションが 23KB を丸ごと背負わずに済む。
@@ -327,14 +327,14 @@ bytes は実測。「skill に残す」は理由を 1 行で示す。
 
 **`macos-signing-notarization` (計 31,012 bytes)** — 推しは reference。分割 md 5 本は置換して配置するテンプレでもサブエージェントに渡す手順書でもない読み物で、`_index` + 分割 md の構造は reference の階層化と同型。反対の根拠: **付属ファイルを持つ 4 本のうちこれだけ扱いが違う**のは、外から見て「付属ファイルがあれば skill」という単純な線が引けなくなる。運用ルールの単純さを優先するなら skill 維持もありうる。
 
-**`docs-structure` の分割 (本文 17,300 を reference、templates 索引 1,900 を skill)** — 推しは分割。テンプレの索引と placeholder の説明だけが skill に残り、構造定義・言語ポリシー・justfile は reference へ行く。反対の根拠: **分割すると `templates/` を使うたびに skill と reference の両方を開くことになる**。テンプレを配置する作業は必ず「どのディレクトリに何という名前で置くか」(= 命名規則と構造の節) を必要とするので、2 つの往復が常態化する。丸ごと skill に残す (= 知識系だが実行資源と不可分と見る) 判断もありうる。
+**`docs-structure` の分割（本文 17,300 を reference、templates 索引 1,900 を skill）** — 推しは分割。テンプレートの索引と placeholder の説明だけが skill に残り、構造定義・言語ポリシー・justfile は reference へ行く。反対の根拠: **分割すると `templates/` を使うたびに skill と reference の両方を開くことになる**。テンプレートを配置する作業は必ず「どのディレクトリに何という名前で置くか」（命名規則と構造の節）を必要とするため、2 つの往復が常態化する。知識系だが実行資源と不可分と見て丸ごと skill に残す判断もありうる。
 
-### 移設の順序 (リスク順)
+### 移設の順序（リスク順）
 
-1. **被参照が rule 1〜2 箇所だけの純知識から**: `gh-image-fetch` / `homebrew-tap-deploy-key` / `macos-signing-notarization` / `sloppy-ai-patterns` (改名) / `docs-knowledge-flow`。切れても行動に影響しない
-2. **rule 昇格 3 件を先に land**: 常時側を固めてから対応する skill を移す (逆順だと昇格前の空白期間ができる)
-3. **`testing` / `design-spec` / `justfile` トピック**: rule からの参照置換を同一 commit で
-4. **VCS 系 4 本**: **hook を先に直して skill を残したまま動作確認**し、次の commit で skill を消す。同時にやると案内先が消える窓ができる
-5. **`delegation` トピックと `load-role-main` の書き換え**: loader を混在構成にしてから 3 本を移す
-6. **`codex-bare-batch`**: agent description の書き換えと plugin reload をセットで
-7. **`playwright-cli` は最後**: overlay 2 リポ (private) の wikilink 修正を伴うため単独 commit にして同期する
+1. **被参照が rule 1〜2 箇所のみの純知識から**: `gh-image-fetch` / `homebrew-tap-deploy-key` / `macos-signing-notarization` / `sloppy-ai-patterns`（改名）/ `docs-knowledge-flow`。切れても行動に影響しない。
+2. **rule 昇格 3 件を先に反映**: 常時側を固めてから対応する skill を移す（逆順だと昇格前の空白期間ができる）。
+3. **`testing` / `design-spec` / `justfile` トピック**: rule からの参照置換を同一 commit で行う。
+4. **VCS 系 4 本**: **hook を先に直して skill を残したまま動作確認** し、次の commit で skill を消す。同時にやると案内先が消える窓ができる。
+5. **`delegation` トピックと `load-role-main` の書き換え**: loader を混在構成にしてから 3 本を移す。
+6. **`codex-bare-batch`**: agent description の書き換えと plugin reload をセットで行う。
+7. **`playwright-cli` は最後**: overlay 2 リポ（private）の wikilink 修正を伴うため単独 commit にして同期する。

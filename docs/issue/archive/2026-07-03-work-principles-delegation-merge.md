@@ -21,23 +21,18 @@ origin: エコシステム横断監査 (2026-07-03)
 
 ## 概要
 
-`work-principles.md` と `top-tier-model-delegation.md` の間でサブエージェント
-委譲判断のロジックが分裂し、相互参照している状態を解消したい。
+`work-principles.md` と `top-tier-model-delegation.md` の間でサブエージェント委譲判断のロジックが分裂し、相互参照している状態を解消したい。
 
-所有権を片方へ寄せる案として、委譲判断の詳細は `top-tier-model-delegation`
-に集約し、`work-principles` は原則のみを残す構成が候補。
+所有権を片方へ寄せる案として、委譲判断の詳細は `top-tier-model-delegation` に集約し、`work-principles` は原則のみを残す構成が候補。
 
 ## 背景
 
-2026-07-03 の別 fix セッションで `work-principles` を `for-me` から
-`for-all` へ昇格済み (越境リンク解消のため) であり、本統合検討はその次段の
-整理として位置づける。
+2026-07-03 の別 fix セッションで越境リンク解消のため `work-principles` を `for-me` から `for-all` へ昇格済みであり、本統合検討はその次段の整理として位置づける。
 
-本 issue は 2026-07-03 に実施したエコシステム横断監査 (本リポ内 3
-subagent 起動) 由来。
+本 issue は 2026-07-03 に実施したエコシステム横断監査 (本リポ内 3 subagent 起動) に由来する。
 
 ## 受け入れ条件
 
 - [ ] `work-principles.md` と `top-tier-model-delegation.md` の委譲判断ロジックの重複箇所が洗い出されている
 - [ ] 所有権の寄せ先 (どちらに詳細を集約するか) が決定されている
-- [ ] 決定に従い両ファイルが書き換えられ、相互参照が一方向 (or 不要) になっている
+- [ ] 決定に従い両ファイルが書き換えられ、相互参照が一方向 (または不要) になっている

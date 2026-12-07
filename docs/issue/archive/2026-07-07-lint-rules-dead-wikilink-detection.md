@@ -21,20 +21,20 @@ origin: 自リポ TODO
 
 ## 概要
 
-`lint-rules` は for-all → for-me への越境リンク (rule ファイルが overlay 境界を跨いで参照する dead link) しか検査していない。rule 統合や slug 改名 (例: `say-command-katakana` → `notification-tips`) で発生する `[[旧slug]]` の dead wikilink は検出対象外。
+`lint-rules` は `for-all` → `for-me` への越境リンク (rule ファイルが overlay 境界を跨いで参照する dead link) しか検査していない。rule 統合や slug 改名 (例: `say-command-katakana` → `notification-tips`) で発生する `[[旧slug]]` の dead wikilink は検出対象外になっている。
 
 対応案:
 
-- `lint-rules` に「`[[slug]]` 全数抽出 → rules ファイル名 + skills ディレクトリ名に解決できるか検査」するチェックを追加する
-- 他 overlay リポ由来の外部 slug (`identifiers-*` 等、ローカルには存在しない参照) の扱いを設計する必要あり — 許容リスト方式にするか、warning 止まり (fatal にしない) にするかはトレードオフ判断が要る
+- `lint-rules` に、`[[slug]]` を全数抽出して rules ファイル名または skills ディレクトリ名に解決できるか検査するチェックを追加する
+- 他 overlay リポ由来の外部 slug (`identifiers-*` 等、ローカルには存在しない参照) の扱いを設計する必要がある (許容リスト方式にするか、fatal にせず warning 止まりにするかはトレードオフ判断が必要)
 
-ついで検討 (別スコープ扱いでもよい):
+付随する検討 (別スコープ扱いでもよい):
 
-- 「skill への参照は名前で書く」規約 ([[rule-writing-guidelines]]) の機械検査化。`[[skill名]]` wikilink が実在の skill ディレクトリ名と一致するかの検出も同種の仕組みで実現できる可能性がある
+- 「skill への参照は名前で書く」規約 (`[[rule-writing-guidelines]]`) の機械検査化。`[[skill名]]` wikilink が実在の skill ディレクトリ名と一致するかの検出も、同種の仕組みで実現できる可能性がある
 
 ## 背景
 
-rules diet restructure (`docs/journal/2026-07-07-rules-diet-restructure.md`) の作業中に判明。今回は手動 grep + レビュー agent で 3 箇所の参照更新漏れを確認して事なきを得たが、`lint-rules` が機械的に守ってくれない領域なので、次回以降の rule 統合・改名で同種の見落としが再発する可能性がある。
+rules diet restructure (`docs/journal/2026-07-07-rules-diet-restructure.md`) の作業中に判明。今回は手動 grep とレビュー agent で 3 箇所の参照更新漏れを確認して事なきを得たが、`lint-rules` が機械的に守ってくれない領域のため、次回以降の rule 統合・改名で同種の見落としが再発する可能性がある。
 
 ## 受け入れ条件
 
