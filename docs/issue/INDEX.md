@@ -2,6 +2,7 @@
 
 | date | category | status | issue | title | blocked_by |
 |---|---|---|---|---|---|
+| 2026-12-07 | task | open | [public-repo-content-policy](./2026-12-07-public-repo-content-policy.md) | public リポに置く中身と質の取り決めを決める |  |
 | 2026-11-25 | task | open | [carbon-rewrite-trials](./2026-11-25-carbon-rewrite-trials.md) | Gemini 4 Carbon にルール系と privacy のリポを直させた 4 つの版を読み比べて、採る物を決める |  |
 | 2026-10-20 | task | open | [classifier-blocks-subagent-sendmessage](./2026-10-20-classifier-blocks-subagent-sendmessage.md) | auto mode classifier が subagent 宛 SendMessage と claude plugin validate/test を止める |  |
 | 2026-10-01 | design | open | [classifier-notes-per-project-as-local-rules-symlinked-from-privacy](./2026-10-01-classifier-notes-per-project-as-local-rules-symlinked-from-privacy.md) | auto mode classifier 向けのプロジェクト固有の環境説明の置き場と書式を rule 化する |  |
