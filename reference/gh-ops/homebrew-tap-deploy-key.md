@@ -78,7 +78,7 @@ kawaz の macOS 環境は **nix-darwin** で brew formula を declarative 管理
 
 ### 既存例
 
-`dotfiles/darwin/default.nix` 内の `brews = [...]` には既に `kawaz/tap/authsock-filter / authsock-warden / bump-semver / hyoui / jj-worktree / stable-which` が登録されている。新規追加もこれらの並びに合わせる。
+`dotfiles/darwin/default.nix` 内の `brews = [...]` には既に `kawaz/tap/authsock-filter / authsock-warden / bump-semver / hyoui / stable-which` が登録されている。新規追加もこれらの並びに合わせる。
 
 ### 追加忘れの徴候
 

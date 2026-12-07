@@ -30,15 +30,6 @@ git の癖で `jj restore` や revert 的操作をしがち。jj では `new` + 
 
 jj 管理リポジトリでは git コマンドを使わない。jj が管理する状態と不整合が起きる。**jj-guard** フックが jj 管理リポジトリでの git コマンド実行をブロックし、jj での代替を促す。
 
-## worktree 系ツールを避ける
-
-`git worktree add/remove` を `jj workspace add/forget` に置き換える shim **jj-worktree** があるため、Claude Code の EnterWorktree 等、内部で git worktree を呼ぶツールは jj workspace として自然に動作する。jj 管理リポジトリでも以下の worktree 機能は使用を避ける必要はない:
-
-- `EnterWorktree` / `ExitWorktree` — セッション内で隔離ワークスペースに切り替え
-- Agent ツールの `isolation: "worktree"` — サブエージェントを隔離 workspace で実行
-
-特に複数サブエージェントが同じファイルを編集する可能性がある場合は `isolation: "worktree"` を積極的に使う。
-
 ## パス指定なしの `jj commit` / `jj split`
 
 他セッションの未認識変更を巻き込む禁則。詳細と予防は reference の `vcs/jj-commit-basics`。

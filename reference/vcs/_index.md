@@ -18,8 +18,8 @@
   jj rebase, jj squash, jj duplicate, jj abandon, コミットの並べ替え, 過去コミットから消したい, filter-repo, ignore-immutable, 作業中の ws に change を入れる
 - [jj-recovery](jj-recovery.md) — op restore、bookmark 移動と push のハマりどころ、bookmark conflict、fork 追従。
   jj op restore, op log, push が拒否される, Refusing to move bookmark backwards, Name is conflicted, bookmark を消したい, upstream に追従
-- [jj-antipatterns](jj-antipatterns.md) — 読み取りスキャンの snapshot 事故、同一 workspace の共有、git コマンド混用、worktree ツール。
-  --ignore-working-copy, 複数リポを一括スキャン, jj restore, 並列エージェント, jj-guard, jj-worktree, isolation worktree
+- [jj-antipatterns](jj-antipatterns.md) — 読み取りスキャンの snapshot 事故、同一 workspace の共有、git コマンド混用。
+  --ignore-working-copy, 複数リポを一括スキャン, jj restore, 並列エージェント, jj-guard
 - [jj-colocate-setup](jj-colocate-setup.md) — colocate + 親ガード方式のレイアウト・新規作成・clone・旧方式からの移行・作業場所の使い分け。
   colocate, 親ガード, jj git init, リポを作る, リポを clone, agent-worktree, main への統合, artifacts workspace, 生成物をブラウザで見る, file track --include-ignored, jj git colocation enable, workspace で gh が動かない, not colocated
 - [jj-bare-workspace-setup](jj-bare-workspace-setup.md) — 旧方式のセットアップ・workspace・PR 手順・署名・トラブルシュート。

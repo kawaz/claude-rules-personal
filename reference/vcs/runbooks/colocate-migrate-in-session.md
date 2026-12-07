@@ -8,7 +8,7 @@ reference の `vcs/jj-colocate-setup` の「移行」を、そのリポを cwd �
 - clone では戻らないものがある。移行前に旧 `main/` で `git status --ignored --short | grep '^!!'` を取り、追跡外で必要なもの (`.envrc`、`*.local.code-workspace`、ローカル設定、外部から参照されるビルド成果物) を洗い出す。`.envrc` は copy しても `direnv allow` は自分でしない (kawaz に委ねる)
 - 外部 (launchd の unit、config の `binary_path`、symlink) がリポ内の生成物を指しているなら、移行直後はそのパスに実体が無い。走っているプロセスは退避後も動き続ける (開いた inode を持つ) が、再起動は失敗する。**再生成が終わるまで restart 系の操作を止める**
 - worker (Agent tool) は cwd を `main/` に固定して起動するので、移行中は走らせない。走行中の worker があれば完了・commit・push を待つ
-- 旧方式の `jj log -r 'remote_bookmarks()..'` には使い捨て agent workspace の空 commit や、旧 jj-worktree ツールのメタ JSON だけを持つ `default` workspace の commit が残っていることがある。中身を見て価値が無ければ退避先に残るままでよい (退避ディレクトリは消さない。削除は kawaz 判断)
+- 旧方式の `jj log -r 'remote_bookmarks()..'` には使い捨て agent workspace の空 commit や、メタ JSON だけを持つ `default` workspace の commit が残っていることがある。中身を見て価値が無ければ退避先に残るままでよい (退避ディレクトリは消さない。削除は kawaz 判断)
 
 ## 手順
 
