@@ -16,8 +16,8 @@
 
 ## 必要時に読む
 
-- [doc-proofreading](../doc-proofreading/_index.md) — 別エージェント (agy の neon / carbon やサブエージェント) に文書の校正・レビューを依頼する直前に必ず読む (手順、一時ディレクトリの実パス指定、依頼文テンプレート)。記憶でプロンプトを書かない。
-  校正, レビュー, 文書校正, agy, neon, carbon, 依頼文, テンプレート, 一時ディレクトリ, docs 校正, README, メモリ校正
+- [doc-proofreading](../doc-proofreading/_index.md) — 別エージェント (agy の neon / carbon やサブエージェント) に文書の校正・レビューを依頼する直前に読む (手順・書き出し先・依頼文テンプレート)。記憶でプロンプトを書かない。
+  校正, レビュー, 文書校正, agy, neon, carbon, 依頼文, テンプレート, 書き出し先, docs, README, メモリ, コード内コメント
 
 ## 連鎖
 
