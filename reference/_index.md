@@ -6,7 +6,7 @@
 ## エージェントの心得やユーザ特有文書
 
 - [delegation](delegation/_index.md) — サブエージェントに委譲する時 (worker 選定・移譲・入力量の見積り・作業順序・drift の立て直し) に読む。
-- [doc-proofreading](doc-proofreading/_index.md) — 別エージェント (agy の neon やワーカー) に文書の校正・レビューを依頼する時の手順、原則、依頼文テンプレート。
+- [doc-proofreading](doc-proofreading/_index.md) — 別エージェント (agy の neon / carbon やサブエージェント) に文書 (docs / README / メモリ / コメント等) の校正・レビューを依頼する直前に読む (手順、一時ディレクトリ、依頼文テンプレート)。
 - [design-spec](design-spec/_index.md) — 設計文書 (DR / プロトコル / 仕様) を書く・レビューする時に読む。
 - [session-state](session-state/_index.md) — 作業を新しいセッションへ引き継ぐ時に読む (既定は同 cwd に launch して send で渡すライブ引き継ぎ、clear / compaction 前は状態ファイル)。
 - [rules-authoring](rules-authoring/_index.md) — LLM ハーネスの rule / skill / reference / memory を書く・移す・改廃する時に読む。
