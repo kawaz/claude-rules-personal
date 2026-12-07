@@ -1,6 +1,6 @@
-# backend が転送ヘッダを real client と誤認するなら reverse proxy で全部剥がす
+# 転送ヘッダを誤認する backend には reverse proxy で全転送ヘッダを剥がす
 
-backend が `X-Forwarded-For` 等を本物の client 情報と取り違えて認可やログを誤る時は、Caddy の `reverse_proxy` で転送ヘッダを全部剥がして素の接続 (127.0.0.1 からの直接接続) に見せる。
+backend が `X-Forwarded-For` 等を実クライアント情報と取り違えて認可やログを誤る場合は、Caddy の `reverse_proxy` で転送ヘッダをすべて剥がし、127.0.0.1 からの直接接続として見せる。
 
 ```caddyfile
 reverse_proxy 127.0.0.1:8080 {
