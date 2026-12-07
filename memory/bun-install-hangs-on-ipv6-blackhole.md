@@ -38,7 +38,7 @@ bun add --registry http://127.0.0.1:4873 <pkg>
 # prefix だけ消すと相対値が残り CI の bun install が落ちる
 perl -pi -e 's#, "http://127\.0\.0\.1:4873/[^"]*\.tgz", \{#, "", {#g' bun.lock
 bun install --frozen-lockfile --offline   # "no changes" を確認
-grep -c 127.0.0.1 bun.lock                # 0 を確認してから commit
+rg -c --include-zero 127.0.0.1 bun.lock   # 0 を確認してから commit
 kill %1
 ```
 

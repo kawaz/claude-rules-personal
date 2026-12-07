@@ -81,7 +81,7 @@ kawaz の macOS 環境では **nix-darwin** で brew formula を宣言的に管�
 1. `~/.dotfiles/darwin/default.nix` を開く。
 2. `brews = [` 内の適切なグループ ("kawaz utilities" / "System tools" 等、既存の並びに合わせる) に `"kawaz/tap/<project>"` を 1 行追加する。
 3. dotfiles を通常手順で commit・push し、`darwin-rebuild switch` を適用する。
-4. 適用後、`brew list | grep <project>` で永続化を確認する。
+4. 適用後、`brew list | rg <project>` で永続化を確認する。
 
 既存例として、`dotfiles/darwin/default.nix` の `brews = [...]` には `kawaz/tap/authsock-filter`・`authsock-warden`・`bump-semver`・`hyoui`・`stable-which` が登録されている。新規追加もこれらに揃える。
 

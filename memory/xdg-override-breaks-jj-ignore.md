@@ -4,4 +4,4 @@
 
 - **予防**: `XDG_*` の上書きはシェルに export せず、対象コマンドの起動時だけ付ける (`env XDG_CONFIG_HOME=<dir> <cmd>`)。worker への委譲プロンプトにも「`XDG_*` を上書きしたシェルで `jj` / `git` を実行しない」と明記する
 - **戻し方**: 通常環境で `jj file untrack <path>...` (ディレクトリ指定可) を実行する。ディスク上のファイルは残り、ignore が効くため以後は取り込まれない (`jj op restore` は他の作業 snapshot まで巻き戻すため使わない)
-- **確認**: パス指定 commit を使っていれば取り込まれたファイルは commit に入らず作業コピーの change に残るだけ。`jj file list -r <rev> | grep <path>` で確認できる
+- **確認**: パス指定 commit を使っていれば取り込まれたファイルは commit に入らず作業コピーの change に残るだけ。`jj file list -r <rev> | rg <path>` で確認できる

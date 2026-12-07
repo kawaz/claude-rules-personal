@@ -11,7 +11,7 @@
 | JavaScript / Node | `await`, `Promise`, `EventTarget`, `AbortSignal`, `fs.watch` |
 | Python | `asyncio` (`await`, `wait_for`), `selectors`, `inotify_simple` |
 | Go | channel + `select`, `context.Done()`, `fsnotify` |
-| Claude Code 自身 | **Monitor tool** (`tail -f` + grep / inotify / WebSocket frame 等を event stream として扱える)、`Bash` tool の `run_in_background` + 完了通知 |
+| Claude Code 自身 | **Monitor tool** (`tail -f` + rg / inotify / WebSocket frame 等を event stream として扱える)、`Bash` tool の `run_in_background` + 完了通知 |
 | HTTP / API | Server-Sent Events (SSE) / WebSocket / long polling (server 側で blocking)。純粋なポーリングは最終手段 |
 
 event-driven を優先する理由:

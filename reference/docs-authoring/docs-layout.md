@@ -111,7 +111,7 @@ docs/
   - frontmatter は `title` / `status` / `category` / `created` が必要 (`created` と `title` はファイル名と見出しから補われる)。不足や不正値は plugin が補完・指摘する。
 - **他プロジェクトへ依頼する場合は相手プロジェクトの `docs/issue/` に書く** (自リポに書くと相手が見つけられない)。書いたセッションが相手リポでパスを絞って commit する (push は相手リポの決まりに従う)。
 - 想定する「相手プロジェクト」は kawaz 自身が管理するリポジトリに限定する。相手リポが `docs/issue/` 慣習を持っていない場合は、依頼自体を新ルール (`docs/issue/YYYY-MM-DD-<slug>.md`) で起票し、同時に「`docs/` 構造標準への移行依頼」を別 issue として相手リポに作成する。
-- 解決した issue は frontmatter の `status` を `resolved` か `discarded` にして `close_reason` を書く。plugin が `docs/issue/archive/<file>.md` へ移動し、過去経緯は `grep -r docs/issue/archive/` で参照できる。
+- 解決した issue は frontmatter の `status` を `resolved` か `discarded` にして `close_reason` を書く。plugin が `docs/issue/archive/<file>.md` へ移動し、過去経緯は `rg '<語>' docs/issue/archive/` で参照できる。
 - archive 移動の前に、内容に応じて `decisions/`、`runbooks/`、`journal/` に記録を残す ([knowledge-timing](knowledge-timing.md) を参照)。
 
 ### `journal/` と `findings/` の境界

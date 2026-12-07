@@ -151,8 +151,8 @@ textarea 確定後、`snapshot` から ref を取って `drop` する。drop 先
 `snapshot` の出力は 3000+ ref と巨大になるため、コンテナの accessible name で絞り込むと速い:
 
 ```bash
-playwright-cli -s="$AB" snapshot | grep -A 50 'form "Add a comment"'            # 旧 UI
-playwright-cli -s="$AB" snapshot | grep -A 30 'data-testid="comment-composer"'  # 新 UI
+playwright-cli -s="$AB" snapshot | rg -A 50 'form "Add a comment"'            # 旧 UI
+playwright-cli -s="$AB" snapshot | rg -A 30 'data-testid="comment-composer"'  # 新 UI
 ```
 
 ```bash
@@ -335,11 +335,11 @@ submit ボタン名は文脈ごとに異なる:
 ```bash
 # 新規コメント (URL から番号抽出)
 gh issue view N --repo owner/repo --json comments \
-  | jq -r '.comments[-1].body' | grep -F 'user-attachments/assets'
+  | jq -r '.comments[-1].body' | rg -F 'user-attachments/assets'
 # コメント編集
-gh api repos/owner/repo/issues/comments/NNN --jq .body | grep -F 'user-attachments'
+gh api repos/owner/repo/issues/comments/NNN --jq .body | rg -F 'user-attachments'
 # issue 本文編集
-gh issue view N --repo owner/repo --json body --jq .body | grep -F 'user-attachments'
+gh issue view N --repo owner/repo --json body --jq .body | rg -F 'user-attachments'
 ```
 
 成立を確認したら OUTPUT (`posted:` と URL 列) を組んで返す。

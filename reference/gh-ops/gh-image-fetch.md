@@ -42,7 +42,7 @@ issue・issue comment・PR・PR comment・release のすべてで使える。`bo
 gh api "repos/OWNER/REPO/issues/comments/CID" \
     -H "Accept: application/vnd.github.html+json" \
     --jq '.body_html' \
-  | grep -oE '<img [^>]*src="[^"]*"' \
+  | rg -o '<img [^>]*src="[^"]*"' \
   | sed 's/.*src="\([^"]*\)".*/\1/'
 
 # 2. 得た URL を即 curl (認証不要、5 分以内に実行)
@@ -69,13 +69,13 @@ README は専用 endpoint (`repos/{owner}/{repo}/readme`) を使う。`Accept: a
 # README の <img src> 一覧を取得
 gh api "repos/OWNER/REPO/readme" \
     -H "Accept: application/vnd.github.html" \
-  | grep -oE '<img [^>]*src="[^"]*"' \
+  | rg -o '<img [^>]*src="[^"]*"' \
   | sed 's/.*src="\([^"]*\)".*/\1/'
 ```
 
 抽出される URL は 3 パターンに分かれる。
 
-1. **`camo.githubusercontent.com/<hash>/<hex-encoded-url>`** — 外部 URL 画像の proxy URL。無認証 `curl` で直接取得でき、`max-age=31536000` (1 年)。**`data-canonical-src`** 属性に元 URL が残っているため、`grep -oE '<img [^>]*data-canonical-src="[^"]*"'` で元 URL も取れる。
+1. **`camo.githubusercontent.com/<hash>/<hex-encoded-url>`** — 外部 URL 画像の proxy URL。無認証 `curl` で直接取得でき、`max-age=31536000` (1 年)。**`data-canonical-src`** 属性に元 URL が残っているため、`rg -o '<img [^>]*data-canonical-src="[^"]*"'` で元 URL も取れる。
 2. **`github.com/OWNER/REPO/actions/workflows/.../badge.svg`** — GitHub 自身の endpoint。proxy を経由せずそのまま取得できる。
 3. **相対パス** (`./docs/foo.png` など) — readme API は展開しないため、`raw.githubusercontent.com/OWNER/REPO/{branch}/docs/foo.png` を組み立てて取得する (下記の経路 X)。
 

@@ -31,7 +31,7 @@ flowchart TD
 2. **真因を特定する** — マトリクス検証 (`for-all/rules/empirical-verification.md`) を行い、推測で結論しない。
 3. **真因が直せるなら直す** — 本筋の bug fix が第一選択。テストが表現する仕様を満たす実装に直す。
 4. **直せない・別 PR にする場合** — 以下をすべて満たす:
-   - `#[ignore = "<理由 + 追跡 ref>"]` で明示的に skip する (grep 可能にする)。
+   - `#[ignore = "<理由 + 追跡 ref>"]` で明示的に skip する (rg で検索可能にする)。
    - テスト自体は**意図を保ったまま**にする (入力と assert を一切変えない)。
    - 追跡 issue / DR を起票し、`#[ignore]` 文言にその ref を含める。
    - PR 説明・commit message に「テストを ignore に倒した、根治は `<ref>`」と明記する。

@@ -89,7 +89,7 @@ data protection keychain はログインセッション内でしか使えず、l
 
   ```bash
   fw="<app>/Contents/Frameworks/Electron Framework.framework/Electron Framework"
-  off=$(LC_ALL=C grep -aobF dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX "$fw" | head -1 | cut -d: -f1)
+  off=$(rg -a -o -b -F dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX "$fw" | head -1 | cut -d: -f1)
   dd if="$fw" bs=1 skip=$((off + 34)) count=1 2>/dev/null   # 1 なら RunAsNode が有効
   ```
 

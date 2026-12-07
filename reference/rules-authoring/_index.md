@@ -4,7 +4,7 @@ rule・skill・参照知識 (`reference/` / `memory/` / privacy) を書く・移
 
 - [classification](classification.md) — 常時ロード / skill / 参照知識の判定、3 層の書き先、本文の書き方、commit・push までの完結手順。
   rule を書く, skill を作る, どこに書く, 常時ロードが重い, skill か reference か, memory に書く, 知識を残す
-- [reference-layout](reference-layout.md) — トピックの階層化、分割粒度、スクリプト・テンプレ・図・runbook の同梱、索引で引けない時の grep フォールバック。
+- [reference-layout](reference-layout.md) — トピックの階層化、分割粒度、スクリプト・テンプレ・図・runbook の同梱、索引で引けない時の rg フォールバック。
   reference の構成, トピックを作る, 分割, scripts を同梱, templates, runbooks, 索引に載せない, 見つからない, rg で探す, 図を置く, assets, SVG
 - [index-conventions](index-conventions.md) — 索引エントリの書式と発火語、本文と索引の 1:1 整合、private 層の写し、`just lint-rules` の検査項目。
   _index.md, 索引, 発火語, 索引漏れ, lint-rules, FATAL, dead wikilink, .lint-external-slugs

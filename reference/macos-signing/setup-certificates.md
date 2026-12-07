@@ -51,7 +51,7 @@ Homebrew tap へ配信する場合は `HOMEBREW_TAP_DEPLOY_KEY` も必要。こ�
 set -euo pipefail
 REPO=kawaz/<product>
 
-IDENTITY=$(security find-identity -v -p codesigning | grep "Developer ID Application" \
+IDENTITY=$(security find-identity -v -p codesigning | rg "Developer ID Application" \
   | sed -E 's/^[[:space:]]*[0-9]+\)[[:space:]]+[0-9A-F]+[[:space:]]+"(.*)"$/\1/')
 TEAM_ID=$(printf '%s' "$IDENTITY" | sed -E 's/.*\(([A-Z0-9]+)\)$/\1/')
 [ -n "$IDENTITY" ] && [ "$IDENTITY" != "$TEAM_ID" ] || { echo "identity の切り出しに失敗"; exit 1; }
@@ -60,7 +60,7 @@ printf '%s' "$IDENTITY" | gh secret set APPLE_SIGNING_IDENTITY --repo "$REPO"
 printf '%s' "$TEAM_ID"  | gh secret set APPLE_TEAM_ID --repo "$REPO"
 ```
 
-`security find-identity -v -p codesigning | grep -c "Developer ID Application"` が 0 なら証明書自体が無いので、「Apple Developer Program 登録」へ進む。
+`security find-identity -v -p codesigning | rg -c --include-zero "Developer ID Application"` が 0 なら証明書自体が無いので、「Apple Developer Program 登録」へ進む。
 
 ### 2. 証明書 (Keychain のダイアログが 1 回出る)
 
@@ -74,9 +74,9 @@ security create-keychain -p "$KCPASS" "$KC"
 security import "$T/all.p12" -k "$KC" -P "$P1" -A >/dev/null
 
 # Developer ID Application 以外を落とす (下記「罠」参照)
-security find-identity -v "$KC" | grep -E '^\s+[0-9]+\)' | grep -v "Developer ID Application" \
+security find-identity -v "$KC" | rg '^\s+[0-9]+\)' | rg -v "Developer ID Application" \
   | awk '{print $2}' | while read -r h; do security delete-identity -Z "$h" "$KC" >/dev/null 2>&1 || true; done
-echo "残った identity: $(security find-identity -v "$KC" | grep -cE '^\s+[0-9]+\)') 件"   # 1 になるはず
+echo "残った identity: $(security find-identity -v "$KC" | rg -c --include-zero '^\s+[0-9]+\)') 件"   # 1 になるはず
 
 security export -k "$KC" -t identities -f pkcs12 -P "$P2" -o "$T/devid.p12"
 base64 -i "$T/devid.p12" | gh secret set APPLE_CERTIFICATE_BASE64 --repo "$REPO"
@@ -112,7 +112,7 @@ op item get "Apple Signing and Notarization" --fields label=<product 用のフ�
 
 ```bash
 V=$(pbpaste)
-printf '%s' "$V" | grep -qE '^[a-z]{4}-[a-z]{4}-[a-z]{4}-[a-z]{4}$' \
+printf '%s' "$V" | rg -q '^[a-z]{4}-[a-z]{4}-[a-z]{4}-[a-z]{4}$' \
   && printf '%s' "$V" | gh secret set APPLE_APP_SPECIFIC_PASSWORD --repo "$REPO" \
   || echo "App-Specific Password の形式ではありません"
 ```

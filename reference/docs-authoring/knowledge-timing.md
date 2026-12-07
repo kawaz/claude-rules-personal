@@ -29,7 +29,7 @@ flowchart TD
 | 運用上の再発可能性がある (手順化しておきたい) | `docs/runbooks/<topic>.md` |
 | 経緯・試行錯誤・ハマり所を残したい | `docs/journal/YYYY-MM-DD-<slug>.md` |
 
-複数該当する場合は複数に記録する。close 後の issue は `docs/issue/archive/` へ物理移動し、frontmatter の `close_reason` が残る。`INDEX.md` には載らないためメインコンテキストを圧迫せず、過去事例は `grep -r docs/issue/archive/` で探せる。
+複数該当する場合は複数に記録する。close 後の issue は `docs/issue/archive/` へ物理移動し、frontmatter の `close_reason` が残る。`INDEX.md` には載らないためメインコンテキストを圧迫せず、過去事例は `rg '<語>' docs/issue/archive/` で探せる。
 
 ## issue 運用の原則 (機械的処理は plugin に委譲)
 

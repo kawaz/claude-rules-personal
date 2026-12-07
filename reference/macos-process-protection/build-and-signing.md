@@ -110,7 +110,7 @@ M1〜M3 は 1 つでも欠けると他の保護が抜ける。署名の直後に
         com.apple.security.cs.allow-dyld-environment-variables \
         com.apple.security.cs.disable-library-validation \
         com.apple.security.cs.disable-executable-page-protection; do
-        if grep -qF "<key>$key</key>" <<<"$entitlements"; then
+        if rg -qF "<key>$key</key>" <<<"$entitlements"; then
           rm -f "$file"
           echo "$file ($arch): 保護を緩める entitlement $key がある" >&2
           return 1
