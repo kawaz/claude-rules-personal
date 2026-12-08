@@ -4,7 +4,7 @@
 
 ## 対象と対象外
 
-- **要サニタイズ (public に出るもの)**: public リポジトリ (`kawaz/*`) に入るコミットメッセージ・PR タイトル / 本文・docs / README / journal / handoff・コードコメント・識別子 (変数名・関数名) の一切
+- **要サニタイズ (public に出るもの)**: public リポジトリ (`kawaz/*` のうち public のもの) に入るコミットメッセージ・PR タイトル / 本文・docs / README / journal / handoff・コードコメント・識別子 (変数名・関数名) の一切
 - **対象外**: private リポジトリ (業務リポジトリ・private な overlay リポジトリ・private な個人リポジトリ)、ローカル配備ファイル (`~/.claude*/`)、セッション内の会話・思考、ユーザが明示的に含有を許可した場合
 
 private リポジトリを public 化する時は、その時点で中身を通しで検査する (private の間は気にする必要はない)。
