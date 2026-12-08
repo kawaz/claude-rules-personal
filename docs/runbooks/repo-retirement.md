@@ -50,7 +50,7 @@ flowchart LR
 
 4. **参照元の一括更新**
    ```bash
-   # ローカルの全 kawaz リポを旧リポ名 / 旧プラグイン名で横断 grep
+   # ローカルの全 kawaz リポを旧リポ名 / 旧プラグイン名で横断検索 (rg)
    rg -l '{旧リポ名}|{旧プラグイン名}' ~/.local/share/repos/github.com/kawaz/*/main
    ```
    主な更新対象:
@@ -75,7 +75,7 @@ flowchart LR
 | 症状 | 原因 | 対処 |
 |---|---|---|
 | archive 後に知見の移送漏れに気づいた | 手順 1 を飛ばして archive した | `gh repo unarchive` で一時解除し、移送後に再 archive する |
-| 他リポの CI が旧プラグイン名で install 失敗する | 手順 4 の参照更新が漏れている | 旧名で全リポを grep し直して更新する |
+| 他リポの CI が旧プラグイン名で install 失敗する | 手順 4 の参照更新が漏れている | 旧名で全リポを rg で検索し直して更新する |
 | brew 配布物で `command not found` が後から発生する | `homebrew-tap` や dotfiles に旧名が残っている | tap formula と dotfiles の brews リストを新名に更新する |
 
 ## 関連

@@ -32,7 +32,7 @@
 
 3. **marketplace / `plugins.json` の参照整合**
    ```bash
-   # 旧プラグイン名 (rename 前の名前) が残っていないか横断 grep
+   # 旧プラグイン名 (rename 前の名前) が残っていないか横断検索 (rg)
    rg -n '{旧プラグイン名の候補}' ~/.local/share/repos/github.com/kawaz/*/main/.claude-plugin/marketplace.json \
       ~/.local/share/repos/github.com/kawaz/claude-rules-personal/main/for-all/plugins.json
    ```
@@ -76,7 +76,7 @@
 8. **open issue の偏在確認**
    ```bash
    for d in ~/.local/share/repos/github.com/kawaz/*/main; do
-     n=$(ls "$d/docs/issue"/*.md 2>/dev/null | grep -v INDEX | wc -l | tr -d ' ')
+     n=$(ls "$d/docs/issue"/*.md 2>/dev/null | rg -v INDEX | wc -l | tr -d ' ')
      [ "${n:-0}" -gt 10 ] && echo "triage フラグ ($n 件): $d"
    done
    ```
@@ -88,7 +88,7 @@
 |---|---|---|
 | `gh repo view` が全リポで空になる | `GH_CONFIG_DIR` の面がズレて認証先が異なる | 個人用・業務用の面を確認して再実行する |
 | `lint-rules` が FATAL になる | rule や参照知識の構造規約違反 | 本 runbook ではなく該当 rule・参照ファイルを修正する |
-| workflow grep が誤検出する | `on: push` に paths filter が付いた正常型を拾っている | `release.yml` を目視し、tag 待ちか `VERSION` 起動か判別する |
+| workflow の rg 検索が誤検出する | `on: push` に paths filter が付いた正常型を拾っている | `release.yml` を目視し、tag 待ちか `VERSION` 起動か判別する |
 
 ## 関連
 
