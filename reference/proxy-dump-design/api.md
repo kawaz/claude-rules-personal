@@ -77,7 +77,7 @@
 
 `start` に `follow: true` を指定すると単発応答ではなく接続を維持し、`index.jsonl` へ追記されるイベントをそのまま流す (SSE または NDJSON)。クライアント切断時は `reason: "disconnected"` で dump を停止し、timeout や上限到達時は `stop` イベントを送出してから接続を閉じる。
 
-- **follow 時もファイル書き込みを基準にする**: dump の意味を変えず、接続側はビューとして扱う。容量計数はファイル書き込み規則に従う ([capacity](capacity.md))
+- **follow 時もファイルは常に書く** (`persist: false` の場合は後述の一時スプール): dump の意味を変えず、接続側はビューとして扱う。容量計数はファイル書き込み規則に従う ([capacity](capacity.md))
 - **`embed: "bodies"`**: メタ JSON と body をイベントへ同梱する。未指定時はファイル名のみ流し、HTTP 一般形では `GET dump/{dump_id}/{file}` で取得する。`embed` で送る本文もファイル書き込み計数の範囲内とし、書き込めない本文は流さない
 - **背圧制御**: 遅い購読者によって proxy を停滞させない。送信バッファが溢れたら接続を切断し `reason: "lagged"` で dump を停止する (滞留した購読者がプロセスメモリに本文を抱え続ける事故を防ぐ)
 - HTTP 書き込み系を持たない構成では、CLI (`dump start --follow`) が制御ソケット越しに標準出力へイベントを流し、`Ctrl-C` で停止する形が同義になる

@@ -8,9 +8,11 @@
 flowchart TD
     A["{repo}/ 直下を確認"] --> B{"{repo}/main/.git と {repo}/main/.jj が両方ディレクトリか?"}
     B -- "はい" --> C["colocate + 親ガード (新標準): jj-colocate-setup.md"]
-    B -- "いいえ" --> D{"{repo}/.jj が存在するか?"}
+    B -- "いいえ" --> D{"{repo}/.jj が実体で {repo}/main/.git が無いか?"}
     D -- "はい" --> E["git bare + jj workspace (旧方式): jj-bare-workspace-setup.md"]
-    D -- "いいえ" --> F["git bare + worktree (git 専用): git-worktree-setup.md"]
+    D -- "いいえ" --> G{".jj が無いか?"}
+    G -- "はい" --> F["git bare + worktree (git 専用): git-worktree-setup.md"]
+    G -- "いいえ" --> H["表のどれにも該当しない"]
 ```
 
 | 判定 | 方式 | 開くファイル |

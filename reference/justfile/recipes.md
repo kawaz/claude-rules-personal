@@ -21,7 +21,7 @@ ls -lt ~/.local/share/repos/github.com/kawaz/*/main/justfile | head
 
 ## recipe の本文はコマンドの列挙と依存で組む
 
-recipe は「1 行 1 コマンドの列挙」と `deps` の連鎖で組む。shebang (`#!/usr/bin/env bash`) 付きのスクリプト本文や、`if`・ループ・パイプの複雑な組み立ては recipe に書かない。条件分岐や複数段の処理が必要なら**コマンド側** (kawaz 製 CLI の subcommand、または `scripts/` 配下の実行ファイル) に切り出し、recipe からは 1 行で呼ぶ (例: `check-version-bumped` は `bump-semver vcs ...` を呼ぶ)。
+recipe は「1 行 1 コマンドの列挙」と `deps` の連鎖で組む。shebang (`#!/usr/bin/env bash`) 付きのスクリプト本文や、`if`・ループ・パイプの組み立ては recipe に書かない。条件分岐や複数段の処理が必要なら**コマンド側** (kawaz 製 CLI の subcommand、または `scripts/` 配下の実行ファイル) に切り出し、recipe からは 1 行で呼ぶ (例: `check-version-bumped` は `bump-semver vcs ...` を呼ぶ)。
 
 justfile の役割は「何をどの順に走らせるか」を一覧できることにあり、中にスクリプトが肥大化すると依存の全体像が追いにくくなる。
 

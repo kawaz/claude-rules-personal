@@ -46,7 +46,7 @@ bash ~/.local/share/repos/github.com/kawaz/claude-rules-personal/main/reference/
 
 ### 料金の見方
 
-- **公式単価**: [X Search](https://docs.x.ai/developers/tools/x-search) は取得投稿 1000 件あたり **$5** ($0.005/件)、ユーザプロフィール 1000 件あたり **$10** ($0.01/件)。重複取得は取得回数分計上され、thread fetch では親・引用・返信も含まれる。[grok-4.7](https://docs.x.ai/developers/models/grok-4.7) は 20 万 prompt tokens 未満で入力 $2 / MTok・出力 $6 / MTok (cached input $0.50 / MTok)、20 万以上で入力 $4 / MTok・出力 $12 / MTok。画像・動画理解は別途 image tokens を加算。見積もりには `usage.server_side_tool_usage_details.x_posts_fetched` / `x_users_fetched` と `usage.input_tokens` / `cached_tokens` / `output_tokens` を使う
+- **公式単価**: [X Search](https://docs.x.ai/developers/tools/x-search) は取得投稿 1000 件あたり **$5** ($0.005/件)、ユーザプロフィール 1000 件あたり **$10** ($0.01/件)。重複取得は取得回数分計上され、thread fetch では親・引用・返信も含まれる。[grok-4.7](https://docs.x.ai/developers/models/grok-4.7) は 20 万 prompt tokens 未満で入力 $2 / MTok・出力 $6 / MTok (cached input $0.50 / MTok)、20 万以上で入力 $4 / MTok・出力 $12 / MTok。画像・動画理解は別途 image tokens を加算。見積もりには `usage.server_side_tool_usage_details.x_posts_fetched` / `x_users_fetched` と `usage.input_tokens` / `usage.input_tokens_details.cached_tokens` / `usage.output_tokens` を使う
 - **実測 (2026-11-08、unstable、`grok-4.7`、`max_turns: 2`)**:
   - 話題検索: 入力 46,164 tokens (うち cached 28,032)、出力 4,486 tokens、42 投稿 → **$0.287196** (トークン $0.077196 + 投稿 $0.21、`cost_in_usd_ticks: 2871960000`)
   - 動画理解: 入力 25,908 tokens (うち cached 9,600)、出力 2,948 tokens、4 投稿 → **$0.075104** (トークン $0.055104 + 投稿 $0.02、`cost_in_usd_ticks: 751040000`)
