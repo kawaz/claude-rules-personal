@@ -11,7 +11,7 @@
 
 ## `$` の操作（op event）
 
-`e` は対応する `$` 呼び出しの引数、戻り値は `{ value }` または `{ deny }` である。すべて modifying（引数書き換え）・instead（`{ value }` で代答 / `{ deny }`）・after（`value` 差し替え）が有効で、呼び出し元の hook 自身はスキップされる（`next.origin` が呼び出し元）。model に届くのは、model が読む定義を登録する op の引数を書き換えた場合と `tool.list` の戻り値を変えた場合のみである。
+`e` は対応する `$` 呼び出しの引数、戻り値は `{ value }` または `{ deny }` である。すべて modifying（引数書き換え）・instead（`{ value }` で代答 / `{ deny }`）・after（`value` 差し替え）が有効で、呼び出し元の hook 自身はスキップされる（`next.origin` が呼び出し元）。model に届くのは、model が読む定義を登録する op の引数を書き換えた場合と `tool.list` の戻り値を変えた場合のみである。代表的なものを挙げる。
 
 | event | `e` | `value` | 書き換え | model に届く | 備考 |
 |---|---|---|---|---|---|

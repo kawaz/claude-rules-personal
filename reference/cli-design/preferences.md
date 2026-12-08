@@ -43,6 +43,6 @@
 
 - CLI ツールは completion 出力機能を持つべき (`*.plugin.zsh` で提供可能)。
 - コンテキストに応じた過不足ない補完にする。
-- **実装 (option parser / 振る舞い)・`--help` テキスト・completion 定義の 3 者を同期保守する**。実装や `--help` を変えたら (option の追加・削除、引数仕様変更) completion 定義も同時に追従させ、completion 追加時も `--help` の出力と齟齬がない状態を保つ。
+- **実装 (option parser / 振る舞い)・`--help` テキスト・completion 定義の 3 者を同期保守する**。実装を変更したら `--help` と completion 定義を、`--help` を変更したら (option の追加・削除、引数仕様変更) completion 定義を必ず同時に追従させ、completion 追加時も `--help` の出力と齟齬がない状態を保つ。
 
 好みの具体例は `kawaz/*/*.plugin.zsh` があるリポジトリを参照。

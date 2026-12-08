@@ -68,12 +68,17 @@ sequenceDiagram
     Agy-->>Caller: init (conversation_id)
     Caller->>Agy: {"event":"user","message":{"content":"依頼 1"}}
     Agy-->>Caller: step_update (text_delta / usage) ...
+    Agy->>Store: 依頼ごとに会話を書き込む (中断してもロールバックされない)
     Agy-->>Caller: result (累計 usage / status)
     Caller->>Agy: {"event":"user","message":{"content":"依頼 2"}}
-    Note over Caller,Agy: 中断は本体 / プロセスグループへ SIGINT/SIGTERM (約 40ms で interrupted)
-    Agy-->>Caller: result
-    Caller->>Agy: stdin EOF (残り依頼を処理して正常終了)
-    Agy->>Store: 会話状態を保存
+    alt 標準入力を閉じる
+        Caller->>Agy: stdin EOF
+        Agy-->>Caller: result (実行中・キュー済みの依頼を処理して正常終了)
+    else 中断
+        Caller->>Agy: 本体 / プロセスグループへ SIGINT/SIGTERM
+        Agy-->>Caller: result (約 40 ms で interrupted、終了コード 1)
+        Note over Caller,Agy: キュー済みの未開始依頼は処理されない
+    end
     Note over Caller,Store: 再開時は --conversation <ID> で新プロセス起動 (同一 ID の同時オープンは厳禁)
 ```
 

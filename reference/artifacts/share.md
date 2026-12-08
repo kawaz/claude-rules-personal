@@ -41,7 +41,7 @@ artifacts-share: 14 ファイル (ビューアと一覧を含む) を上げた (
 - 引数は `<ディレクトリ> [<期限>]`。期限は `1d` / `3d` / `7d` から選び、**省略時は `3d`** (週末をまたいでも残る長さ。延長は `sync` で行う)
 - stdout には JSON 1 行 `{updated_at, uuid, ttl, path, url, viewer_url}` のみ出力される (進捗と注意は stderr)。`uuid` を `sync` / `prune` に渡し、`jq -r .viewer_url` / `jq -r .url` / `jq -r .uuid` で抽出する
 - `--dry-run` でも一時ディレクトリでビューアと一覧を生成して破棄し、予定一覧に `dirview.html` と `dirview-list.json` を表示する
-- 相対パス指定可。`realpath` で正規化した結果が `~/.local/share/repos/github.com/<owner>/<repo>/artifacts/<整理用ディレクトリ>/` 配下であり、かつ `<owner>` が設定の `owners` に含まれる場合のみ許可される。`artifacts/` 直下 (`.jj` や `.gitignore` がある)、リポジトリルート、worktree (`main/` 等)、ドット始まりディレクトリ配下は拒否される
+- 相対パス指定可。`realpath` で正規化した結果が `~/.local/share/repos/github.com/<owner>/<repo>/artifacts/<整理用ディレクトリ>/` 配下であり、かつ `<owner>` が設定の `owners` に含まれる場合のみ許可される。`artifacts/` そのもの (`.jj` や `.gitignore` がある)、リポジトリルート、worktree (`main/` 等)、ドット始まりディレクトリ配下は拒否される
 - ディレクトリ構造はそのまま保持されるため、HTML から相対パスで参照する CSS・JS・画像もそのまま動作する
 - 同じディレクトリに `new` を繰り返すと毎回新しい UUID と URL が発行される (旧 URL も期限まで残る)
 

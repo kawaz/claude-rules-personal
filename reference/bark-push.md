@@ -38,7 +38,7 @@ curl -sL --post302 https://bark.kawaz-mbp.kawaz.jp/bark-admin/push \
 
 - **管理 UI**: `https://bark.kawaz-mbp.kawaz.jp/bark-admin/` (一覧・タグ編集・退役・テスト送信・端末追加)
 - **端末の追加**: UI の「デバイス追加」でタグ (`owner`, `family` 等) と暗号化の有無を指定し招待 QR を発行する。招待は再利用可能で、端末が読み取るたびに使い切り登録トークン (有効期限 24 時間、登録済み端末の再登録は期限後も可) と端末固有の暗号化キーが発行される。案内ページは「サーバ追加 → 受信確認通知のタップ → 暗号化キーの貼り付けと確認通知タップ」の 3 段階を自動検出して誘導する。登録時は招待タグに加えて自動タグ (`name` / `os`: 端末種別 `iphone` / `ipad` / `mac` / `android` と OS、`lang`、Tailscale 利用時は `ts_user`) が付与され、名前は後から詳細画面で変更できる
-- **エンドツーエンド暗号化 (AES-256-GCM)**: 暗号化キー登録済み端末へは `/bark-admin/push` が自動暗号化して送信するため送信側の対応は不要
+- **暗号化 (AES-256-GCM)**: 暗号化キー登録済み端末へは `/bark-admin/push` が自動暗号化して送信するため送信側の対応は不要
   - 暗号化によって内容を秘匿する対象は `bark-server` と APNs である。送信側〜`bark-admin` 間は平文 (TLS 保護) で、`bark-admin` が登録簿に鍵を保持する
   - 鍵は tailnet 内の誰でも読める (`GET /bark-admin/api/devices/:id` が返す。`bark-admin` に認証はなく到達制限は tailnet のみ)。tailnet 内の他ホストから通知内容を隠す用途ではない
   - `id` を付けた通知では置換・削除制御のため `id` のみ平文で `bark-server` へ渡る。秘匿すべき値を `id` に含めない

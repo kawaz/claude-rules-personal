@@ -15,7 +15,7 @@
 
 ## 成果物の書き方
 
-- [testing](testing/_index.md) — テストの考え方・網羅観点・仕様コメント・flaky 対処。
+- [testing](testing/_index.md) — テストの考え方・網羅観点・仕様コメント・flaky 対処 (テストに限らず、コードを書く・修正する・設計する時も読む)。
 - [docs-authoring](docs-authoring/_index.md) — `docs/` 配下の配置・テンプレート・翻訳ペア・`QUESTIONS.md` 運用。
 - [webui-structure](webui-structure.md) — kawaz 製 webui の構成・コンポーネント・画面設計 (dialog・modal・状態表現)。
 - [modern-web-guides](modern-web-guides.md) — HTML / CSS / JS の UI 実装前に引くモダン仕様ガイド (dialog・popover・a11y)。
@@ -61,4 +61,4 @@
 - [tailscale-exit-node](~/.local/share/repos/github.com/kawaz/privacy-personal/main/reference/tailscale-exit-node.md) — auditor の exit node 設定と DNS の注意点。
 - [anthropic-agreements](~/.local/share/repos/github.com/kawaz/privacy-personal/main/reference/anthropic-agreements/_index.md) — Anthropic との個別規約控えと利用条件。
 - [family](~/.local/share/repos/github.com/kawaz/privacy-personal/main/reference/family.md) — 家族の呼び名と定例予定。
-- [contacts](~/.local/share/repos/github.com/kawaz/privacy-personal/main/reference/contacts/_index.md) — 取引先・関係者の名簿と連絡先。
+- [contacts](~/.local/share/repos/github.com/kawaz/privacy-personal/main/reference/contacts/_index.md) — 取引先・関係者の名簿と連絡先 (メールを送る・宛先や担当者を確認する時に読む)。

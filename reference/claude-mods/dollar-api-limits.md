@@ -23,7 +23,7 @@
 
 - プロセス終了後に出力をまとめて返す。`env` は host プロセス環境の上にマージされる（`spawn` も同様）。
 - stdout / stderr は各先頭 4 MiB 上限（超過時は `isStdoutTruncated` / `isStderrTruncated`）。
-- `timeoutMs` は既定 30 秒・最大 10 分。バックグラウンドに残って stdio を開き続ける子がいると timeout まで返らない。実測: stdio を ignore して detached で孫プロセスを起動し即終了する子なら孫を待たずに返却（25〜26 ms、2 回。孫が turn 後も生存していたことを 1 回確認）。
+- `timeoutMs` は既定 30 秒・最大 10 分。バックグラウンドに残って書き続ける子がいると timeout まで返らない。実測: stdio を ignore して detached で孫プロセスを起動し即終了する子なら孫を待たずに返却（25〜26 ms、2 回。孫が turn 後も生存していたことを 1 回確認）。
 - git 実行時は repo hooks が無効化される。signal で終了した子は `exitCode: 1`（実測）。
 
 ### `$.process.spawn({ argv, cwd, env, input })`
@@ -55,7 +55,7 @@
 
 - **1 hook あたりの予算**: hook 自身のコード実行時間の上限（`HookBudget.ms`）は JIT の無い build で 40 秒、それ以外で 10 秒。実行時の値は `next.budget.ms` で読む。2.1.339（macOS arm64）は 40000 で、2.1.337 は 10000（実測）。`$` 呼び出しと `next(e)` の待機時間は計測対象外だが、`$.clock.sleep` は計測される。実測では `$.process.run` の 40 秒待機や during 配置での `next(e)` 20 秒保留は予算超過しなかった。
 - **JIT なしの実行速度（2.1.339 から）**: mod 自身のコードは JIT なしで走る。同じ計算を `session.start` hook で測ると、再帰の fib(32) が 11 ms → 146 ms（約 13 倍）、剰余の loop 2000 万回が 117 ms → 242 ms（約 2 倍）、`JSON.stringify` + `parse` 20 万回が 86 ms → 102 ms、100 万個の文字列の join / split が 150 ms → 190 ms（2.1.337 → 2.1.339 実測）。関数呼び出しの多い重い計算は `$.process.run` か `$.wasm.compile` に出す。
-- **module 内の素の Promise 待機（2.1.337 実測、予算 10 秒の版）**: その hook 自身が開始した `$` 呼び出しが未決の間は計測されないが、別 hook の処理完了を待つ素の Promise は計測される。実測（`command.run`・`tool.call`、claude-ccmsg の findings `2026-12-05-process-open-stdio` / `2026-12-07-pipe-stage3`）: 同一 hook 内で始めた `$.process.read` ループが解決する Promise の 12 秒待機は超過しなかったが、`session.start` hook が始めた読み取りループが解決する Promise を `tool.call` hook で待つと予算の 10 秒で `hook failed closed` になった。常駐子プロセスとのやり取りを別 hook から待つ場合は、待機時間を予算（10 秒の build を含めるなら 10 秒）より十分短く設計する。
+- **module 内の素の Promise 待機（2.1.337 実測、予算 10 秒の版）**: その hook 自身が開始した `$` 呼び出しが未決の間は計測されず、そうでなければ計測される（例: 別 hook が開始した処理の完了を待つ Promise）。実測（`command.run`・`tool.call`、claude-ccmsg の findings `2026-12-05-process-open-stdio` / `2026-12-07-pipe-stage3`）: 同一 hook 内で始めた `$.process.read` ループが解決する Promise の 12 秒待機は超過しなかったが、`session.start` hook が始めた読み取りループが解決する Promise を `tool.call` hook で待つと予算の 10 秒で `hook failed closed` になった。常駐子プロセスとのやり取りを別 hook から待つ場合は、待機時間を予算（10 秒の build を含めるなら 10 秒）より十分短く設計する。
 - **超過時の挙動（実測）**: `$.clock.sleep` で予算より長く待つ `tool.call` hook は、予算の時点で打ち切られる。`.catch` が無ければ 2.1.337 では `tool.call hook skipped: ran past its 10s budget` となってスキップされ core へフォールバックする（`$.tool.register` の tool なら許可ダイアログが出て Yes で `no tool.call hook answered`）。`.catch` があればその handler が `next.error: { kind: 'timeout', budget: <catchMs> }` で呼ばれ、debug log は `hook failed closed: <plugin>: errorKind=HooksError ... (tool.call; its .catch answered)`。handler の猶予（`HookBudget.catchMs`、`next.budget.ms`）は 2.1.339 で 15000、2.1.337 で 1000（2.1.339 は 40.0 秒、2.1.337 は 10.0 秒で handler が呼ばれた）。signal を無視して走り続けると debug log に `hook overran: <plugin>: still running 5000ms after its budget ran out; ignores its signal` が出る。
 - **ユーザー Esc 中断（実測）**: hook が `$.process.run` を待つ間に Esc が押されると、`$.process.run` は `aborted` で即 reject して子が kill され、`next.signal.aborted` が `true`、`turn.complete` は `reason: 'aborted'` になる。
 - **その他**: `$.clock.every` 等の callback から呼んだ `$` は同 plugin の `*` hook には現れない（実測）。plugin の reload・削除後も残存して走っている hook からの `$.agent.register` は拒否される。

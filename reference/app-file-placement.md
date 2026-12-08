@@ -7,21 +7,21 @@
 ```mermaid
 flowchart TD
     Q1["人が手で編集する宣言的な設定か?"]
-    Q2["消えても再生成でき、再構築コストも許容できるか?"]
-    Q3["ログインセッション終了や再起動で消えてよいか?"]
+    Q2["消えても再生成でき、いつ消されても正しく動き、再構築コストも許容できるか?"]
+    Q3["ログインセッションに寿命が縛られる file object (socket・pid・lock 等) か?"]
     Q4["失うと取り返せないユーザ資産か?"]
     C["config (XDG_CONFIG_HOME)"]
     CA["cache (XDG_CACHE_HOME)"]
-    R["runtime (XDG_RUNTIME_DIR / 代替)"]
+    R["runtime (XDG_RUNTIME_DIR / 代替、無ければ state)"]
     D["data (XDG_DATA_HOME)"]
     S["state (XDG_STATE_HOME)"]
 
     Q1 -->|はい| C
-    Q1 -->|いいえ| Q2
-    Q2 -->|はい| CA
-    Q2 -->|いいえ| Q3
+    Q1 -->|いいえ| Q3
     Q3 -->|はい| R
-    Q3 -->|いいえ| Q4
+    Q3 -->|いいえ| Q2
+    Q2 -->|はい| CA
+    Q2 -->|いいえ| Q4
     Q4 -->|はい| D
     Q4 -->|いいえ| S
 ```

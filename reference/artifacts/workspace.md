@@ -33,7 +33,7 @@ caddy-app-proxy (`kawaz/caddy-app-proxy` の `Caddyfile` sandbox block) が Host
 
 - Host は `artifacts-` に続く**最初の `-` で owner と repo に分割される** (owner にハイフンを含まない前提、repo はハイフン可)。repo 名に `.` を含むリポジトリ (`kuu.mbt` 等) はホスト名ラベルの制約により現状未対応
 - tailnet 内からのみ到達可能 (`tailnet_only`)。ACME ワイルドカード証明書を使うため DNS 操作や証明書発行は不要
-- `tmpspace.net` 側は**非信頼コンテンツ用の sandbox site** であり、`kawaz.jp` 側のアプリ群とは eTLD+1 が異なるため cookie・passkey・storage を共有しない。リポジトリ単位で origin も分離されるため生成物同士も隔離される
+- `tmpspace.net` 側は**非信頼コンテンツ用の sandbox site** であり、`kawaz.jp` 側のアプリ群とは eTLD+1 が異なるため cookie・passkey・storage を共有せず、生成物の JS が信頼アプリへ届かない。リポジトリ単位で origin も分離されるため生成物同士も隔離される
 - ドットパス (`/.jj/`、`/.gitignore`、`/foo/.secret`) は 404 となり一覧にも現れない
 - `Cache-Control: no-cache` のため、ファイル更新後はブラウザのリロードのみで反映される (Caddy の reload 不要)
 

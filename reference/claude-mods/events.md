@@ -166,19 +166,18 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-  subgraph Clear["/clear (2.1.299 / 2.1.333)"]
-    C1["command.run (clear)"] --> C2["session.load (messages: [])"]
-    C2 --> C3["classic.SessionEnd (旧id)"]
-    C3 --> C4["session.end (clear, 旧id)"]
-    C4 --> C5["classic.SessionStart (clear, 新id)"]
-    C5 --> C6["command.run resolve"]
+  subgraph Clear["/clear (2.1.299、session.load は 2.1.333)"]
+    C1["command.run (clear)"] --> C2["classic.SessionEnd (旧id)"]
+    C2 --> C3["session.end (clear, 旧id)"]
+    C3 --> C4["classic.SessionStart (clear, 新id)"]
+    C4 --> C5["command.run resolve"]
+    CL["session.load (messages: [])"] -.->|"2.1.333。classic.SessionEnd との前後は未確認"| C3
   end
-  subgraph Resume["/resume sid (2.1.299 / 2.1.333)"]
-    R1["command.run (resume)"] --> R2["session.load (id)"]
-    R2 --> R3["classic.SessionEnd (旧id)"]
-    R3 --> R4["session.end (resume, 旧id)"]
-    R4 --> R5["classic.SessionStart (resume, 再開id)"]
-    R5 --> R6["command.run resolve"]
+  subgraph Resume["/resume sid (2.1.299)"]
+    R1["command.run (resume)"] --> R2["classic.SessionEnd (旧id)"]
+    R2 --> R3["session.end (resume, 旧id)"]
+    R3 --> R4["classic.SessionStart (resume, 再開id)"]
+    R4 --> R5["command.run resolve"]
   end
   subgraph Compact["/compact (2.1.299)"]
     M1["command.run (compact)"] --> M2["session.compact (manual)"]

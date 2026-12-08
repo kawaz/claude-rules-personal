@@ -10,7 +10,7 @@
 
 - **何か**: Apple の SoC に内蔵された独立したセキュリティ用プロセッサ。
 - **目的**: 秘密鍵を OS からも取り出せない場所に置いて使う。
-- **仕組み**: 鍵を SE 内で生成し、署名や鍵共有だけを SE が実行する。楕円曲線は P-256 のみ (ECDSA と ECDH)。macOS 26 / iOS 26 以降は CryptoKit から ML-KEM (768、1024) と ML-DSA (65、87) の鍵も SE に作成できる。外に出るのはその SE でしか復号できない暗号化済み blob のみで、アクセス制御 (Touch ID など) も SE が強制する。**SE の鍵種 選定判断基準日: 2026-12-05**
+- **仕組み**: 鍵を SE 内で生成し、署名や鍵共有だけを SE が実行する。楕円曲線は P-256 のみ (ECDSA と ECDH)。macOS 26 / iOS 26 以降は CryptoKit から ML-KEM (768、1024) と ML-DSA (65、87) の鍵も SE に作成できる。外に出るのはその SE でしか復号できない暗号化済み blob のみで、アクセス制御 (Touch ID など) も SE が強制する。**SE の鍵種 選定判断基準日: 2026-12-05** (選定を変えたらこの日付と根拠も一緒に更新する)
   - **PQC 鍵のアクセス制御と保護クラス**: ML-KEM・ML-DSA の SE 鍵も P-256 鍵と同じく `biometryCurrentSet` 付きで作成でき、保護クラスは `AfterFirstUnlock` / `WhenUnlocked` の両方に対応する。`biometryCurrentSet` 鍵を UI が出せない文脈で使うと `LAError.notInteractive` (-1004) で失敗する点も P-256 と同じ (観測: M1 Max、macOS 26.5.2、2026-12-05。cache-warden-dev の `docs/findings/2026-12-05-pqc-se-and-hybrid-survey.md`)。画面ロック中に使えるかは未観測。
   - **ML-KEM 鍵の制約**: SE の ML-KEM 鍵でできる操作は decapsulate のみで、ECDH に相当する操作はない。そのため固定相手の公開鍵との ECDH で値を作る構造 (cw のデバイス要素 D や Touch ID スロット) は、`alg` を差し替えるだけでは移行できない。また SE の ML-KEM 鍵は CryptoKit の HPKE へ直接渡せない (CryptoKit の HPKE が持つ耐量子 KEM は X-Wing = ML-KEM-768 + X25519 のみで、SE 版 X-Wing は存在しない。一次資料: CryptoKit SDK interface と Apple 公式文書)。
 - **保証**: 鍵はその Mac の外では使えない。ディスクを丸ごと盗まれても鍵は複製できない。

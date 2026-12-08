@@ -11,7 +11,7 @@ flowchart TD
     P -->|"ask"| ASK["ユーザ確認"]
     P -->|"完全一致 allow (ワイルドカードなし)"| ALLOW["実行許可 (classifier をスキップ)"]
     P -->|"該当なし / 広い allow (Bash(*) 等)"| RO{"read-only / cwd 内の自動承認?"}
-    RO -->|"はい (classifyAllShell: true を除く)"| ALLOW
+    RO -->|"はい"| ALLOW
     RO -->|"いいえ"| CL["classifier 審査"]
     ENV["autoMode.environment (前提知識 21 slot)"] -.-> CL
     TR["transcript (ユーザ発言 + 書き込み系 tool call)"] -.-> CL
@@ -23,6 +23,8 @@ flowchart TD
     EX -->|"はい"| ALLOW
     EX -->|"いいえ"| DENY
 ```
+
+`autoMode.classifyAllShell: true` は全シェル実行を classifier 経由にする (図のどの段で効くかは未確認)。
 
 ### classifier が読むもの
 
