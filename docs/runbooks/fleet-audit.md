@@ -51,7 +51,7 @@
    rg -l -A3 'on:\s*\n?.*push' ~/.local/share/repos/github.com/kawaz/*/main/.github/workflows/release.yml 2>/dev/null
    rg -n 'tags:' ~/.local/share/repos/github.com/kawaz/*/main/.github/workflows/*.yml 2>/dev/null
    ```
-   `on: push: tags:` で手動 tag push を待つ構成を見つけたら、`bump-semver` の `release.yml` テンプレート（`VERSION` bump + `main` push で自動 release される標準構成）へ書き換える。
+   `on: push: tags:` で手動 tag push を待つ構成を見つけたら、`bump-semver` の `release.yml` テンプレート（`VERSION` bump + `main` push で自動 release される標準構成）へ書き換えるよう提案する。
 
 6. **未 push commit・未 describe working copy の残置検出**
    ```bash
@@ -60,7 +60,7 @@
        | rg -q 'no description|remote_bookmarks' && echo "要確認: $d")
    done
    ```
-   未 describe の working copy や未 push commit が残っていたら、内容を確認して commit・push するか破棄する。
+   未 describe の working copy や未 push commit が残っていたら、内容を確認して commit（固定）するか破棄する。
 
 7. **ローカルクローンと GitHub 実体の突合**
    ```bash

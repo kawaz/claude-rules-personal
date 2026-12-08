@@ -84,7 +84,7 @@ worker（Opus high）が版ごとに clone の全差分を読み、元の状態�
 ## 受け入れ条件
 
 - [x] `p2-free-2steps` の修正の続き（計画の残りと修正報告）を実行する（`run-step.sh p2-free-2steps 2b p2-2.md`、2026-11-25 完走）
-- [ ] `p1-staged` の依頼 2〜4 を 1 回ずつ実行する（`run-step.sh p1-staged 2 p1-common.md p1-2.md` 等。4 版同時実行は避ける）
+- [ ] `p1-staged` の依頼 2〜4 を 1 回ずつ実行する（利用枠の回復後。`run-step.sh p1-staged 2 p1-common.md p1-2.md` 等。4 版を同時に実行しない）
 - [ ] 4 つの版の差分と報告を読み比べる（文章の質・指示の意味維持・`just lint-rules` の整合・privacy の事実維持）
 - [ ] 報告にある「破損箇所」の残件（判断要 23 件・public 露出疑い 11 件）を元リポで確認し、必要な修正を行う
 - [ ] kawaz と採択する版・修正箇所を決め、元リポへ反映する

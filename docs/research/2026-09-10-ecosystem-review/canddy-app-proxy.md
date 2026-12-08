@@ -14,8 +14,8 @@
 
 ### CA-1 ★2 reference の passkey 文書と canddy §7 の不一致を解消する
 
-- 指摘: 同じ kawaz の設計でありながら、後発（reference / ccmsg DR-0001）と先行（canddy §7）で 2 点が食い違っている。(a) cookie: canddy は「セッション cookie は `__Host-` 必須（domain 不可、path=/ 強制により tossing 不可）」とする一方、reference は「`__Secure-` + Path を認証経路プレフィックス + 名前に発行者 id と sub のハッシュ」としている。(c) BE / BS: canddy §7b は「登録時・認証時に記録して同期鍵かデバイス束縛かを判別」とあるが、reference の検証手順には記載が無い（R-8 で指摘した内容がここにあった）。(a) は eTLD+1 分離で tossing が構造的に封じられているため `__Host-` でなくてよい判断と思われるが、理由が未記載である。なおライブラリ選定の差異は段階の違い（自作を上げ切ってからライブラリと比較する kawaz の流儀、P-4）のため対象外とする。
-- 修正案: 後発である reference 側を正本とし、(a) については「`__Host-` にしない理由: eTLD+1 分離で tossing は既に封じてあり、Path を認証経路に絞る方を優先」を cookie 節に 1 句追記する。(c) の BE / BS 記録は検証手順に組み込む（R-8 に統合）。canddy §7 / §7b の冒頭には「後発の設計は reference の passkey 文書が正本。ここには前段（ドメイン・TLS・到達性）の設計だけを残す」と明記し、§7 の passkey 実装部分を削るか reference へのリンクに置き換える（両方に残すと 3 か所目の乖離が生じる）。
+- 指摘: 同じ kawaz の設計でありながら、後発（reference / ccmsg DR-0001）と先行（canddy §7）で 2 点が食い違っている。(a) cookie: canddy は「セッション cookie は `__Host-` 必須（domain 不可、path=/ 強制により tossing 不可）」とする一方、reference は「`__Secure-` + Path を認証経路プレフィックス + 名前に発行者 id と sub のハッシュ」としている。(b) BE / BS: canddy §7b は「登録時・認証時に記録して同期鍵かデバイス束縛かを判別」とあるが、reference の検証手順には記載が無い（R-8 で指摘した内容がここにあった）。(a) は eTLD+1 分離で tossing が構造的に封じられているため `__Host-` でなくてよい判断と思われるが、理由が未記載である。なおライブラリ選定の差異は段階の違い（自作を上げ切ってからライブラリと比較する kawaz の流儀、P-4）のため対象外とする。
+- 修正案: 後発である reference 側を正本とし、(a) については「`__Host-` にしない理由: eTLD+1 分離で tossing は既に封じてあり、Path を認証経路に絞る方を優先」を cookie 節に 1 句追記する。(b) の BE / BS 記録は検証手順に組み込む（R-8 に統合）。canddy §7 / §7b の冒頭には「後発の設計は reference の passkey 文書が正本。ここには前段（ドメイン・TLS・到達性）の設計だけを残す」と明記し、§7 の passkey 実装部分を削るか reference へのリンクに置き換える（両方に残すと 3 か所目の乖離が生じる）。
 
 ### CA-2 ★1 CLIProxyAPI (`cpamc-*`) の route が残骸
 
