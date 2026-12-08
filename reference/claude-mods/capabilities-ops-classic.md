@@ -7,6 +7,7 @@
 - 2.1.323 追記: `tool.list` の実機確認
 - 2.1.333 追記: `state.set` / `tool.register` / `command.register` / `session.messages` の新規欄（型定義・実機）
 - 2.1.335 / 2.1.336 追記: `classic.Interrupt`、`process.open` 系 op、および 2.1.336 追加 op（型定義・実機）
+- 2.1.339 追記: `model.complete` の messages・`tools`・`from` の見え方、`classic.Stop` の `last_assistant_message`（型定義・実機）
 
 ## `$` の操作（op event）
 
@@ -41,7 +42,7 @@
 | `agent.register` | agent 定義（`name`, `description`, `prompt`, `tools?`, `model?` 等） | `{ agent }` | 定義書き換え（型は呼び出し元のまま）、拒否 | `description`（agent 一覧行）と `prompt`（system prompt）の書き換え | |
 | `command.register` | `{ name, description, argumentHint?, immediate?, aliases?, isHidden?, isTerminalOnly?, isWorkspaceFree? }` | `{ command }`（および `dispose`） | spec 書き換え、拒否 | — | |
 | `session.messages` | `{ agentId?, as?, last?, after?, name?, id? }` | 会話 / `{ deny }` | 引数書き換え、代答。`id` は pinned（追加・変更 hook は失敗） | — | 他 plugin が読む会話を差し替え可。別 session の `id` 読み取りは呼び出し元 module 自身の `$.fs.read` のため、他 mod の hook は matcher が `id` を明示した時のみ受信（型定義） |
-| `model.complete` / `model.fork` / `model.classify` | `{ model, prompt, system?, ... }` / request / `{ text, labels, options? }` | 応答 | request 書き換え（`prompt` 変更で送信文が変わる）、代答、拒否 | — | plugin が呼ぶ completion request であり session 会話の model 入力ではない。`$.model.stream` も `model.complete` で発火し、hook があれば text は 1 片になる |
+| `model.complete` / `model.fork` / `model.classify` | `{ model, prompt, system?, promptMessages?, tools?, from?, ... }` / request / `{ text, labels, options? }` | 応答 | request 書き換え（`prompt` 変更で送信文が変わる）、代答、拒否 | — | plugin が呼ぶ completion request であり session 会話の model 入力ではない。`$.model.stream` も `model.complete` で発火し、hook があれば text は 1 片になる。messages・`tools` 付きの呼び出しでは `prompt` が `[tool]\nname: ...\n[end of tools]\n\n<本文>` と tools を先に綴った文字列（`tool_use` / `tool_result` は `[tool_use <id>] <name>` / `[tool_result <id>]` の行）、`promptMessages` と `tools` は渡された形。`from` 付きの呼び出しは `model.complete`（`model` は省いた時は会話の model id）に続いてその内側で `model.fork`（`{ prompt }` だけ）でも上がる（2.1.339 実測） |
 | `clock.sleep` / `clock.after` / `clock.every` | 待ち時間 | なし | 待ち時間書き換え、拒否 | — | timer callback から呼んだ `$` は同 plugin の `*` hook に現れない（[events.md](events.md)） |
 
 ## command hook の event（`classic.*`）
@@ -64,7 +65,7 @@
 | `classic.UserPromptExpansion` | `expansion_type`, `command_name`, `command_args`, `command_source?`, `prompt` | `additionalContext`, `suppressOriginalPrompt` | `additionalContext` | slash command・MCP prompt の展開 |
 | `classic.SessionStart` | `source`（`startup` / `resume` / `clear` / `compact` / `fork`）, `agent_type?`, `model?`, `session_title?`, resume 時の cache 見積り欄 | `additionalContext`, `initialUserMessage`, `sessionTitle`, `watchPaths`, `reloadSkills` | `additionalContext`（実測・代役 API の request body で確認: 人の prompt 後の `role: "system"` message に `SessionStart hook additional context: <文>` で載り、transcript に `hook_additional_context` として残るため resume のたびに 1 つ増える） | engine の `session.start` とは別物。実測: `/clear`（`source: clear`、新 session id）と compaction（`source: compact`、同 id）でも mod へ届く。`--continue` の `source` は `resume`。各 source の発火列は [events.md](events.md) |
 | `classic.SessionEnd` | `reason` | — | — | |
-| `classic.Stop` | `stop_hook_active`, `last_assistant_message?`, `background_tasks?`, `session_crons?` | `additionalContext` | `additionalContext`（実測: command hook と同じ reminder） | 実測: 足すと model 呼び出しが 1 回増え、2 回目は `stop_hook_active: true` |
+| `classic.Stop` | `stop_hook_active`, `last_assistant_message?`, `background_tasks?`, `session_crons?` | `additionalContext` | `additionalContext`（実測: command hook と同じ reminder） | 実測: 足すと model 呼び出しが 1 回増え、2 回目は `stop_hook_active: true`。text なしで終わった turn では `last_assistant_message` の key が無い（2.1.339 実測。command hook の stdin も同じ。2.1.337 以前は前の turn の返信が入っていた） |
 | `classic.StopFailure` | `error`, `error_details?`, `last_assistant_message?` | — | — | |
 | `classic.Interrupt` | `source`（`user` / `session` / `system`）, `reason`（`stop` / `permission_denied` / `rewind` / `other`）, `via?`（`terminal` / `client`） | —（出力は無視） | — | 2.1.335 から。main の turn が中断終了した時に 1 回発火。settings の `Interrupt` matcher は `source` に当たり、settings hook が無くても mod へ届く（実測は [events.md](events.md)） |
 | `classic.SubagentStart` | `agent_id`, `agent_type` | `additionalContext` | `additionalContext` | |

@@ -2,7 +2,7 @@
 
 Claude Mods は、Claude Code の plugin が持てる 5 種目の hook（function hook）である。配布・発見の単位は従来の plugin のままで、`hooks/hooks.json` に command / prompt / agent / http と並べて TypeScript / JavaScript モジュールを指定する。
 
-本稿は Claude Code 2.1.299〜2.1.337 の型定義（`.claude-plugin/types/claude-code/index.d.ts`）、公式リポジトリ `anthropics/claude-code` の `mods/`（README と built-in mod のソース）、および実機観測に基づく。Mods は 2.1.287 から標準で有効であり、有効化・無効化の設定はない。型定義の冒頭と公式 README には API が予告なく変わり得る旨の注記が残っている（README の「function hooks が有効な環境でのみ読み込まれる」という記述は現状と合わない）。開発手順と検証コマンドは [develop.md](develop.md) を参照。
+本稿は Claude Code 2.1.299〜2.1.339 の型定義（`.claude-plugin/types/claude-code/index.d.ts`）、公式リポジトリ `anthropics/claude-code` の `mods/`（README と built-in mod のソース）、および実機観測に基づく。Mods は 2.1.287 から標準で有効であり、有効化・無効化の設定はない。公式 README には API が予告なく変わり得る旨の注記が残っている（README の「function hooks が有効な環境でのみ読み込まれる」という記述は現状と合わない）。型定義の冒頭にはその注記は無い（2.1.339 で確認）。開発手順と検証コマンドは [develop.md](develop.md) を参照。
 
 ## plugin の構成（基本 3 ファイル）
 
@@ -108,7 +108,7 @@ on('tool.call', { tool: 'Bash' }, guard)
 on('tool.check', guard).catch(() => ({ decision: 'deny' }))   // 未実行なので deny へ倒す
 ```
 
-- handler の `next` は `next.error`（`kind`: `throw` / `timeout` / `re-entry`、`message?`、`budget`）と `next.called`（失敗前に `next` を呼んだか）を持ち、replay-safe である（`called` が true なら `next(e)` は最後の結果を返し、内側を再実行しない）。handler の猶予時間は 1 秒（`HookBudget.catchMs`）。`re-entry`（自分の `$` 呼び出し配下で同じ event が上がり hook が走らなかった場合）でも handler が代わりに答え、その中の `$` 呼び出しは reject される。
+- handler の `next` は `next.error`（`kind`: `throw` / `timeout` / `re-entry`、`message?`、`budget`）と `next.called`（失敗前に `next` を呼んだか）を持ち、replay-safe である（`called` が true なら `next(e)` は最後の結果を返し、内側を再実行しない）。handler の猶予時間は `HookBudget.catchMs`（JIT の無い build で 15 秒、それ以外で 1 秒。handler の中の `next.budget.ms` で読め、2.1.339 は 15000、2.1.337 は 1000 だった）。`re-entry`（自分の `$` 呼び出し配下で同じ event が上がり hook が走らなかった場合）でも handler が代わりに答え、その中の `$` 呼び出しは reject される。
 - `.catch` を 2 つ付ける、`register` 完了後に付ける、`engine.create` に付けると throw になる。
 - 実測（2.1.308 / 2.1.309、`claude plugin test` 各 1 回。対話 session は未確認）: 同じ plugin 内で内側の hook が失敗すると、その外側にある同じ plugin の hook は `await next(e)` の後続処理が走らない（`.catch` が `next(e)` を返す形でも、内側の throw が `next` の前後いずれでも同様）。登録を関心ごとに分けても、`.catch` は他の登録の後続処理までは保護しない。
 - `claude plugin validate` は gating site（返却値で拒否できる event）の hook を `.catch` の有無付きで列挙する。
@@ -118,7 +118,7 @@ on('tool.check', guard).catch(() => ({ decision: 'deny' }))   // 未実行なの
 - **サンドボックス化された専用環境**: DOM も Node.js API も存在しない。利用可能なグローバルは `h` / `Fragment` / JSX と一部の Web API（`URL` / `URLSearchParams` / `TextEncoder` / `TextDecoder` / `AbortController` / `AbortSignal` / `atob` / `btoa` / `structuredClone` / `crypto.subtle.digest` / `crypto.randomUUID` / `crypto.getRandomValues` / `performance.now`）のみ。`setTimeout` 等のタイマーはなく `$.clock` を使う。`eval` / `new Function` は throw し、`WebAssembly` も既定では存在しない（compiled code は `$.wasm.compile` か `$.process.run` で扱う）。`console` は hooks module には無い（Client の surface module にはある）。ファイル・ネットワーク・プロセスへはすべて `$` 経由でアクセスする。
 - **ロード形態**: built-in mod は `native`、`--plugin-dir` や install した mod は `worker` で読み込まれる（実測 debug log: `hooks module <name>@inline loaded (worker, environment 1, tier user)`）。
 - **状態の永続性**: module 変数は reload で消える。`$.state`（session 単位）と `$.store`（session 横断）は host が保持し reload を跨ぐ。
-- **時間予算（`HookBudget`）**: hook 1 回あたり 10 秒（`ms`。JIT の無い build では 40 秒、2.1.337 の型定義）、`.catch` の猶予 1 秒（`catchMs`）、`next.signal` abort 後の継続猶予 5 秒（`lingerMs`、超過すると lingering として報告）。計測対象は hook 自身のコード実行時間のみで、`next(e)` と `$` 呼び出しの待機時間は含まない（ただし `$.clock.sleep` は含まれる）。streaming event（`turn.step` / `process.spawn`）の generator も自コード実行時間のみを計測する。例外として `session.end` だけは chain 全体で 1 本の wall-clock 予算（既定 1.5 秒）を共有し、`$` の待機も含む。`engine.create` には予算が無い。
+- **時間予算（`HookBudget`）**: hook 1 回あたり `ms`（JIT の無い build で 40 秒、それ以外で 10 秒）、`.catch` の猶予 `catchMs`（同じく 15 秒 / 1 秒）、`next.signal` abort 後の継続猶予 5 秒（`lingerMs`、超過すると lingering として報告）。計測対象は hook 自身のコード実行時間のみで、`next(e)` と `$` 呼び出しの待機時間は含まない（ただし `$.clock.sleep` は含まれる）。streaming event（`turn.step` / `process.spawn`）の generator も自コード実行時間のみを計測する。例外として `session.end` だけは chain 全体で 1 本の wall-clock 予算（既定 1.5 秒）を共有し、`$` の待機も含む。`engine.create` には予算が無い。2.1.339（macOS arm64）は JIT の無い build で `next.budget.ms` が 40000（2.1.337 は 10000）、mod 自身のコードの計算は遅くなる（測定値は [dollar-api-limits.md](dollar-api-limits.md)）。
 - **常駐処理**: dispatch を越えて継続する処理は `session.start` から `$.clock.every` / `$.process.spawn` 等で起動する。built-in `diff` は `session.start` の `$` を closure で保持した関数群を作り、タイマーや他の hook から呼び出している。
 
 ## セキュリティモデル

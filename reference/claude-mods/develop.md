@@ -1,6 +1,6 @@
 # Claude Mods の開発ループ
 
-Mod の一時読み込み、開いている session への install 反映、`validate` / `test` / hot-reload / 型定義・noun 契約までをまとめる。本稿は Claude Code 2.1.299〜2.1.337 の型定義、公式リポジトリ `mods/`（README と built-in mod のテスト）、skill `plugin-authoring`、および実機検証に基づく（個別機能の対応版は各項目に明記）。隔離環境での実験手順は [lab-setup.md](lab-setup.md) を参照。
+Mod の一時読み込み、開いている session への install 反映、`validate` / `test` / hot-reload / 型定義・noun 契約までをまとめる。本稿は Claude Code 2.1.299〜2.1.339 の型定義、公式リポジトリ `mods/`（README と built-in mod のテスト）、skill `plugin-authoring`、および実機検証に基づく（個別機能の対応版は各項目に明記）。隔離環境での実験手順は [lab-setup.md](lab-setup.md) を参照。
 
 ```mermaid
 flowchart LR
@@ -39,28 +39,32 @@ id は `cc-plugin-<名前>@builtin` で、`/plugin` の `Built-in` タブから 
   - 範囲外になった install 済み plugin は読み込まれず、`claude plugin list` に `Status: ⚠ not loaded` と `Error: Plugin "<name>" not loaded: needs Claude Code ...`、`-p` の `system/init` の `plugin_errors` に `{"type": "engine-range-unsatisfied", ...}` が出る。
   - ローカルフォルダの marketplace からの install は範囲外でも成功して読み込まれる（install 時と `claude plugin list` に `Note: "<name>" needs Claude Code >=9.0.0, this is 2.1.323, but loads anyway because it's read from a local folder`）。
   - `--plugin-dir` は範囲外・不正な範囲でも警告なしで読み込む（debug log・`plugin_errors`・stderr すべて無出力）。
+- **local marketplace folder の plugin の Edit（2.1.339 で実測）**: `claude plugin marketplace add <dir>` で add した folder から install して読み込まれている plugin は、その folder の中のファイル（plugin のファイルと marketplace の `marketplace.json`）への Edit が default・acceptEdits mode で毎回確認になる。`permissions.allow` の `Edit` があっても確認が出る。確認は通常の Edit の確認と同じ表示で、理由の説明は出ない。bypassPermissions では確認なしで書き換わる。plugin を install していない marketplace folder は通常の workspace のファイルと同じ扱い。開発中に確認を挟まず編集させたい場合は、install せずに `--plugin-dir` で読む形が候補になる（`--plugin-dir` の folder の Edit は未確認）。
 
 ## 開いている session への install の反映
 
-2.1.337 で実測（2.1.336 と比較）。2.1.336 ではどの経路で install しても稼働中の session には自動反映されず（通知もなし）、`/reload-plugins` か再起動が必要だった。
+2.1.339 で実測（2.1.337 と比較）。開いている session は、同じ `CLAUDE_CONFIG_DIR` に新しく install された plugin を確認なしで自分で読み込む。経路は問わない。
 
 ```mermaid
 flowchart TD
-  A["別シェルで claude plugin install"] -->|"約1秒で user settings 変化を検知"| B["idle 時に確認ダイアログ表示"]
-  B -->|"Turn it on"| C["その場で読込 (他 module は維持)"]
-  B -->|"Not now"| D["右下に通知 (/reload-plugins 待ち)"]
-  E["SessionStart command hook 内で install"] -->|"ダイアログなし"| F["同一 session で初回 turn から有効"]
-  G["composer で /plugin install git-address"] -->|"1 plugin のリポなら即 install + reload"| H["ダイアログなしで即座に有効"]
+  A["別シェル / session 自身の Bash で claude plugin install"] -->|"約1秒で user settings の変化を検知"| B{"turn 中か"}
+  B -->|"idle"| C["その場で読込 (数秒以内、他 module は維持)"]
+  B -->|"turn 中"| D["turn 終了後に読込"]
+  E["SessionStart command hook 内で install"] --> F["同一 session で初回 turn から有効"]
+  G["composer で /plugin install name@marketplace を打つ"] --> H["user scope に即 install + reload"]
+  I["composer で /plugin install git-address"] -->|"1 plugin のリポなら"| H
 ```
 
-- **別シェルからの `claude plugin install`**（同じ `CLAUDE_CONFIG_DIR`。`marketplace add` を同時に実行してもよい）: session が user settings の変化を約 1 秒で検知し、idle 時に確認ダイアログ「`Turn on the plugin <id>? It was installed while this session was open. This reloads your plugins, as /reload-plugins does.`」（`Not now` / `Turn it on` / `Chat about this`、初期カーソルは `Not now`）を表示する。turn 実行中に install した場合は turn 終了後に表示される。
-  - `Turn it on`: その場で読み込む（`∷ Plugins: <id> installed and active.`）。skill は次の request の listing に載って `/` 補完と `/<plugin>:<skill>` が使え、mod は `session.start` が後から発火する（debug log: `session.start: raised for <plugin> (loaded later)`）。他の module は読み直されない（`hooks modules kept as loaded, unchanged: ...`）。
-  - `Not now`: 右下に `Plugins changed. Run /reload-plugins to activate.` と表示され、`/reload-plugins` まで読み込まれない。
-- **settings の `SessionStart` command hook 内での install**（hook コマンド内で `claude plugin marketplace add` と `claude plugin install` を実行）: ダイアログなしで同じ session に読み込まれる。対話では最初の prompt の前に `∷ Plugins: <id> installed and active.` が出る。`-p` でも読み込まれ、`system/init` の `plugins` / `skills` / `slash_commands` に載り、最初の turn の request に skill が入り、mod の `session.start` と `turn.start` が走る。
-- **`/plugin install <git address>`**（対話の composer）: `/plugin install ` に続けて `owner/repo`、`https://<host>/<path>`、`<user>@<host>:<path>` を渡すと、そのリポジトリを marketplace として user settings の `extraKnownMarketplaces` に追加し（`owner/repo` は `{source: "github", repo}`、`https://` は `{source: "git", url}`）、plugin が 1 つだけならそのまま install して reload する（`Added marketplace <name> to your user settings.` / `Successfully installed plugin: <plugin>@<name> (scope: user)` / `Reloaded: ...`）。確認ダイアログは挟まず、skill・mod は即座に使える。
+- **外からの `claude plugin install`**（別シェル、または session 自身の Bash tool が実行。`marketplace add` を同時に実行してもよい）: session が user settings の変化を約 1 秒で検知し、idle なら install 開始から約 1.6〜3.2 秒で読み込む。turn 実行中に install した場合、その turn の中では読まず、turn 終了の約 1.4 秒後に読み込む。画面には `∷ Plugins: <id> installed and active.` だけが出る。
+  - 読み込み後は skill・command（`commands/`）が次の request の listing に載り、`/` 補完と `/<plugin>:<name>` で本文が入る。mod は `session.start` が後から発火し（debug log: `session.start: raised for <plugin> (loaded later)`）、以降の `turn.start` も聞く。他の module は読み直されない（`hooks modules kept as loaded, unchanged: ...`）。
+  - `-p` の長寿命 session（`--input-format stream-json`）でも同じく次の turn から使える。stdout に `system/commands_changed`（新しい command を含む一覧）と `system/ui_log`（`<id> installed and active.`）が出て、次の turn の `system/init` の `plugins` / `skills` / `slash_commands` に載る。
+  - 外からの `claude plugin disable` は反映されない（通知もなく、skill・command・mod は効いたまま）。止めるには session を開き直す（disable 後の `/reload-plugins` で外れるかは未確認）。
+- **settings の `SessionStart` command hook 内での install**（hook コマンド内で `claude plugin marketplace add` と `claude plugin install` を実行）: 同じ session に読み込まれる。対話では最初の prompt の前に `∷ Plugins: <id> installed and active.` が出る。`-p` でも読み込まれ、`system/init` の `plugins` / `skills` / `slash_commands` に載り、最初の turn の request に skill が入り、mod の `session.start` と `turn.start` が走る。
+- **`/plugin install <name>@<marketplace>`**（対話の composer、marketplace は add 済み）: キーボードで打った行なら詳細画面を開かずに user scope へ install して reload する（`Successfully installed plugin: <id> (scope: user)` / `It comes from <source> and can run code on this computer, with access to your files and shell.` / `Reloaded: ...`）。user settings の `enabledPlugins` に入り、project の `.claude/settings*.json` には書かない。行全体を一括貼り付けすると詳細画面（`Install for you (user scope)` / `... (project scope)` / `... (local scope)` / `Not now`）が開き、scope を選べる。
+- **`/plugin install <git address>`**（対話の composer）: `/plugin install ` に続けて `owner/repo`、`https://<host>/<path>`、`<user>@<host>:<path>` を渡すと、そのリポジトリを marketplace として user settings の `extraKnownMarketplaces` に追加し（`owner/repo` は `{source: "github", repo}`、`https://` は `{source: "git", url}`）、plugin が 1 つだけならそのまま install して reload する（`Added marketplace <name> to your user settings.` / `Successfully installed plugin: <plugin>@<name> (scope: user)` / `It comes from github:<owner>/<repo> and can run code on this computer, ...` / `Reloaded: ...`）。確認ダイアログは挟まず、skill・mod は即座に使える（2.1.339 で確認）。
   - marketplace 名はリポジトリの `marketplace.json` の `name`。`marketplace.json` が無い単一 plugin リポジトリも受け付け、名前は `git-<12 桁の 16 進>` になる。
   - plugin が 2 つ以上ある場合は marketplace の追加のみ行い、`It has N plugins: ... To install one, type: /plugin install <name>@<marketplace>` を表示する。
-  - 人が composer で入力した行のみ対象: `/plugin install ` をキーボードで打ってから address を貼り付ける（bracketed paste）と通るが、行全体を一括貼り付けすると従来の解釈になり `Marketplace "<address>" not found` となる。tmux でキーを間隔なく連続送出した場合も通らなかった。link からは埋められない（`A link can't fill in /plugin install with a git address. Type it yourself.`）。ローカルパスや `file://` は address と見なされない（`Marketplace "<path>" not found`）。
+  - 人が composer で入力した行のみ対象: `/plugin install ` をキーボードで打ってから address を貼り付ける（bracketed paste）と通るが、行全体を一括貼り付けすると `Marketplace "<address>" not found` となる。tmux でキーを間隔なく連続送出した場合も通らなかった（2.1.337）。link からは埋められない（`A link can't fill in /plugin install with a git address. Type it yourself.`）。ローカルパスや `file://` は address と見なされない（`Marketplace "<path>" not found`、2.1.337）。
   - CLI の `claude plugin install` に git address 直接指定は無く、`--marketplace <source>` で marketplace を指定して名前で install する。
 - **Usage / Stats 表示**: `/plugin manage <id>` の `Usage` 行と `Stats` タブは feature flag（`tengu_lantern_prism`、環境変数 `CLAUDE_CODE_LANTERN_PRISM=1`）が有効な時のみ表示される。2.1.337 の Usage は skill ごとの `/<plugin>:<skill>  ~N tokens/turn` と合計を表示する（2.1.336 は skill を持つ plugin でも `No loaded skills that Claude can run`）。flag 無しでも `claude plugin details <id>` で component 一覧と token 見積り（always-on / on-invoke）を確認できる。
 

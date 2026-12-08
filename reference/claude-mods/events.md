@@ -9,6 +9,7 @@ hook できる event の全一覧、1 turn の実測時系列、対話と `-p` �
 - `session.stop`（`source` / `via`）、`classic.Interrupt`、`session.start` 内の `on()`: 2.1.335 / 2.1.336 型定義および実機
 - `process.open` 系 op、`tool.offer` / `tool.judge` / `agent.report` / `prompt.change` / `ui.tip` / `ui.offer` / `ui.pointer` / `vcs.*` と新規 op: 2.1.336 型定義、代役 API 向け実機、および ccmsg が実 session（2.1.334〜2.1.336）で採取した `e` 標本の key 構造
 - `ui.key` の値と chord の扱い: 2.1.337 型定義および実機（2.1.336 と比較）
+- `from` 付き `model.complete` の `model.fork`: 2.1.339 型定義および実機（代役 API）
 
 ## event の 3 系統
 
@@ -44,6 +45,7 @@ plugin（engine 本体や built-in を含む）の `$` 呼び出しはすべて�
 
 - plugin が `engine.create` で追加した noun の method も `<noun>.<method>` event になる（結果は `{ value }` / `{ deny }`）。
 - `$.http.stream` は `http.fetch`、`$.model.stream` は `model.complete`、`$.prompt.paint` は `prompt.paint`、`$.vcs.*` は同名の engine event として発火する（2.1.336 実測、`*` 標本）。
+- `from` 付きの `$.model.complete` / `$.model.stream` は `model.complete` に続いてその内側で `model.fork`（`e` は `{ prompt }` だけ）でも発火する（2.1.339 実測、`*` 標本）。
 - 2.1.336 のバイナリは型定義に無い event `turn.recache` / `ui.title` / `ui.verbs` も dispatch する（built-in の `cc-plugin-title-mark` / `cc-plugin-terminal-progress` が `ui.title`、`cc-plugin-verbs` が `ui.verbs` を hook）。ユーザー製 mod がこれらを名指すと validate も読み込みも `"ui.title" is not an event` で拒否される（2.1.336 実測）。
 
 ### command hook の event（`classic.*`）
