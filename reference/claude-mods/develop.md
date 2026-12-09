@@ -1,6 +1,6 @@
 # Claude Mods の開発ループ
 
-Mod の一時読み込み、開いている session への install 反映、`validate` / `test` / hot-reload / 型定義・noun 契約までをまとめる。本稿は Claude Code 2.1.299〜2.1.339 の型定義、公式リポジトリ `mods/`（README と built-in mod のテスト）、skill `plugin-authoring`、および実機検証に基づく（個別機能の対応版は各項目に明記）。隔離環境での実験手順は [lab-setup.md](lab-setup.md) を参照。
+Mod の一時読み込み、開いている session への install 反映、`validate` / `test` / hot-reload / 型定義・noun 契約までをまとめる。本稿は Claude Code 2.1.299〜2.1.340 の型定義、公式リポジトリ `mods/`（README と built-in mod のテスト）、skill `plugin-authoring`、および実機検証に基づく（個別機能の対応版は各項目に明記）。隔離環境での実験手順は [lab-setup.md](lab-setup.md) を参照。
 
 ```mermaid
 flowchart LR
@@ -95,6 +95,7 @@ manifest と hooks module のソースを engine と同じ解析器で読み込�
 - **新しい描画要素・prop のすり抜け（2.1.336 / 2.1.337 実測）**: 2.1.337 の `Box` の `overflowY` や card の `Button` は、`any` で書いた module なら 2.1.336 の validate を通過してしまい、描画時に拒まれて pane が空になる（`Box prop "overflowY" is not allowed`、`holds strings and Text, not <Box>`）。`engines: { "claude-code": ">=2.1.337" }` を明記する（ただし `--plugin-dir` では `engines` が効かない）。
 - **入れ子 hook の `next` shadowing と動的参照**: hook 内の入れ子 hook で `next` を同名再宣言すると、2.1.334 は validate・読み込みともに `"next" (the continuation) is declared again (shadowed); rename the inner binding` で拒否し、2.1.335 / 2.1.336 は許可する（実測）。2.1.336 の validate は `$` メソッドの値参照（`typeof $.process.open`）・非文字列リテラルの event 名 `on(name, ...)`・関数リテラルでも関数名でもない hook `on('x', make())` をエラーで拒否する（実測）。
 - **skill frontmatter**: 値の型・妥当性は検査されない（2.1.337 で `model: 5`、`user-invocable: maybe`、未知 key、`background: [1,2]` がすべて `--strict` でも rc=0）。なお `background` は 2.1.336 から frontmatter schema にある key で、説明は「Only for `context: fork`. Forks run as background agents ...; set `false` to keep the caller waiting for the result in-line.」（2.1.336 / 2.1.337 同文）。
+- **frontmatter の大きさ（2.1.340 実測）**: frontmatter が 64 KB を超える skill・command・agent は読み込まれない（project・`--plugin-dir` の plugin・user の `$CLAUDE_CONFIG_DIR/skills/` のどれでも。約 60 KB は読み込まれ、約 70 KB は読み込まれない）。`claude plugin validate` は error（rc=1）で「frontmatter: YAML frontmatter failed to parse: it is over 64 KB, or its YAML aliases could expand past that; shorten it or use fewer aliases. At runtime this skill does not load.」を出す。`-p` は stderr に何も出さず debug log の ERROR（skill・command は「`<path>` not loaded: its frontmatter is over 64 KB or has too many YAML aliases」、agent は「YAML frontmatter in `<path>` failed to parse and was ignored: ...」）だけで、対話は `/status` の System diagnostics に作業 dir からの相対パスで出る。
 - **`engines` 範囲の検査（2.1.323 実測）**: validate は書式のみを検査し、現バージョンとの範囲外チェックは行わない（`"not a range"` はエラー `Must be a version range such as ">=2.1.0"; ...`、rc=1）。
 
 ## test（`claude plugin test [dir]`）

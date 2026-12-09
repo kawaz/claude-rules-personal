@@ -32,6 +32,7 @@ flowchart TD
 - **無効な記述先**: `CLAUDE.md` や `.claude/rules/` の本文は classifier に**効かない** (`.claude/rules/` に allow を書いても同じ操作が止められ続けた、2026-11-08 実測)。効くのはユーザの発言、`autoMode`、および完全一致の `permissions.allow` のみ
 - **transcript**: ユーザメッセージと read-only 以外の tool call。tool result は除去される (ファイルや Web の内容による classifier の誘導を防ぐため)
 - **評価順**: `permissions.allow/ask/deny` → read-only / cwd 内の自動承認 → classifier。**`Bash(*)` のような広い allow は auto mode では無効化され classifier が走るが、狭い完全一致 (`Bash(bun test)`) は classifier をスキップする**。`autoMode.classifyAllShell: true` を設定すると全シェル実行を classifier 経由にできる
+- **cwd 内の自動承認に入る command**: 作業 dir の中の `cp` は classifier を通らず走る (`reasonType:"mode"`) が、`mv` は作業 dir の中でも classifier に回る (2.1.339 / 2.1.340 実測)
 - **作業 dir 外の read**: Read 等の file tool の read は、作業 dir の外でも聞かずに classifier も通さずに通る (`permissionDecision` は `reasonType:"mode"`)。対話では「Auto mode allowed a read outside the working directories · set permissions.blockReadsOutsideWorkingDirectories to true in settings to block such reads」の通知行だけが出る (2.1.339 実測)。止めるには settings に `permissions.blockReadsOutsideWorkingDirectories: true` を書く
 - **会話で示した境界の寿命**: 「push 前に確認」のように会話で伝えた境界は transcript から読まれるため、compaction で消えると効かなくなる。恒久化するには `autoMode` または `permissions.deny` に書く
 
@@ -56,7 +57,7 @@ flowchart TD
 
 - **server-side review** (gateway 経由でも環境変数未設定で既定 on、2.1.319 実測。2.1.323 では anthropic 経路で `[server-classifier]` の fallback 行が出ないことまで確認): セッションのモデルリクエストに `safeguards` 欄を付けて依頼し、応答の `safeguard_results` で判定を受け取るため追加リクエストは発生しない。transcript の assistant に `serverClassifierRequest` が付くのが依頼の目印
 - **server が判定を返さない場合** (gateway の openai 経路を通った main / subagent):
-  - feature flag と telemetry を止めていない環境 (現在の gateway 構成): 1 回の未返却で以後プロセス全体が local classifier に切り替わる (ラッチされ、再起動で戻る)。main も課金対象の local 判定になり、fail closed (拒否) にはならない (debug log: `[server-classifier] ... server_no_result`。openai 経路の main と subagent で 2.1.339 実測)
+  - feature flag と telemetry を止めていない環境 (現在の gateway 構成): 1 回の未返却で以後プロセス全体が local classifier に切り替わる (ラッチされ、再起動で戻る)。main も課金対象の local 判定になり、fail closed (拒否) にはならない (debug log: `[server-classifier] ... server_no_result`。openai 経路の main と subagent で 2.1.339 実測、main は 2.1.340 でも同じ)
   - この fallback (built-in check) は **2027-01-15 までに終わる** (次節)。gateway 側の要件は docs `auto-mode-classifier-billing` (`anthropic-beta` ヘッダと `safeguards` 欄を対で素通しし、`safeguard_results` を落とさない) で、anthropic 経路は現在の llm-gateway で満たしているが、server check は Claude のモデルにしか効かないため openai 経路は素通しでは解消しない
   - `CLAUDE_CODE_DISABLE_FEATURE_FLAGS` / `DISABLE_TELEMETRY` / `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` のいずれかを設定した環境 (2.1.319+): local に落ちず、その call は `Auto mode is unavailable: its safety check does not run for this session` で拒否される (`reasonCode`: `classifier:auto-mode:unavailable`)。ラッチは立たず main は server 判定のままだが、openai 経路の worker はすべての tool call が拒否される
   - `CLAUDE_CODE_AUTO_MODE_SERVER=0` は常に local classifier のみを使う (上記の拒否も起きない。ただし 2027-01-15 までに終わる built-in check に乗るので、次節の警告が出る)。`=1` は `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS` があっても server を使う (2.1.319+)
@@ -67,19 +68,18 @@ flowchart TD
 
 ## built-in check (local classifier) の終了: 2027-01-15 まで
 
-Claude Code 自身が送る local classifier の審査 (built-in safety check) は 2027-01-15 までに終わり、server check だけになる。server check が届かない session には、その時に何が起きるかの警告が出る (2.1.339 実測)。
+Claude Code 自身が送る local classifier の審査 (built-in safety check) は 2027-01-15 までに終わり、server check だけになる。session 全体が built-in check に乗る条件では、その時に何が起きるかの警告が出る (2.1.340 実測)。
 
 | 条件 | 警告 | 期日の後 (警告の文) |
 |---|---|---|
-| gateway の openai 経路 (main でも subagent でも) | 従来の課金の通知に「These classifier requests will end by January 15, 2027 ... The server-side check needs a Claude model. With other models, use another permission mode.」 | 審査の要る action は確認か拒否。server check は Claude のモデルにしか効かないので、openai 経路の worker は auto mode では回せなくなる (警告は別の permission mode を勧める) |
-| `CLAUDE_CODE_AUTO_MODE_SERVER=0` | 「Auto mode's built-in safety check ends by January 15, 2027 ... CLAUDE_CODE_AUTO_MODE_SERVER in your environment variables turns off the server-side check ...」 | `-p` は「actions that need a check won't run」、対話は「ask you first or don't run」。env を外して新しい session を始めれば server check に戻る |
-| PreToolUse の command hook が `updatedInput` だけを返して、classifier に回る call の入力を書き換える (mod の `classic.PreToolUse` の `updatedInput` は未確認) | 「... After that, an action that a hook changes is refused once, and Claude has to send it again with the change. If Claude can't repeat the change, the action doesn't run. Hooks that only allow or block actions aren't affected.」 | 書き換えた call は 1 回拒否され、Claude が書き換え後の入力で送り直すとそれが審査される。送り直せなければ走らない |
+| gateway の openai 経路 (main でも subagent でも) | 従来の課金の通知に「These classifier requests will end by January 15, 2027. After that, in sessions like this one, actions that need a check ask you first or don't run. Auto mode will need a Claude model. Otherwise, use another permission mode.」 | 審査の要る action は確認か拒否。server check は Claude のモデルにしか効かないので、openai 経路の worker は auto mode では回せなくなる (警告は別の permission mode を勧める) |
+| `CLAUDE_CODE_AUTO_MODE_SERVER=0` | 「Auto mode's built-in safety check ends by January 15, 2027 ... CLAUDE_CODE_AUTO_MODE_SERVER in your environment variables turns off the server-side check. Auto mode will need a Claude model ...」 | `-p` は「actions that need a check won't run」、対話は「ask you first or don't run」。env を外して新しい session を始めれば server check に戻る |
 
-- 出る場所: `-p` は stderr に 1 行 (`--output-format json` の JSON と debug log には出ない)。対話は、openai 経路の通知が最初の審査対象の action を止めるダイアログ (Enter で続ける)、env と hook の警告が tool call の後の `∷` の通知行 (止めない)
-- 警告は 1 session に 1 つ。openai 経路や `=0` で session 全体が built-in check の時は、hook で書き換えても hook の警告は出ない
-- anthropic 経路で server check が届き、入力を書き換える hook が無い session (kawaz の main の構成) には出ず、期日の後も変わらない
-- hook で書き換えた call は今も server の判定を使わず、local classifier が判定している (debug log: `[server-classifier] Bash: no server verdict for this call (server_input_rewritten)`、`side_query` が 1 本増える)。`updatedInput` と `permissionDecision: "allow"` を返す hook は classifier を通さず (`reasonType:"hook"`)、警告も出ない。入力を変えない hook も出ない
-- 検証手順は lab-claude の `experiments/21-auto-mode-2-1-339/`
+- 出る場所: `-p` は stderr に 1 行 (`--output-format json` の JSON と debug log には出ない)。対話は、openai 経路の通知が最初の審査対象の action を止めるダイアログ (Enter で続ける)、env の警告が tool call の後の `∷` の通知行 (止めない) (対話は 2.1.339 実測)
+- anthropic 経路で server check が届く session (kawaz の main の構成、`CLAUDE_CODE_AUTO_MODE_SERVER=1` を含む) には出ず、期日の後も変わらない
+- **hook で書き換えた call**: PreToolUse の command hook が `updatedInput` だけを返して classifier に回る call の入力を書き換えると、その call は server の判定を使わず local classifier が判定する (debug log: `[server-classifier] Bash: no server verdict for this call (server_input_rewritten)`、`side_query` が増える)。env 無し / `=1` / `=0`、並列の 2 本、subagent の call で、拒否されずに書き換えた入力で走る (2.1.340 実測)。警告は出ないが、期日の後にこの call がどう扱われるかは確かめていない (mod の `classic.PreToolUse` の `updatedInput` も未確認)
+- `updatedInput` と `permissionDecision: "allow"` を返す hook は classifier を通さない (`reasonType:"hook"`)。入力を変えない hook は server の判定のまま。作業 dir への Write を書き換えた call は cwd 内の自動承認 (`reasonType:"mode"`) で classifier を通らない
+- 検証手順は lab-claude の `experiments/24-2-1-340/` (`-p`) と `experiments/21-auto-mode-2-1-339/` (対話)
 
 ## 未審査の action: `claude -p` の終わり方と対話での扱い
 
@@ -94,6 +94,15 @@ classifier が unsafe と判定したのではなく、判定自体を返せず�
 - `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` で `is_error:false`・exit 0 に戻る。ただし main の call が `no_check_in_session` で拒否された場合の exit 1 は残る (`auto_mode_unchecked` 欄も付いたまま)。exit 0 で継続したいスクリプトは、審査不要な permission mode で実行する
 - 対話では種類で扱いが分かれる (2.1.337 / 2.1.339 実測)。`no_check_in_session` は最初の action で「Auto mode can't check actions in this session」のダイアログを出し (Enter で auto mode に留まる、shift+Tab で accept edits mode に移って turn を止める)、留まると以後の審査対象の action ごとに「Auto mode can't check actions in this session, so this one needs your approval」と確認する。`no_verdict` は聞かずに拒否し (「Not run · auto mode's check had no usable answer」)、Claude は tool_result の文を受け取る
 - 検証手順は lab-claude の `experiments/19-auto-mode-unchecked-2-1-337/` (`-p`) と `experiments/21-auto-mode-2-1-339/` (対話)
+
+## accept edits mode の `mv` (auto mode 以外の permission mode)
+
+accept edits mode は作業 dir の中の `mv` を毎回確かめる (2.1.340 実測。`cp` / `rm` / `mkdir` は聞かずに走る)。
+
+- `-p` (無人の run) では拒否され、`permission_denials` に 1 件残り、tool_result は「This command requires approval」(`reasonCode:"bashMiss:no-rule-match"`)。exit 0・`is_error:false`・stderr 空のまま進むので、スクリプトは `permission_denials` で気づく
+- 通すには allow を足す。settings の `permissions.allow` の `Bash(mv *)` / `Bash(mv:*)`、`--allowedTools=Bash(mv *)` のどれでも走る
+- 対話は「Bash command / Do you want to proceed?」の確認で止まり、「Yes, and don’t ask again for: mv *」と「Yes, and switch to auto mode」を選べる
+- 検証手順は lab-claude の `experiments/24-2-1-340/` (`accept-edits.sh`)
 
 ## 面横断の entries (user settings に書く)
 

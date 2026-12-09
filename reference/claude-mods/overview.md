@@ -2,7 +2,7 @@
 
 Claude Mods は、Claude Code の plugin が持てる 5 種目の hook（function hook）である。配布・発見の単位は従来の plugin のままで、`hooks/hooks.json` に command / prompt / agent / http と並べて TypeScript / JavaScript モジュールを指定する。
 
-本稿は Claude Code 2.1.299〜2.1.339 の型定義（`.claude-plugin/types/claude-code/index.d.ts`）、公式リポジトリ `anthropics/claude-code` の `mods/`（README と built-in mod のソース）、および実機観測に基づく。Mods は 2.1.287 から標準で有効であり、有効化・無効化の設定はない。公式 README には API が予告なく変わり得る旨の注記が残っている（README の「function hooks が有効な環境でのみ読み込まれる」という記述は現状と合わない）。型定義の冒頭にはその注記は無い（2.1.339 で確認）。開発手順と検証コマンドは [develop.md](develop.md) を参照。
+本稿は Claude Code 2.1.299〜2.1.340 の型定義（`.claude-plugin/types/claude-code/index.d.ts`）、公式リポジトリ `anthropics/claude-code` の `mods/`（README と built-in mod のソース）、および実機観測に基づく。Mods は 2.1.287 から標準で有効であり、有効化・無効化の設定はない。公式 README には API が予告なく変わり得る旨の注記が残っている（README の「function hooks が有効な環境でのみ読み込まれる」という記述は現状と合わない）。型定義の冒頭にはその注記は無い（2.1.340 で確認）。開発手順と検証コマンドは [develop.md](develop.md) を参照。
 
 ## plugin の構成（基本 3 ファイル）
 
