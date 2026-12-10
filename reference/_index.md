@@ -26,6 +26,7 @@
 - [app-file-placement](app-file-placement.md) — アプリの設定・データ・状態・キャッシュ・socket の XDG 配置。
 - [unix-socket-path](unix-socket-path.md) — Unix socket パスが `sun_path` 上限を超える時の回避策 (`sockat`)。
 - [cli-design](cli-design/_index.md) — kawaz 製 CLI の設計方針と常駐プロセスの `daemon` / `service` 体系。
+- [library-api-design](library-api-design.md) — ライブラリの公開 API を決める時の判断 (指標を単体で評価しない、利用者のコードから比べる)。
 - [duckdb](duckdb/_index.md) — Parquet 蓄積と DuckDB / DuckDB-WASM によるログ集計・可視化。
 - [proxy-dump-design](proxy-dump-design/_index.md) — proxy / gateway に時限・容量上限付きの一時通信ダンプを付ける設計。
 - [auth-patterns](auth-patterns/_index.md) — 認証設計パターン (passkey・複数タブ refresh・webhook JWS・peer 認証)。
