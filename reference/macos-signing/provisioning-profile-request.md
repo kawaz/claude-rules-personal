@@ -29,13 +29,12 @@ profile の無いまま、これらの entitlement を付けて署名した実�
 
 ## bundle ID と Provisioning Profile Name の決め方
 
-開発版と公開版は identifier を分ける (reference の `dev-pub-repos`)。試験用の PoC も製品の identifier を使わない。
+開発版と公開版は identifier を分ける (reference の `dev-pub-repos`)。試験用の PoC は開発版の identifier で署名し、公開版の identifier を使わない。
 
 | 用途 | bundle ID | Provisioning Profile Name |
 |---|---|---|
 | 公開版 | `com.github.kawaz.<name>` | `<Team ID>.com.github.kawaz.<name>` |
-| 開発版 | `com.github.kawaz.<name>-dev` | `<Team ID>.com.github.kawaz.<name>-dev` |
-| PoC | `com.github.kawaz.poc.<name>` | `<Team ID>.com.github.kawaz.poc.<name>` |
+| 開発版 (PoC を含む) | `com.github.kawaz.dev.<name>` | `<Team ID>.com.github.kawaz.dev.<name>` |
 
 Provisioning Profile Name を `<Team ID>.<bundle ID>` にしておくと、ダウンロードしたファイルの名前 (記号が抜けて `<Team ID>comgithubkawaz<name>.provisionprofile` の形になる) から中身が分かる。
 
@@ -85,8 +84,8 @@ for c in d.get("DeveloperCertificates", []):
 
 | | 環境 | 種類 | 入力する欄 | 値 | 必要な理由 |
 |---|---|---|---|---|---|
-| a | 開発用 | identifier | Bundle ID | `com.github.kawaz.<name>-dev` | b の profile を作る前提。本番用と別の bundle ID にして、開発用のビルドに本番の keychain の項目を読ませない |
-| b | 開発用 | Developer ID の profile | Provisioning Profile Name | `<Team ID>.com.github.kawaz.<name>-dev` | 開発用のビルドが、keychain の access group を名乗って起動するため |
+| a | 開発用 | identifier | Bundle ID | `com.github.kawaz.dev.<name>` | b の profile を作る前提。本番用と別の bundle ID にして、開発用のビルドに本番の keychain の項目を読ませない |
+| b | 開発用 | Developer ID の profile | Provisioning Profile Name | `<Team ID>.com.github.kawaz.dev.<name>` | 開発用のビルドが、keychain の access group を名乗って起動するため |
 | c | 本番用 | identifier | Bundle ID | `com.github.kawaz.<name>` | d の profile を作る前提 |
 | d | 本番用 | Developer ID の profile | Provisioning Profile Name | `<Team ID>.com.github.kawaz.<name>` | 配布する版が、keychain の access group を名乗って起動するため |
 
@@ -105,8 +104,8 @@ for c in d.get("DeveloperCertificates", []):
 3. 「App IDs」を選んで Continue
 4. 種類は「App」を選んで Continue
 5. 入力する
-   - Description: 一覧の NAME の列に出る表示用の文字列 (例: `cache-warden dev`)
-   - Bundle ID: 「Explicit」を選び、bundle ID を入れる (例: `com.github.kawaz.cache-warden-dev`)
+   - Description: 一覧の NAME の列に出る表示用の文字列 (例: `Dev cache-warden`)
+   - Bundle ID: 「Explicit」を選び、bundle ID を入れる (例: `com.github.kawaz.dev.cache-warden`)
    - Capabilities: keychain の access group だけなら、何もチェックしない。System Extension などは該当の項目をチェックする
 6. Continue → Register
 
