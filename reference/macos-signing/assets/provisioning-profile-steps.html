@@ -6,37 +6,38 @@
 <meta name="color-scheme" content="light dark">
 <title>identifier と provisioning profile の作成手順</title>
 <style>
-  :root { --fg: #1d1d1f; --sub: #6e6e73; --bg: #fff; --line: #d2d2d7; --card: #f5f5f7; --accent: #0071e3; --ok: #1a7f37; }
+  :root { --fg: #1d1d1f; --sub: #6e6e73; --bg: #fff; --line: #d2d2d7; --card: #f5f5f7; --accent: #0071e3; --ok: #1a7f37; --sel: #e8f2fd; }
   @media (prefers-color-scheme: dark) {
-    :root { --fg: #f5f5f7; --sub: #a1a1a6; --bg: #161617; --line: #424245; --card: #1d1d1f; --accent: #2997ff; --ok: #3fb950; }
+    :root { --fg: #f5f5f7; --sub: #a1a1a6; --bg: #161617; --line: #424245; --card: #1d1d1f; --accent: #2997ff; --ok: #3fb950; --sel: #10304f; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; padding: 24px 16px 96px; background: var(--bg); color: var(--fg); font: 16px/1.7 -apple-system, "Hiragino Sans", sans-serif; }
   main { max-width: 860px; margin: 0 auto; }
   h1 { font-size: 24px; line-height: 1.3; margin: 0 0 8px; }
-  h2 { font-size: 20px; margin: 56px 0 12px; padding-top: 16px; border-top: 2px solid var(--fg); }
+  h2 { font-size: 20px; margin: 40px 0 12px; padding-top: 16px; border-top: 2px solid var(--fg); }
   h3 { font-size: 17px; margin: 32px 0 8px; }
   p { margin: 8px 0; }
   .sub { color: var(--sub); font-size: 14px; }
-  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
-  nav a { padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--accent); text-decoration: none; font-size: 14px; }
   a { color: var(--accent); }
   .scroll { overflow-x: auto; margin: 12px 0; }
   table { border-collapse: collapse; font-size: 15px; }
-  td, td .val { white-space: nowrap; overflow-wrap: normal; }
-  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
-  th { background: var(--card); white-space: nowrap; font-weight: 600; }
+  th, td { border: 1px solid var(--line); padding: 8px 12px; text-align: left; vertical-align: middle; white-space: nowrap; }
+  th { background: var(--card); font-weight: 600; }
+  table.items tbody tr { cursor: pointer; }
+  table.items tbody tr.selected td { background: var(--sel); font-weight: 700; }
+  table.items a { text-decoration: none; }
+  table.kv th { width: 1%; }
   ol.steps { list-style: none; counter-reset: step; padding: 0; margin: 0; }
   ol.steps > li { counter-increment: step; position: relative; padding: 0 0 8px 44px; margin: 24px 0; }
   ol.steps > li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--fg); color: var(--bg); font-weight: 700; font-size: 15px; display: grid; place-items: center; }
-  ol.steps ul { margin: 6px 0; padding-left: 20px; }
   .screen { font-weight: 700; }
-  .val { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin: 2px 0; padding: 2px 4px 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); cursor: pointer; font: 14px/1.5 ui-monospace, Menlo, monospace; color: var(--fg); overflow-wrap: anywhere; text-align: left; }
+  .val { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0; padding: 2px 4px 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); cursor: pointer; font: 14px/1.5 ui-monospace, Menlo, monospace; color: var(--fg); white-space: nowrap; }
   .val::after { content: "コピー"; flex: none; padding: 0 6px; border-radius: 4px; background: var(--accent); color: #fff; font: 11px/1.8 -apple-system, sans-serif; }
   .val.copied::after { content: "コピーした"; background: var(--ok); }
   .pick { font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--card); border: 1px solid var(--line); }
   img { display: block; max-width: 100%; height: auto; margin: 10px 0 0; border: 1px solid var(--line); border-radius: 8px; }
   .note { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--line); color: var(--sub); font-size: 14px; }
+  .next { margin-top: 40px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
   .error { padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
   .error pre { overflow-x: auto; font-size: 13px; }
 </style>
@@ -45,12 +46,13 @@
 <main id="main"></main>
 <script>
 "use strict";
-// URL の query から入力値を受け取り、Apple Developer のサイトでの手順を値を埋めて描く。
+// URL の query から入力値を受け取り、Apple Developer のサイトで作る物の一覧と、1 つずつの手順を描く。
 //   team_id       Team ID (必須)。例: ABCDE12345
 //   cert          証明書の持ち主の名前 (必須)。「Select Certificates」の選択肢の、括弧の前の部分
 //   cert_expires  証明書の期限 (任意)。同じ名前の証明書が複数ある時の見分け用
-//   app           <Description>:<bundle ID> (必須、繰り返せる)。1 つにつき identifier と profile を 1 組作る
+//   app           <環境>:<Description>:<bundle ID> (必須、繰り返せる)。1 つにつき identifier と profile を 1 つずつ作る
 //   capabilities  「Register an App ID」でチェックする項目 (任意)。無ければ「何もチェックしない」
+// 開いている物は URL の # 以降の番号で決まる (#2 なら一覧の 2 行目)。
 // query の値は textContent でだけ画面に出す (HTML として解釈させない)。
 
 const h = (tag, attrs, ...children) => {
@@ -62,7 +64,8 @@ const h = (tag, attrs, ...children) => {
 
 const val = (text) => {
   const el = h("button", { type: "button", class: "val", title: "クリックでコピー" }, text);
-  el.addEventListener("click", async () => {
+  el.addEventListener("click", async (ev) => {
+    ev.stopPropagation();
     await navigator.clipboard.writeText(text);
     el.classList.add("copied");
     setTimeout(() => el.classList.remove("copied"), 1500);
@@ -71,8 +74,11 @@ const val = (text) => {
 };
 const pick = (text) => h("span", { class: "pick" }, text);
 const screen = (text) => h("span", { class: "screen" }, `「${text}」`);
-const shot = (file, alt) => h("img", { src: file, alt, loading: "lazy" });
+const shot = (file, alt) => h("img", { src: file, alt });
 const link = (url) => h("a", { href: url, target: "_blank", rel: "noopener" }, url);
+const note = (text) => h("div", { class: "note" }, text);
+const kv = (rows) => h("div", { class: "scroll" }, h("table", { class: "kv" },
+  h("tbody", null, ...rows.map(([k, v]) => h("tr", null, h("th", null, k), h("td", null, v))))));
 
 const params = new URLSearchParams(location.search);
 const teamId = params.get("team_id") ?? "";
@@ -80,103 +86,126 @@ const cert = params.get("cert") ?? "";
 const certExpires = params.get("cert_expires") ?? "";
 const capabilities = params.get("capabilities") ?? "";
 const apps = params.getAll("app").map((raw) => {
-  const at = raw.lastIndexOf(":");
-  return at < 0 ? { description: "", bundleId: "" } : { description: raw.slice(0, at).trim(), bundleId: raw.slice(at + 1).trim() };
+  const first = raw.indexOf(":");
+  const last = raw.lastIndexOf(":");
+  if (first < 0 || first === last) return { env: "", description: "", bundleId: "" };
+  return { env: raw.slice(0, first).trim(), description: raw.slice(first + 1, last).trim(), bundleId: raw.slice(last + 1).trim() };
 });
 
 const problems = [];
 if (!/^[A-Z0-9]{10}$/.test(teamId)) problems.push("team_id (英大文字と数字の 10 文字) が無いか、形が違う");
 if (!cert) problems.push("cert (証明書の持ち主の名前) が無い");
-if (apps.length === 0) problems.push("app (<Description>:<bundle ID>) が 1 つも無い");
+if (apps.length === 0) problems.push("app (<環境>:<Description>:<bundle ID>) が 1 つも無い");
 apps.forEach((a, i) => {
-  if (!a.description || !/^[A-Za-z0-9.-]+$/.test(a.bundleId)) problems.push(`${i + 1} 個目の app が <Description>:<bundle ID> の形でない`);
+  if (!a.env || !a.description || !/^[A-Za-z0-9.-]+$/.test(a.bundleId)) problems.push(`${i + 1} 個目の app が <環境>:<Description>:<bundle ID> の形でない`);
   if (/[@&*"]/.test(a.description)) problems.push(`${i + 1} 個目の app の Description に、サイトで使えない文字 (@ & * ") がある`);
 });
 
 const main = document.getElementById("main");
+const title = h("h1", null, "identifier と provisioning profile の作成手順");
+
+const identifierDetail = (a) => [
+  kv([
+    ["種類", "identifier (App ID)"],
+    ["環境", a.env],
+    ["Description", val(a.description)],
+    ["Bundle ID", val(a.bundleId)],
+    ["Bundle ID の種類", "Explicit"],
+    ["Capabilities", capabilities || "何もチェックしない"],
+  ]),
+  h("h3", null, "手順"),
+  h("ol", { class: "steps" },
+    h("li", null, link("https://developer.apple.com/account/resources/identifiers/list"), " で「+」を押す"),
+    h("li", null, screen("Register a new identifier"), " で ", pick("App IDs"), " を選んで Continue",
+      shot("identifier-1-register-a-new-identifier.png", "Register a new identifier の画面。一番上の App IDs を選ぶ")),
+    h("li", null, screen("Select a type"), " で ", pick("App"), " を選んで Continue",
+      shot("identifier-2-select-a-type.png", "Select a type の画面。App と App Clip のうち App を選ぶ")),
+    h("li", null, screen("Register an App ID"), " で、Description と Bundle ID (", pick("Explicit"), " を選ぶ) に上の表の値を入れ、Capabilities / App Services / Capability Requests は",
+      capabilities ? h("span", null, " ", pick(capabilities), " をチェックして") : "何もチェックせずに", " Continue",
+      shot("identifier-3-register-an-app-id.png", "Register an App ID の画面。Description と、Explicit の Bundle ID を入力する")),
+    h("li", null, "確認の画面で内容を確かめて Save を押す",
+      note("「An App ID with Identifier '…' is not available」と出たら、その bundle ID は登録済み。そのまま次の profile の作成へ進む。")),
+  ),
+];
+
+const profileDetail = (a) => {
+  const appId = `${teamId}.${a.bundleId}`;
+  const fileName = `${appId.replace(/[^A-Za-z0-9-]/g, "")}.provisionprofile`;
+  return [
+    kv([
+      ["種類", "Developer ID の provisioning profile"],
+      ["環境", a.env],
+      ["Profile Type", "Mac"],
+      ["App ID", `${a.description} (${appId})`],
+      ["Certificate", `${cert} (Developer ID Application)${certExpires ? `、期限 ${certExpires}` : ""}`],
+      ["Provisioning Profile Name", val(appId)],
+      ["ダウンロードされるファイル", val(fileName)],
+    ]),
+    h("h3", null, "手順"),
+    h("ol", { class: "steps" },
+      h("li", null, link("https://developer.apple.com/account/resources/profiles/list"), " で「+」を押す"),
+      h("li", null, screen("Register a New Provisioning Profile"), " で、Distribution の一番下の ", pick("Developer ID"), " を選んで Continue",
+        shot("profile-1-register-a-new-provisioning-profile.png", "Register a New Provisioning Profile の画面。Distribution の一番下の Developer ID を選ぶ"),
+        note("Development の macOS App Development を選ぶと、後の画面で「No Certificates are available.」と出て進めないことがある。その時は戻って Developer ID を選び直す (証明書を作る必要は無い)。")),
+      h("li", null, screen("Select an App ID"), " で、Profile Type は ", pick("Mac"), "、App ID は上の表の物を選んで Continue",
+        shot("profile-2-select-an-app-id.png", "Select an App ID の画面。Profile Type は Mac、App ID に登録した identifier を選ぶ")),
+      h("li", null, screen("Select Certificates"), " で、上の表の Certificate を選んで Continue",
+        shot("profile-3-select-certificates.png", "Select Certificates の画面。Developer ID Application の証明書を選ぶ")),
+      h("li", null, screen("Review, Name and Generate."), " で、Provisioning Profile Name に上の表の値を入れて Generate",
+        shot("profile-4-review-name-and-generate.png", "Review, Name and Generate. の画面。Provisioning Profile Name を入れる")),
+      h("li", null, screen("Download and Install"), " で Download を押す",
+        shot("profile-5-download.png", "Download and Install の画面。Download を押す"),
+        note("iPhone や iPad で作った時は、ファイルを Mac に送る。")),
+    ),
+  ];
+};
 
 if (problems.length > 0) {
-  main.append(
-    h("h1", null, "identifier と provisioning profile の作成手順"),
-    h("div", { class: "error" },
-      h("p", null, "URL の query に入力値が足りないので、手順を描けない。"),
-      h("ul", null, ...problems.map((p) => h("li", null, p))),
-      h("p", null, "query の形:"),
-      h("pre", null, "?team_id=<Team ID>&cert=<証明書の持ち主の名前>&cert_expires=<期限>\n  &app=<Description>:<bundle ID>&app=<Description>:<bundle ID>"),
-    ),
-  );
+  main.append(title, h("div", { class: "error" },
+    h("p", null, "URL の query に入力値が足りないので、手順を描けない。"),
+    h("ul", null, ...problems.map((p) => h("li", null, p))),
+    h("p", null, "query の形:"),
+    h("pre", null, "?team_id=<Team ID>&cert=<証明書の持ち主の名前>&cert_expires=<期限>\n  &app=<環境>:<Description>:<bundle ID>&app=<環境>:<Description>:<bundle ID>"),
+  ));
 } else {
-  const sets = apps.map((a, i) => ({
-    ...a,
-    anchor: `app-${i + 1}`,
-    appId: `${teamId}.${a.bundleId}`,
-    profileName: `${teamId}.${a.bundleId}`,
-    fileName: `${`${teamId}.${a.bundleId}`.replace(/[^A-Za-z0-9-]/g, "")}.provisionprofile`,
-  }));
-  const certLabel = `${cert} (Developer ID Application)`;
-
-  main.append(
-    h("h1", null, "identifier と provisioning profile の作成手順"),
-    h("p", { class: "sub" }, `Apple Developer のサイトで、identifier (App ID) の登録と Developer ID の profile の作成を ${sets.length} 組行う。枠の付いた値はクリックでコピーできる。`),
-    h("div", { class: "scroll" }, h("table", null,
-      h("thead", null, h("tr", null, ...["", "Description", "Bundle ID", "Provisioning Profile Name"].map((t) => h("th", null, t)))),
-      h("tbody", null, ...sets.map((s, i) => h("tr", null,
-        h("td", null, h("a", { href: `#${s.anchor}` }, `${i + 1} 組目`)),
-        h("td", null, val(s.description)),
-        h("td", null, val(s.bundleId)),
-        h("td", null, val(s.profileName)),
-      ))),
-    )),
-  );
-
-  sets.forEach((s, i) => {
-    main.append(
-      h("h2", { id: s.anchor }, `${i + 1} 組目: ${s.description}`),
-
-      h("h3", null, "identifier の登録"),
-      h("ol", { class: "steps" },
-        h("li", null, link("https://developer.apple.com/account/resources/identifiers/list"), " で「+」を押す"),
-        h("li", null, screen("Register a new identifier"), " で ", pick("App IDs"), " を選んで Continue",
-          shot("identifier-1-register-a-new-identifier.png", "Register a new identifier の画面。一番上の App IDs を選ぶ")),
-        h("li", null, screen("Select a type"), " で ", pick("App"), " を選んで Continue",
-          shot("identifier-2-select-a-type.png", "Select a type の画面。App と App Clip のうち App を選ぶ")),
-        h("li", null, screen("Register an App ID"), " で次を入力して Continue",
-          h("ul", null,
-            h("li", null, "Description: ", val(s.description)),
-            h("li", null, "Bundle ID: ", pick("Explicit"), " を選び、", val(s.bundleId)),
-            h("li", null, "Capabilities / App Services / Capability Requests: ", capabilities ? pick(capabilities) : "何もチェックしない"),
-          ),
-          shot("identifier-3-register-an-app-id.png", "Register an App ID の画面。Description と、Explicit の Bundle ID を入力する")),
-        h("li", null, "確認の画面で内容を確かめて Save を押す",
-          h("div", { class: "note" }, "「An App ID with Identifier '…' is not available」と出たら、その bundle ID は登録済み。そのまま profile の作成へ進む。")),
-      ),
-
-      h("h3", null, "Developer ID の profile の作成"),
-      h("ol", { class: "steps" },
-        h("li", null, link("https://developer.apple.com/account/resources/profiles/list"), " で「+」を押す"),
-        h("li", null, screen("Register a New Provisioning Profile"), " で、Distribution の一番下の ", pick("Developer ID"), " を選んで Continue",
-          shot("profile-1-register-a-new-provisioning-profile.png", "Register a New Provisioning Profile の画面。Distribution の一番下の Developer ID を選ぶ"),
-          h("div", { class: "note" }, "Development の macOS App Development を選ぶと、後の画面で「No Certificates are available.」と出て進めないことがある。その時は戻って Developer ID を選び直す (証明書を作る必要は無い)。")),
-        h("li", null, screen("Select an App ID"), " で、Profile Type は ", pick("Mac"), " を選び、App ID は ", pick(`${s.description} (${s.appId})`), " を選んで Continue",
-          shot("profile-2-select-an-app-id.png", "Select an App ID の画面。Profile Type は Mac、App ID に登録した identifier を選ぶ")),
-        h("li", null, screen("Select Certificates"), " で ", pick(certLabel), " を選んで Continue",
-          certExpires ? h("div", { class: "note" }, `複数ある時は、期限が ${certExpires} の方。`) : "",
-          shot("profile-3-select-certificates.png", "Select Certificates の画面。Developer ID Application の証明書を選ぶ")),
-        h("li", null, screen("Review, Name and Generate."), " で、Provisioning Profile Name に次を入れて Generate",
-          h("div", null, val(s.profileName)),
-          shot("profile-4-review-name-and-generate.png", "Review, Name and Generate. の画面。Provisioning Profile Name を入れる")),
-        h("li", null, screen("Download and Install"), " で Download を押す",
-          shot("profile-5-download.png", "Download and Install の画面。Download を押す"),
-          h("div", { class: "note" }, `ダウンロードされるファイルの名前は ${s.fileName} になる。iPhone や iPad で作った時は、ファイルを Mac に送る。`)),
-      ),
+  const items = apps.flatMap((a) => [
+    { kind: "identifier", env: a.env, name: a.bundleId, detail: () => identifierDetail(a) },
+    { kind: "profile", env: a.env, name: `${teamId}.${a.bundleId}`, detail: () => profileDetail(a) },
+  ]);
+  const rows = items.map((it, i) => {
+    const tr = h("tr", null,
+      h("td", null, h("a", { href: `#${i + 1}` }, String(i + 1))),
+      h("td", null, it.kind),
+      h("td", null, it.env),
+      h("td", null, it.name),
     );
+    tr.addEventListener("click", () => { location.hash = String(i + 1); });
+    return tr;
   });
+  const detail = h("section", null);
+
+  const show = () => {
+    const n = Number.parseInt(location.hash.slice(1), 10);
+    const index = Number.isInteger(n) && n >= 1 && n <= items.length ? n - 1 : 0;
+    const it = items[index];
+    rows.forEach((tr, i) => tr.classList.toggle("selected", i === index));
+    const next = index + 1 < items.length
+      ? h("div", { class: "next" }, "次に作る物: ", h("a", { href: `#${index + 2}` }, `${index + 2}. ${items[index + 1].kind} (${items[index + 1].env}) ${items[index + 1].name}`))
+      : h("div", { class: "next" }, "これで全部。ダウンロードした profile のファイルのパスを、依頼した AI に伝える。");
+    detail.replaceChildren(h("h2", null, `${index + 1}. ${it.kind} (${it.env})`), ...it.detail(), next);
+  };
 
   main.append(
-    h("h2", null, "終わったら"),
-    h("p", null, "ダウンロードしたファイルのパスを、依頼した AI に伝える。"),
-    h("ul", null, ...sets.map((s) => h("li", null, val(s.fileName)))),
+    title,
+    h("p", { class: "sub" }, "Apple Developer のサイトで作る物の一覧。行を選ぶと、その 1 つの入力値と手順に切り替わる。枠の付いた値はクリックでコピーできる。"),
+    h("div", { class: "scroll" }, h("table", { class: "items" },
+      h("thead", null, h("tr", null, ...["", "種類", "環境", "名前"].map((t) => h("th", null, t)))),
+      h("tbody", null, ...rows),
+    )),
+    detail,
   );
+  addEventListener("hashchange", () => { show(); detail.scrollIntoView(); });
+  show();
 }
 </script>
 </body>

@@ -96,10 +96,10 @@ for c in d.get("DeveloperCertificates", []):
 
 ## サイトでの手順
 
-手順の正本は本トピックの `assets/provisioning-profile-steps.html`。URL の query に入力値を入れて開くと、値を埋めた手順が画面の画像つきで出る。rules リポジトリの artifacts (reference の `artifacts/workspace`) から配信されるので、kawaz にはこの URL を渡す。
+手順の正本は本トピックの `assets/provisioning-profile-steps.html`。URL の query に入力値を入れて開くと、作る物の一覧 (種類・環境・名前) が出て、行を選ぶとその 1 つの入力値の表と、画面の画像つきの手順に切り替わる。rules リポジトリの artifacts (reference の `artifacts/workspace`) から配信されるので、kawaz にはこの URL を渡す。
 
 ```text
-https://artifacts-kawaz-claude-rules-personal.kawaz-mbp.tmpspace.net/reference/macos-signing/assets/provisioning-profile-steps.html?team_id=<Team ID>&cert=<証明書の持ち主の名前>&cert_expires=<期限>&app=<Description>:<bundle ID>&app=<Description>:<bundle ID>
+https://artifacts-kawaz-claude-rules-personal.kawaz-mbp.tmpspace.net/reference/macos-signing/assets/provisioning-profile-steps.html?team_id=<Team ID>&cert=<証明書の持ち主の名前>&cert_expires=<期限>&app=<環境>:<Description>:<bundle ID>&app=<環境>:<Description>:<bundle ID>
 ```
 
 | query | 値 | 必須 |
@@ -107,11 +107,11 @@ https://artifacts-kawaz-claude-rules-personal.kawaz-mbp.tmpspace.net/reference/m
 | `team_id` | Team ID | 必須 |
 | `cert` | Developer ID Application の証明書の持ち主の名前 (`security find-identity` の `Developer ID Application: <ここ> (<Team ID>)`) | 必須 |
 | `cert_expires` | 証明書の期限。同じ名前の証明書が複数ある時の見分け用 | 任意 |
-| `app` | `<Description>:<bundle ID>`。1 つにつき identifier と profile を 1 組作る手順が出る。繰り返せる (開発版と公開版なら 2 つ) | 必須 |
+| `app` | `<環境>:<Description>:<bundle ID>`。1 つにつき、作る物の一覧に identifier と profile が 1 行ずつ出る。繰り返せる (開発用と本番用なら 2 つ) | 必須 |
 | `capabilities` | 「Register an App ID」でチェックする項目 (System Extension など)。無ければ「何もチェックしない」と出る | 任意 |
 
 - Description は一覧の NAME の列に出る表示用の文字列 (例: `PoC shared`、`Dev cache-warden`)。`@` `&` `*` `"` は使えない (画面の注記)。`-` と `.` は使える
-- Provisioning Profile Name は `<Team ID>.<bundle ID>` で出る。空白は `+` で書く (例: `app=Dev+findmy:com.github.kawaz.dev.findmy`)
+- Provisioning Profile Name は `<Team ID>.<bundle ID>` で出る。query の値は URL エンコードする (空白は `+`、環境の `開発用` などの日本語は `%E9…` の形。`python3 -I -c 'from urllib.parse import urlencode; print(urlencode([("app", "開発用:Dev findmy:com.github.kawaz.dev.findmy")], safe=":"))'` で作れる)
 - 画面の表記は Apple が変えることがある。kawaz から「画面が違う」と聞いたら、この HTML と `assets/` の画像を直す
 - ダウンロードしたファイルは、Mac でダブルクリックすると `~/Library/Developer/Xcode/UserData/Provisioning Profiles/` に入る
 
