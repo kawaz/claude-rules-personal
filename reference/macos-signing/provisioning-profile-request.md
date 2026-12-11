@@ -29,16 +29,17 @@ profile の無いまま、これらの entitlement を付けて署名した実�
 
 ## bundle ID と Provisioning Profile Name の決め方
 
-開発版と公開版は identifier を分ける (reference の `dev-pub-repos`)。試験用の PoC は開発版の identifier で署名し、公開版の identifier を使わない。
+開発版と公開版は identifier を分ける (reference の `dev-pub-repos`)。試験用の PoC は汎用の PoC 用の identifier で署名し、開発版と公開版の identifier を使わない。PoC のたびに identifier を作らずに済む。専用の capability (System Extension など) が要る PoC だけ、個別に `com.github.kawaz.poc.<name>` を作る。
 
 | 用途 | bundle ID | Provisioning Profile Name |
 |---|---|---|
 | 公開版 | `com.github.kawaz.<name>` | `<Team ID>.com.github.kawaz.<name>` |
-| 開発版 (PoC を含む) | `com.github.kawaz.dev.<name>` | `<Team ID>.com.github.kawaz.dev.<name>` |
+| 開発版 | `com.github.kawaz.dev.<name>` | `<Team ID>.com.github.kawaz.dev.<name>` |
+| PoC (汎用。capability を足さなくて済むもの) | `com.github.kawaz.poc.all-purpose` | `<Team ID>.com.github.kawaz.poc.all-purpose` |
 
 Provisioning Profile Name を `<Team ID>.<bundle ID>` にしておくと、ダウンロードしたファイルの名前 (記号が抜けて `<Team ID>comgithubkawaz<name>.provisionprofile` の形になる) から中身が分かる。
 
-keychain の access group は profile が `<Team ID>.*` で許すので、identifier とは別に、署名する側が `<Team ID>.<bundle ID>` の形で決める。
+keychain の access group は profile が `<Team ID>.*` で許すので、identifier とは別に、署名する側が決める。製品は `<Team ID>.<bundle ID>`、汎用の PoC 用の identifier で署名する PoC は、PoC ごとに別の group (`<Team ID>.com.github.kawaz.poc.<PoC の名前>`) にして、PoC どうしで項目を共有させない。
 
 ## AI が先に確かめること
 
