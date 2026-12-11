@@ -35,7 +35,7 @@ profile の無いまま、これらの entitlement を付けて署名した実�
 |---|---|---|
 | 公開版 | `com.github.kawaz.<name>` | `<Team ID>.com.github.kawaz.<name>` |
 | 開発版 | `com.github.kawaz.dev.<name>` | `<Team ID>.com.github.kawaz.dev.<name>` |
-| PoC (汎用。capability を足さなくて済むもの) | `com.github.kawaz.poc.all-purpose` | `<Team ID>.com.github.kawaz.poc.all-purpose` |
+| PoC (汎用。capability を足さなくて済むもの) | `com.github.kawaz.poc.shared` | `<Team ID>.com.github.kawaz.poc.shared` |
 
 Provisioning Profile Name を `<Team ID>.<bundle ID>` にしておくと、ダウンロードしたファイルの名前 (記号が抜けて `<Team ID>comgithubkawaz<name>.provisionprofile` の形になる) から中身が分かる。
 
