@@ -78,7 +78,7 @@ for c in d.get("DeveloperCertificates", []):
 
 1. **欲しい物**: identifier と profile を 1 つずつ、表に並べる (公開版と開発版で 2 組になることが多い)。表は「環境 (開発用 / 本番用)」「種類 (identifier / profile)」「入力する欄」「値」「必要な理由」の列にする
 2. **理由**: 何の entitlement のために要るか、無いと何ができないか
-3. **手順**: 下の「サイトでの手順」を、入力値を埋めて書く。1 つの手順は「画面の見出し」「選ぶ物か入力する値」の組で書き (例: 「Select a type」で `App` を選ぶ)、画面の画像を添える
+3. **手順**: 下の「サイトでの手順」の URL を、query に入力値を入れて渡す。手順の文と画像を依頼に書き写さない
 4. **返してほしい物**: ダウンロードしたファイルのパス
 
 欲しい物の表の例:
@@ -96,56 +96,24 @@ for c in d.get("DeveloperCertificates", []):
 
 ## サイトでの手順
 
-画面の表記は Apple が変えることがある。kawaz から「画面が違う」と聞いたら、この節を直す。
+手順の正本は本トピックの `assets/provisioning-profile-steps.html`。URL の query に入力値を入れて開くと、値を埋めた手順が画面の画像つきで出る。rules リポジトリの artifacts (reference の `artifacts/workspace`) から配信されるので、kawaz にはこの URL を渡す。
 
-### identifier の登録
+```text
+https://artifacts-kawaz-claude-rules-personal.kawaz-mbp.tmpspace.net/reference/macos-signing/assets/provisioning-profile-steps.html?team_id=<Team ID>&cert=<証明書の持ち主の名前>&cert_expires=<期限>&app=<Description>:<bundle ID>&app=<Description>:<bundle ID>
+```
 
-1. https://developer.apple.com/account/resources/identifiers/list で「+」を押す
-2. 「Register a new identifier」で `App IDs` を選んで Continue
+| query | 値 | 必須 |
+|---|---|---|
+| `team_id` | Team ID | 必須 |
+| `cert` | Developer ID Application の証明書の持ち主の名前 (`security find-identity` の `Developer ID Application: <ここ> (<Team ID>)`) | 必須 |
+| `cert_expires` | 証明書の期限。同じ名前の証明書が複数ある時の見分け用 | 任意 |
+| `app` | `<Description>:<bundle ID>`。1 つにつき identifier と profile を 1 組作る手順が出る。繰り返せる (開発版と公開版なら 2 つ) | 必須 |
+| `capabilities` | 「Register an App ID」でチェックする項目 (System Extension など)。無ければ「何もチェックしない」と出る | 任意 |
 
-   ![Register a new identifier の画面。一番上の App IDs を選ぶ](assets/identifier-1-register-a-new-identifier.png)
-
-3. 「Select a type」で `App` を選んで Continue
-
-   ![Select a type の画面。App と App Clip のうち App を選ぶ](assets/identifier-2-select-a-type.png)
-
-4. 「Register an App ID」で次を入力して Continue
-   - Description: `<description>` (一覧の NAME の列に出る表示用の文字列。例: `PoC shared`、`Dev cache-warden`)。`@` `&` `*` `"` は使えない (画面の注記)。`-` と `.` は使える
-   - Bundle ID: `Explicit` を選び、`com.github.kawaz.<name>` を入れる (例: `com.github.kawaz.poc.shared`)
-   - Capabilities / App Services / Capability Requests: keychain の access group だけなら、何もチェックしない。System Extension などは該当の項目をチェックする
-
-   ![Register an App ID の画面。Description と、Explicit の Bundle ID を入力する](assets/identifier-3-register-an-app-id.png)
-
-5. 確認の画面で内容を確かめて Save を押す
-
-「An App ID with Identifier '…' is not available」と出たら、その bundle ID は登録済み。そのまま profile の作成へ進む。
-
-### Developer ID の profile の作成
-
-1. https://developer.apple.com/account/resources/profiles/list で「+」を押す
-2. 「Register a New Provisioning Profile」で、Distribution の一番下の `Developer ID` を選んで Continue
-
-   ![Register a New Provisioning Profile の画面。Distribution の一番下の Developer ID を選ぶ](assets/profile-1-register-a-new-provisioning-profile.png)
-
-   Development の `macOS App Development` を選ぶと、Apple Development の証明書を求められる。有効なものが無いと、次の次の画面で「No Certificates are available.」と出て進めない。その時は戻って `Developer ID` を選び直す (証明書を作る必要は無い)。
-
-3. 「Select an App ID」で、Profile Type は `Mac` を選び、App ID に登録した identifier を選んで Continue (選択肢は `<Description> (<Team ID>.<bundle ID>)` の形で出る)
-
-   ![Select an App ID の画面。Profile Type は Mac、App ID に登録した identifier を選ぶ](assets/profile-2-select-an-app-id.png)
-
-4. 「Select Certificates」で `<組織名> (Developer ID Application)` を選んで Continue (複数ある時は、期限の日付が `security find-identity` に出る証明書と合う方)
-
-   ![Select Certificates の画面。Developer ID Application の証明書を選ぶ](assets/profile-3-select-certificates.png)
-
-5. 「Review, Name and Generate.」で、Provisioning Profile Name に `<Team ID>.<bundle ID>` を入れて Generate
-
-   ![Review, Name and Generate. の画面。Provisioning Profile Name を入れる](assets/profile-4-review-name-and-generate.png)
-
-6. 「Download and Install」で Download を押す
-
-   ![Download and Install の画面。Download を押す](assets/profile-5-download.png)
-
-ダウンロードしたファイルは、Mac でダブルクリックすると `~/Library/Developer/Xcode/UserData/Provisioning Profiles/` に入る。iPhone や iPad で作った時は、ファイルを Mac に送る。
+- Description は一覧の NAME の列に出る表示用の文字列 (例: `PoC shared`、`Dev cache-warden`)。`@` `&` `*` `"` は使えない (画面の注記)。`-` と `.` は使える
+- Provisioning Profile Name は `<Team ID>.<bundle ID>` で出る。空白は `+` で書く (例: `app=Dev+findmy:com.github.kawaz.dev.findmy`)
+- 画面の表記は Apple が変えることがある。kawaz から「画面が違う」と聞いたら、この HTML と `assets/` の画像を直す
+- ダウンロードしたファイルは、Mac でダブルクリックすると `~/Library/Developer/Xcode/UserData/Provisioning Profiles/` に入る
 
 ## 受け取った後に AI が確かめること
 
