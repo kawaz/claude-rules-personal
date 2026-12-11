@@ -85,7 +85,7 @@ for c in d.get("DeveloperCertificates", []):
 
 | | 環境 | 種類 | 入力する欄 | 値 | 必要な理由 |
 |---|---|---|---|---|---|
-| a | 開発用 | identifier | Bundle ID | `com.github.kawaz.<name>-dev` | b の profile を作る前提。本番用と別の名前にして、開発用のビルドに本番の keychain の項目を読ませない |
+| a | 開発用 | identifier | Bundle ID | `com.github.kawaz.<name>-dev` | b の profile を作る前提。本番用と別の bundle ID にして、開発用のビルドに本番の keychain の項目を読ませない |
 | b | 開発用 | Developer ID の profile | Provisioning Profile Name | `<Team ID>.com.github.kawaz.<name>-dev` | 開発用のビルドが、keychain の access group を名乗って起動するため |
 | c | 本番用 | identifier | Bundle ID | `com.github.kawaz.<name>` | d の profile を作る前提 |
 | d | 本番用 | Developer ID の profile | Provisioning Profile Name | `<Team ID>.com.github.kawaz.<name>` | 配布する版が、keychain の access group を名乗って起動するため |
