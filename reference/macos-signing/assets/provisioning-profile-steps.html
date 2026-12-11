@@ -31,9 +31,9 @@
   ol.steps > li { counter-increment: step; position: relative; padding: 0 0 8px 44px; margin: 24px 0; }
   ol.steps > li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--fg); color: var(--bg); font-weight: 700; font-size: 15px; display: grid; place-items: center; }
   .screen { font-weight: 700; }
-  .val { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0; padding: 2px 4px 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); cursor: pointer; font: 14px/1.5 ui-monospace, Menlo, monospace; color: var(--fg); white-space: nowrap; }
-  .val::after { content: "コピー"; flex: none; padding: 0 6px; border-radius: 4px; background: var(--accent); color: #fff; font: 11px/1.8 -apple-system, sans-serif; }
-  .val.copied::after { content: "コピーした"; background: var(--ok); }
+  .val { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0; padding: 2px 8px 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); cursor: pointer; font: 14px/1.5 ui-monospace, Menlo, monospace; color: var(--fg); white-space: nowrap; }
+  .val::before { content: "コピー"; flex: none; padding: 0 6px; border-radius: 4px; background: var(--accent); color: #fff; font: 11px/1.8 -apple-system, sans-serif; }
+  .val.copied::before { content: "コピー済"; background: var(--ok); }
   .pick { font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--card); border: 1px solid var(--line); }
   img { display: block; max-width: 100%; height: auto; margin: 10px 0 0; border: 1px solid var(--line); border-radius: 8px; }
   .note { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--line); color: var(--sub); font-size: 14px; }
