@@ -21,7 +21,9 @@
   nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
   nav a { padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--accent); text-decoration: none; font-size: 14px; }
   a { color: var(--accent); }
-  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 15px; }
+  .scroll { overflow-x: auto; margin: 12px 0; }
+  table { border-collapse: collapse; font-size: 15px; }
+  td, td .val { white-space: nowrap; overflow-wrap: normal; }
   th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
   th { background: var(--card); white-space: nowrap; font-weight: 600; }
   ol.steps { list-style: none; counter-reset: step; padding: 0; margin: 0; }
@@ -116,7 +118,7 @@ if (problems.length > 0) {
   main.append(
     h("h1", null, "identifier と provisioning profile の作成手順"),
     h("p", { class: "sub" }, `Apple Developer のサイトで、identifier (App ID) の登録と Developer ID の profile の作成を ${sets.length} 組行う。枠の付いた値はクリックでコピーできる。`),
-    h("table", null,
+    h("div", { class: "scroll" }, h("table", null,
       h("thead", null, h("tr", null, ...["", "Description", "Bundle ID", "Provisioning Profile Name"].map((t) => h("th", null, t)))),
       h("tbody", null, ...sets.map((s, i) => h("tr", null,
         h("td", null, h("a", { href: `#${s.anchor}` }, `${i + 1} 組目`)),
@@ -124,7 +126,7 @@ if (problems.length > 0) {
         h("td", null, val(s.bundleId)),
         h("td", null, val(s.profileName)),
       ))),
-    ),
+    )),
   );
 
   sets.forEach((s, i) => {
