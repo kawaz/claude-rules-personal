@@ -16,5 +16,7 @@ kawaz の macOS 配布物 (CLI バイナリ / `.app` バンドル) を Apple Dev
   TCC, responsible process, csreq, FDA, フルディスクアクセス, LaunchAgent で許可が毎回消える, AssociatedBundleIdentifiers, Homebrew Cask
 - [troubleshooting](troubleshooting.md) — notarize 403 (PLA 再同意) の即断診断、紛らわしい別系統エラーの切り分け表、その他既知エラーの対処。
   notarize が失敗, A required agreement is missing or has expired, Invalid credentials, errSecInternalComponent, secure timestamp, hardened runtime enabled, spctl reject
+- [provisioning-profile-request](provisioning-profile-request.md) — identifier (App ID) と provisioning profile の違い、既にある物の調べ方、kawaz への依頼の書き方、サイトでの手順と入力値、受け取った後の検査。
+  provisioning profile, App ID, identifier, Explicit, ワイルドカード, keychain-access-groups, embedded.provisionprofile, profile を作ってほしい, restricted entitlements で SIGKILL
 - [system-extension](system-extension.md) — System / Network Extension 固有の要件 (プロビジョニングプロファイル・専用 entitlements・配置先)。
   System Extension, Network Extension, NETransparentProxyProvider, プロビジョニングプロファイル, systemextensionsctl

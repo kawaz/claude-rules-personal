@@ -1,0 +1,124 @@
+# identifier と provisioning profile を kawaz に作ってもらう
+
+Apple Developer のサイトでの identifier (App ID) の登録と provisioning profile の作成は、kawaz の Apple Account でのログインが要るので、AI にはできない。AI は「何が足りないか」を先に確かめ、入力値まで決めた依頼を出す。
+
+## identifier と provisioning profile の違い
+
+| | identifier (App ID) | provisioning profile |
+|---|---|---|
+| 何か | サイトに登録するアプリの名前 (`<Team ID>.<bundle ID>`) | Apple が署名した許可証のファイル (`.provisionprofile`) |
+| 中身 | bundle ID と、使う capability | どの identifier のアプリか、どの証明書で署名されたものか、何の entitlement を許すか |
+| 手元に来るもの | 無い (登録だけ) | ファイル。アプリの bundle の `Contents/embedded.provisionprofile` に入れて署名する |
+| 作る順 | 先 | 後 (identifier と証明書を選んで作る) |
+
+identifier には Explicit (1 つのアプリを指す) とワイルドカード (`com.github.kawaz.dev.*` のように前半が合うもの全部を指す) がある。profile の種類で使える identifier が変わる。
+
+| profile の種類 | 動く Mac | 使える identifier | 対になる証明書 |
+|---|---|---|---|
+| Developer ID | どの Mac でも | Explicit だけ (1 つの profile に 1 つ) | Developer ID Application |
+| macOS App Development | サイトに登録した Mac だけ | Explicit とワイルドカード | Apple Development (期限 1 年) |
+
+## 要る場面
+
+Developer ID の証明書で署名するだけのアプリには、identifier の登録も profile も要らない。要るのは、Apple の許可が無いと名乗れない entitlement を使う時。
+
+- data protection keychain の access group (`keychain-access-groups`)。reference の `macos-process-protection/secrets-and-boundaries`
+- System Extension / Network Extension。reference の `macos-signing/system-extension`
+
+profile の無いまま、これらの entitlement を付けて署名した実行ファイルは、起動の時点で止められる (SIGKILL)。
+
+## 決めておく名前
+
+開発版と公開版は identifier を分ける (reference の `dev-pub-repos`)。試験用の PoC も製品の identifier を使わない。
+
+| 用途 | bundle ID | profile の名前 |
+|---|---|---|
+| 公開版 | `com.github.kawaz.<name>` | `<Team ID>.com.github.kawaz.<name>` |
+| 開発版 | `com.github.kawaz.<name>-dev` | `<Team ID>.com.github.kawaz.<name>-dev` |
+| PoC | `com.github.kawaz.poc.<name>` | `<Team ID>.com.github.kawaz.poc.<name>` |
+
+profile の名前を `<Team ID>.<bundle ID>` にしておくと、ダウンロードしたファイルの名前 (記号が抜けて `<Team ID>comgithubkawaz<name>.provisionprofile` の形になる) から中身が分かる。
+
+keychain の access group は profile が `<Team ID>.*` で許すので、identifier とは別に、署名する側が `<Team ID>.<bundle ID>` の形で決める。
+
+## AI が先に確かめること
+
+依頼の前に、既にある物を調べる。どれも読むだけで、ダイアログは出ない。
+
+```bash
+# 今有効な署名用の証明書 (Developer ID Application があるか、Apple Development が切れていないか)
+security find-identity -v -p codesigning
+
+# この Mac にある profile のファイル
+mdfind -name .provisionprofile
+ls ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles 2>/dev/null
+
+# profile の中身 (名前、identifier、許された access group、種類、期限、対になる証明書の SHA-1)
+security cms -D -i <ファイル> | python3 -I -c '
+import sys, plistlib, hashlib
+d = plistlib.loads(sys.stdin.buffer.read())
+e = d.get("Entitlements", {})
+print("name:", d.get("Name"))
+print("app id:", e.get("com.apple.application-identifier"))
+print("access groups:", e.get("keychain-access-groups"))
+print("developer id:", d.get("ProvisionsAllDevices"))
+print("expires:", d.get("ExpirationDate"))
+for c in d.get("DeveloperCertificates", []):
+    print("cert sha1:", hashlib.sha1(c).hexdigest().upper())
+'
+```
+
+- `developer id: True` なら Developer ID の profile、`None` なら開発用
+- `cert sha1` が `security find-identity` の一覧に無い profile は、署名に使えない (証明書の期限切れか、別の Mac の証明書)
+- 使える profile が既にあれば、依頼しない。別の製品の Explicit の profile は、bundle ID をその製品のものにしないと使えないので、PoC の間に合わせに限る
+
+## 依頼の書き方
+
+依頼には次の 4 つを入れる。入力値は AI が決めて書き、kawaz に考えさせない。
+
+1. **欲しい物**: identifier と profile を 1 つずつ並べる (公開版と開発版で 2 組になることが多い)
+2. **理由**: 何の entitlement のために要るか、無いと何ができないか
+3. **手順**: 下の「サイトでの手順」を、入力値を埋めて書く (URL、選ぶ項目、打ち込む文字列)
+4. **返してほしい物**: ダウンロードしたファイルのパス
+
+依頼は `docs/QUESTIONS.md` の確認待ち (C) に起票する (reference の `docs-authoring/questions-registry`)。
+
+## サイトでの手順
+
+画面の表記は Apple が変えることがある。kawaz から「画面が違う」と聞いたら、この節を直す。
+
+### identifier の登録
+
+1. https://developer.apple.com/account/resources/identifiers/list を開く
+2. Identifiers の横の「+」を押す
+3. 「App IDs」を選んで Continue
+4. 種類は「App」を選んで Continue
+5. 入力する
+   - Description: 製品の名前 (例: `cache warden dev`)。`-` `.` `@` `&` `*` `'` `"` は使えないので、空白で区切る
+   - Bundle ID: 「Explicit」を選び、bundle ID を入れる (例: `com.github.kawaz.cache-warden-dev`)
+   - Capabilities: keychain の access group だけなら、何もチェックしない。System Extension などは該当の項目をチェックする
+6. Continue → Register
+
+「An App ID with Identifier '…' is not available」と出たら、その bundle ID は登録済み。そのまま profile の作成へ進む。
+
+### Developer ID の profile の作成
+
+1. https://developer.apple.com/account/resources/profiles/list を開く
+2. Profiles の横の「+」を押す
+3. Distribution の下の「Developer ID」を選んで Continue
+4. Profile Type を聞かれたら「Mac」を選ぶ (Mac Catalyst ではない)
+5. App ID に、上で登録した identifier を選んで Continue
+6. 証明書に、有効な「Developer ID Application」を選んで Continue (複数ある時は、`security find-identity` に出る方。期限の日付で見分ける)
+7. Provisioning Profile Name に `<Team ID>.<bundle ID>` を入れて Generate
+8. Download を押す
+
+## 受け取った後に AI が確かめること
+
+「AI が先に確かめること」の `security cms -D` のコマンドで、次を見る。
+
+- `app id` が頼んだ `<Team ID>.<bundle ID>` であること
+- `access groups` に使う group が入ること (`<Team ID>.*` か名指し)
+- `developer id` が `True` であること (Developer ID を頼んだ時)
+- `cert sha1` が、今有効な Developer ID Application の証明書と一致すること
+
+外れていたら、どの項目がどう違うかを添えて作り直しを頼む。profile は秘密ではない (配布するアプリの中に入る)。
