@@ -3,7 +3,7 @@
 暗号と鍵管理の用語を「鍵の作り方・データ保護・鍵の配布と信頼・鍵の置き場」の 4 領域に分け、各用語の定義・仕組み・保証・SPOF/弱点・新規開発での推奨 (選定判断基準日付き) を整理した用語集。全体像や略語の引き当ては [overview-and-abbreviations](overview-and-abbreviations.md) から辿る。
 
 - [overview-and-abbreviations](overview-and-abbreviations.md) — 7 項目の読み方、4 つの問いによる用語の地図、暗号・認証の略語一覧 (辞書順)、cache-warden の鍵階層と使いどころ。
-  略語一覧, 用語の地図, 選定判断基準日, 従(旧方式), cache-warden, cw 鍵階層, 巻き戻しの錨, PasskeyRegistry, K_sig, 信頼の根, D/S/P/F, AUK, BCP, CBOR, CFRG, CRYSTALS, KMS, LUKS, NIST, NSA, OWASP, PKCS, PKI, SPOF, SSO, TLS, W3C, XOR
+  略語一覧, 用語の地図, 選定判断基準日, 従(旧方式), cache-warden, cw 鍵階層, 最新状態の記録, 巻き戻しの検出, prefix, PasskeyRegistry, K_sig, 信頼の根, D/S/P/F, AUK, BCP, CBOR, CFRG, CRYSTALS, KMS, LUKS, NIST, NSA, OWASP, PKCS, PKI, SPOF, SSO, TLS, W3C, XOR
 - [symmetric-and-kdf](symmetric-and-kdf.md) — 鍵の導出 (KDF・CSPRNG・salt・Argon2id・HKDF・PBKDF2・bcrypt)、共通鍵暗号と完全性 (AES・AEAD・AES-GCM・ChaCha20-Poly1305・nonce/IV・AAD・HMAC・AES-CBC)、鍵の包み方 (DEK・KEK・エンベロープ暗号・keyslot)。
   KDF, 鍵導出, CSPRNG, getrandom, OsRng, salt, Argon2id, RFC 9106, HKDF, RFC 5869, ドメイン分離, PBKDF2, bcrypt, AES, AES-256, AEAD, AES-GCM, AES-256-GCM, 2^32, GHASH, CTR, ChaCha20-Poly1305, XChaCha20-Poly1305, RFC 8439, XAES-GCM, nonce, IV, AES-GCM-SIV, RFC 8452, AAD, 追加認証データ, HMAC, AES-CBC, Encrypt-then-MAC, パディングオラクル, DEK, KEK, エンベロープ暗号, keyslot, 鍵スロット, 2 段ラップ
 - [asymmetric-and-pqc](asymmetric-and-pqc.md) — 公開鍵暗号と署名 (HPKE・ECDH/X25519・Ed25519/ECDSA・ECIES・RSA-OAEP) と耐量子暗号 PQC (KEM・ML-KEM・ML-DSA・ハイブリッド KEM/署名・HNDL・CNSA 2.0・crypto agility)。
