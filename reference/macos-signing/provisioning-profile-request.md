@@ -76,10 +76,19 @@ for c in d.get("DeveloperCertificates", []):
 
 依頼には次の 4 つを入れる。入力値は AI が決めて書き、kawaz に考えさせない。
 
-1. **欲しい物**: identifier と profile を 1 つずつ並べる (公開版と開発版で 2 組になることが多い)
+1. **欲しい物**: identifier と profile を 1 つずつ、表に並べる (公開版と開発版で 2 組になることが多い)。表は「環境 (開発用 / 本番用)」と「種類 (identifier / profile)」を別の列にする
 2. **理由**: 何の entitlement のために要るか、無いと何ができないか
 3. **手順**: 下の「サイトでの手順」を、入力値を埋めて書く (URL、選ぶ項目、打ち込む文字列)
 4. **返してほしい物**: ダウンロードしたファイルのパス
+
+欲しい物の表の例:
+
+| | 環境 | 種類 | 値 |
+|---|---|---|---|
+| a | 開発用 | identifier | `com.github.kawaz.<name>-dev` |
+| b | 開発用 | Developer ID の profile | 名前 `<Team ID>.com.github.kawaz.<name>-dev` |
+| c | 本番用 | identifier | `com.github.kawaz.<name>` |
+| d | 本番用 | Developer ID の profile | 名前 `<Team ID>.com.github.kawaz.<name>` |
 
 依頼は `docs/QUESTIONS.md` の確認待ち (C) に起票する (reference の `docs-authoring/questions-registry`)。
 
