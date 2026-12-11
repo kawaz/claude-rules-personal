@@ -2,9 +2,9 @@
 
 作業を新しいセッションへ渡す時の既定の手順。旧セッションが生きているうちに同じ cwd で新セッションを起こし、引き継ぎの本文を ccmsg の `send` で直接渡す。新は不明点を旧に聞け、旧は答え切ってから止まる。
 
-状態ファイル ([write](write.md) / [load](load.md)) は、旧が生きていられない時 (`/clear`・compaction・クラッシュ前・ハーネス再起動) か、相手を今起こせない時 (ccmsg の `launch` が無い環境等) だけのフォールバックとする。
+状態ファイル ([write](write.md) / [load](load.md)) は、旧が生きていられない時 (`/clear`・compaction・クラッシュ前・ハーネス再起動) か、相手を今起こせない時 (ccmsg の `session` が無い環境等) だけのフォールバックとする。
 
-ccmsg のツール (`launch` / `peers` / `send` / `say`) のフィールド仕様は `ccmsg` skill を参照する。
+ccmsg のツール (`session` / `peers` / `send` / `say`) のフィールド仕様は `ccmsg` skill を参照する。
 
 ```mermaid
 sequenceDiagram
@@ -16,7 +16,7 @@ sequenceDiagram
 
     Old->>Repo: 1. 永続化ファースト (知見・未決論点を落とす)
     Note over Old: 2. 自分で閉じる範囲を決定
-    Old->>New: 3. launch (同 cwd、本文は入れず起動趣旨のみ)
+    Old->>New: 3. session launch (同 cwd、本文は入れず起動趣旨のみ)
     Old->>Old: peers で新の session_id を確認
     Old->>New: 4. send (新の session_id 宛てに本文送信)
     New->>New: 起動手順 (role 必須ロード) を先に完了
@@ -52,7 +52,7 @@ sequenceDiagram
 
 ### 3. 新セッションを起こす
 
-`launch` で起こす。
+ccmsg の `session` (`op: "launch"`) で起こす。
 
 - `cwd`: 自分の cwd (同じ cwd)
 - `model` / `effort`: 自分と同じ

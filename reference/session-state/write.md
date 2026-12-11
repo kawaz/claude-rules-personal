@@ -3,7 +3,7 @@
 引き継ぎの既定はライブ引き継ぎ ([handoff](handoff.md): 旧セッションが生きているうちに同じ cwd で新セッションを起こし、本文を ccmsg の `send` で渡す)。状態ファイルはそのフォールバックであり、次の場面でのみ書く。
 
 - **旧が生きていられない**: `/clear` の前、compaction の前、クラッシュが見えている時、ハーネスの再起動の前
-- **相手を今起こせない**: ccmsg の `launch` が無い環境、後継をすぐには起こさない時
+- **相手を今起こせない**: ccmsg の `session` が無い環境、後継をすぐには起こさない時
 
 この条件の下でも、書く判断はユーザか hook の指示による (区切りの良さ・context 残量・保険を理由に自発的に書かない。中断は再開可能なので保険自体不要)。指示があれば問い返さず書く。以下は後継 (または要約後の自分) がゼロコンテキストから立ち上がるための手順。
 
@@ -101,7 +101,7 @@ compaction 後の最初のターンでは自動注入されないため、`lates
 - compact 前の実行では自己停止不要
 - 作業終了、または新規セッションを立てて継続する場合は、本セッションで稼働中の Background や Scheduler 等をすべて停止する
 - 後継を別プロセスで起こす時、自分が答え切るまで生きていられるならファイルではなくライブ引き継ぎ ([handoff](handoff.md)) にする
-- 生きていられないまま後継を起こすなら、ccmsg の `launch` (同じ cwd・model・effort) の `prompt` に下の herestring と同じ指示を書く。`launch` の無い環境では下のコマンドで起こす (cwd で実行する。direnv は起動時に適用済みなので `direnv exec` は付けない)
+- 生きていられないまま後継を起こすなら、ccmsg の `session` (`op: "launch"`、同じ cwd・model・effort) の `prompt` に下の herestring と同じ指示を書く。`session` の無い環境では下のコマンドで起こす (cwd で実行する。direnv は起動時に適用済みなので `direnv exec` は付けない)
 
 ```bash
 itumono-run-claude.sh --model "<自分と同じ model id>" --effort "<自分と同じ effort>" \
