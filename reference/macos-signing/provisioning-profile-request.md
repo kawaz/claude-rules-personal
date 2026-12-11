@@ -122,14 +122,30 @@ for c in d.get("DeveloperCertificates", []):
 
 ### Developer ID の profile の作成
 
-1. https://developer.apple.com/account/resources/profiles/list を開く
-2. Profiles の横の「+」を押す
-3. Distribution の下の「Developer ID」を選んで Continue
-4. Profile Type を聞かれたら「Mac」を選ぶ (Mac Catalyst ではない)
-5. App ID に、上で登録した identifier を選んで Continue
-6. 証明書に、有効な「Developer ID Application」を選んで Continue (複数ある時は、`security find-identity` に出る方。期限の日付で見分ける)
-7. Provisioning Profile Name に `<Team ID>.<bundle ID>` を入れて Generate
-8. Download を押す
+1. https://developer.apple.com/account/resources/profiles/list で「+」を押す
+2. 「Register a New Provisioning Profile」で、Distribution の一番下の `Developer ID` を選んで Continue
+
+   ![Register a New Provisioning Profile の画面。Distribution の一番下の Developer ID を選ぶ](assets/profile-1-register-a-new-provisioning-profile.png)
+
+   Development の `macOS App Development` を選ぶと、Apple Development の証明書を求められる。有効なものが無いと、次の次の画面で「No Certificates are available.」と出て進めない。その時は戻って `Developer ID` を選び直す (証明書を作る必要は無い)。
+
+3. 「Select an App ID」で、Profile Type は `Mac` を選び、App ID に登録した identifier を選んで Continue (選択肢は `<Description> (<Team ID>.<bundle ID>)` の形で出る)
+
+   ![Select an App ID の画面。Profile Type は Mac、App ID に登録した identifier を選ぶ](assets/profile-2-select-an-app-id.png)
+
+4. 「Select Certificates」で `<組織名> (Developer ID Application)` を選んで Continue (複数ある時は、期限の日付が `security find-identity` に出る証明書と合う方)
+
+   ![Select Certificates の画面。Developer ID Application の証明書を選ぶ](assets/profile-3-select-certificates.png)
+
+5. 「Review, Name and Generate.」で、Provisioning Profile Name に `<Team ID>.<bundle ID>` を入れて Generate
+
+   ![Review, Name and Generate. の画面。Provisioning Profile Name を入れる](assets/profile-4-review-name-and-generate.png)
+
+6. 「Download and Install」で Download を押す
+
+   ![Download and Install の画面。Download を押す](assets/profile-5-download.png)
+
+ダウンロードしたファイルは、Mac でダブルクリックすると `~/Library/Developer/Xcode/UserData/Provisioning Profiles/` に入る。iPhone や iPad で作った時は、ファイルを Mac に送る。
 
 ## 受け取った後に AI が確かめること
 
