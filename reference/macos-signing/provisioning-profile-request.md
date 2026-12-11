@@ -27,17 +27,17 @@ Developer ID の証明書で署名するだけのアプリには、identifier �
 
 profile の無いまま、これらの entitlement を付けて署名した実行ファイルは、起動の時点で止められる (SIGKILL)。
 
-## 決めておく名前
+## bundle ID と Provisioning Profile Name の決め方
 
 開発版と公開版は identifier を分ける (reference の `dev-pub-repos`)。試験用の PoC も製品の identifier を使わない。
 
-| 用途 | bundle ID | profile の名前 |
+| 用途 | bundle ID | Provisioning Profile Name |
 |---|---|---|
 | 公開版 | `com.github.kawaz.<name>` | `<Team ID>.com.github.kawaz.<name>` |
 | 開発版 | `com.github.kawaz.<name>-dev` | `<Team ID>.com.github.kawaz.<name>-dev` |
 | PoC | `com.github.kawaz.poc.<name>` | `<Team ID>.com.github.kawaz.poc.<name>` |
 
-profile の名前を `<Team ID>.<bundle ID>` にしておくと、ダウンロードしたファイルの名前 (記号が抜けて `<Team ID>comgithubkawaz<name>.provisionprofile` の形になる) から中身が分かる。
+Provisioning Profile Name を `<Team ID>.<bundle ID>` にしておくと、ダウンロードしたファイルの名前 (記号が抜けて `<Team ID>comgithubkawaz<name>.provisionprofile` の形になる) から中身が分かる。
 
 keychain の access group は profile が `<Team ID>.*` で許すので、identifier とは別に、署名する側が `<Team ID>.<bundle ID>` の形で決める。
 
@@ -76,21 +76,21 @@ for c in d.get("DeveloperCertificates", []):
 
 依頼には次の 4 つを入れる。入力値は AI が決めて書き、kawaz に考えさせない。
 
-1. **欲しい物**: identifier と profile を 1 つずつ、表に並べる (公開版と開発版で 2 組になることが多い)。表は「環境 (開発用 / 本番用)」「種類 (identifier / profile)」「値」「必要な理由」の列にする
+1. **欲しい物**: identifier と profile を 1 つずつ、表に並べる (公開版と開発版で 2 組になることが多い)。表は「環境 (開発用 / 本番用)」「種類 (identifier / profile)」「入力する欄」「値」「必要な理由」の列にする
 2. **理由**: 何の entitlement のために要るか、無いと何ができないか
 3. **手順**: 下の「サイトでの手順」を、入力値を埋めて書く (URL、選ぶ項目、打ち込む文字列)
 4. **返してほしい物**: ダウンロードしたファイルのパス
 
 欲しい物の表の例:
 
-| | 環境 | 種類 | 値 | 必要な理由 |
-|---|---|---|---|---|
-| a | 開発用 | identifier | `com.github.kawaz.<name>-dev` | b の profile を作る前提。本番用と別の名前にして、開発用のビルドに本番の keychain の項目を読ませない |
-| b | 開発用 | Developer ID の profile | `<Team ID>.com.github.kawaz.<name>-dev` | 開発用のビルドが、keychain の access group を名乗って起動するため |
-| c | 本番用 | identifier | `com.github.kawaz.<name>` | d の profile を作る前提 |
-| d | 本番用 | Developer ID の profile | `<Team ID>.com.github.kawaz.<name>` | 配布する版が、keychain の access group を名乗って起動するため |
+| | 環境 | 種類 | 入力する欄 | 値 | 必要な理由 |
+|---|---|---|---|---|---|
+| a | 開発用 | identifier | Bundle ID | `com.github.kawaz.<name>-dev` | b の profile を作る前提。本番用と別の名前にして、開発用のビルドに本番の keychain の項目を読ませない |
+| b | 開発用 | Developer ID の profile | Provisioning Profile Name | `<Team ID>.com.github.kawaz.<name>-dev` | 開発用のビルドが、keychain の access group を名乗って起動するため |
+| c | 本番用 | identifier | Bundle ID | `com.github.kawaz.<name>` | d の profile を作る前提 |
+| d | 本番用 | Developer ID の profile | Provisioning Profile Name | `<Team ID>.com.github.kawaz.<name>` | 配布する版が、keychain の access group を名乗って起動するため |
 
-値の欄には値だけを書く (「名前」などの見出しの語を値の前に付けない)。いつまでに要るかは書かず、行ごとに必要な理由を書く。
+値の欄には値だけを書き、どの欄に入れる値かは、サイトの欄の名前 (Bundle ID、Description、Provisioning Profile Name) で書く。「名前」のような、どの欄か決まらない語を使わない。いつまでに要るかは書かず、行ごとに必要な理由を書く。
 
 依頼は `docs/QUESTIONS.md` の確認待ち (C) に起票する (reference の `docs-authoring/questions-registry`)。
 
@@ -105,7 +105,7 @@ for c in d.get("DeveloperCertificates", []):
 3. 「App IDs」を選んで Continue
 4. 種類は「App」を選んで Continue
 5. 入力する
-   - Description: 製品の名前 (例: `cache warden dev`)。`-` `.` `@` `&` `*` `'` `"` は使えないので、空白で区切る
+   - Description: 一覧の NAME の列に出る表示用の文字列 (例: `cache-warden dev`)
    - Bundle ID: 「Explicit」を選び、bundle ID を入れる (例: `com.github.kawaz.cache-warden-dev`)
    - Capabilities: keychain の access group だけなら、何もチェックしない。System Extension などは該当の項目をチェックする
 6. Continue → Register
