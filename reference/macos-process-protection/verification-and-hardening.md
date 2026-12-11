@@ -107,7 +107,13 @@ MUST をすべて満たしていても、次は確かめていない。
 - 認可設定にある `system.privilege.taskport.safe` (`class: allow`、つまりダイアログなしで許可。2026-11-27 に `security authorizationdb read` で取得した値)。どの要求がこの right を使い、満たすべき形でない対象の read port がダイアログなしで渡るか
 - Developer ID 署名した実バイナリのコアダンプ (観測は試験プログラムのみ)。`get-task-allow` のある対象で `ulimit -c` が 0 の時
 - Developer ID の designated requirement の ACL 項目を、同じ identifier と Team ID で hardened runtime なしに署名したビルドに差し込んだライブラリから読めるか ([M3](build-and-signing.md) の推定部分)。System Keychain 項目での同じ観測
-- data protection keychain の access group ([M4 の (a)](secrets-and-boundaries.md)) のうち pam-passkey の観測に入っていないもの
+- data protection keychain の access group ([M4 の (a)](secrets-and-boundaries.md)) のうち pam-passkey と cache-warden-dev の観測に入っていないもの
+  - 画面ロック中の操作のうち、ロック中に始めた 1 回の計測 (同じ GUI セッションの LaunchAgent と直接の実行) に入っていないもの
+    - 解錠中の対照
+    - `WhenUnlocked` の項目と Secure Enclave の鍵を解錠中に作ってからロック中に読む・使う場合
+    - ssh からの操作
+    - 再起動の後で一度も解錠していない状態 (`AfterFirstUnlock` の意味から使えない見込みだが推定)
+    - ロックして数分経った後
   - データベースファイル (`keychain-2.db`) を古いコピーに戻す差し戻しで、消した項目や古い値が戻るか (cache-warden の設計が当てにしている。未観測)
   - 本人確認を必須にした Secure Enclave 鍵を差し込まれたコードが使おうとした時 (ダイアログが出るか)
   - sudo の PAM から降格して exec したプロセス、ssh セッション、GUI セッションのないユーザから使えるか

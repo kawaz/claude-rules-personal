@@ -34,8 +34,12 @@ data protection keychain はログインセッション内でしか使えず、l
 - なぜ守られるか: Keychain が要求元プロセスの署名 entitlement から読める group を決める。entitlement は provisioning profile が許すものに限られ、他の開発者は同じ group を名乗れない (一次資料: TN3137、Apple DTS の回答 thread/685723)
 - 確認方法: `codesign -d --entitlements - --xml <app>` に `keychain-access-groups` (または `com.apple.application-identifier`) があり、`<app>/Contents/embedded.provisionprofile` があること。unified log に `taskgated-helper` の `allowing entitlement(s) for <bundle id> due to provisioning profile` が出ること。group を名乗らないバイナリから同じ項目の読み出し・書き込み・更新・削除を試し、-34018 か -25300 で拒否されて持ち主の値が変わらないことを確認する
 - 使えること: Developer ID Application 署名、`--options runtime`、Explicit の App ID の profile を持つ bundle で、group を名乗って generic password の追加・読み出し・更新・削除と、Secure Enclave の鍵 (`privateKeyUsage` のみ) の作成・署名・削除ができた。Apple Development 署名と wildcard の App ID の profile でも同じ。作成した項目の accessible は `WhenUnlockedThisDeviceOnly` だった (pam-passkey の観測)
-- 画面のロックと再起動: 一度ログインした後は画面のロック中も読める。再起動やログアウトの後はログインするまで読めない (kawaz が複数プロダクトで繰り返し確認した結果、2026-12-04 申告。macOS の画面ロックは「unlock されていない」に該当せず、効くのはログインの有無)。利用者が離れている間 (画面ロック中) も読み出す設計はこれを前提にしてよく、再起動後はログインまで止まる前提で作る。accessible の種類 (`WhenUnlocked` / `AfterFirstUnlock`) ごとに異なるかは記録がない
-- 根拠: 観測 (pam-passkey の観測)、一次資料 (TN3137、Apple DTS の回答)
+- 画面のロックと再起動
+  - 申告: 一度ログインした後は画面のロック中も読める。再起動やログアウトの後はログインするまで読めない (kawaz が複数プロダクトで繰り返し確認した結果、2026-12-04 申告。項目の accessible の種類は記録がない)
+  - 観測: 項目の accessible が `AfterFirstUnlockThisDeviceOnly` なら、画面ロック中に読み出し・更新・追加・削除がすべて通った。`WhenUnlockedThisDeviceOnly` の項目はロック中の追加が `errSecInteractionNotAllowed` (-25308) で失敗した。同じ group の項目に入れた Secure Enclave の鍵の blob も、鍵の保護クラスと項目の accessible がともに `AfterFirstUnlockThisDeviceOnly` なら、ロック中に読み出し・復元・使用ができ、ロック中の鍵の作成も通った (`WhenUnlocked` の鍵の作成は -25308。鍵の種類ごとの結果は reference の `crypto-key-management-glossary/hardware-and-implementation` の Secure Enclave 節)。環境は MacBook Pro (M1 Max)、macOS 26.5.2、2026-12-11、Developer ID 署名・hardened runtime・Explicit の App ID の profile の bundle で、同じ GUI セッションの LaunchAgent と端末からの直接の実行の両方で同じ結果 (kawaz/cache-warden-dev の `docs/findings/2026-12-11-lockscreen-se-keychain-first-run.md`)
+  - 設計への当てはめ: 利用者が離れている間 (画面ロック中) も読み書きする設計は、項目と Secure Enclave の鍵を `AfterFirstUnlockThisDeviceOnly` で作る。`WhenUnlocked` の項目と鍵を解錠中に作ってからロック中に読む・使えるかは未観測 (上の申告がこれに当たるかも記録がない)
+  - 再起動の後で一度も解錠していない間は `AfterFirstUnlock` の項目と鍵も使えない見込みだが、未観測の推定。再起動後はログインまで止まる前提で作る
+- 根拠: 観測 (pam-passkey の観測、cache-warden-dev の観測)、一次資料 (TN3137、Apple DTS の回答)
 
 ### (b) ファイル型の Keychain の ACL
 
