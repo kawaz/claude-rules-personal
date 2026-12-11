@@ -168,10 +168,11 @@ if (problems.length > 0) {
     h("pre", null, "?team_id=<Team ID>&cert=<証明書の持ち主の名前>&cert_expires=<期限>\n  &app=<環境>:<Description>:<bundle ID>&app=<環境>:<Description>:<bundle ID>"),
   ));
 } else {
-  const items = apps.flatMap((a) => [
-    { kind: "identifier", env: a.env, name: a.bundleId, detail: () => identifierDetail(a) },
-    { kind: "profile", env: a.env, name: `${teamId}.${a.bundleId}`, detail: () => profileDetail(a) },
-  ]);
+  // 同じ種類を続けて並べる (環境どうしで値を見比べられる。identifier が先なので、上から順に作れる)。
+  const items = [
+    ...apps.map((a) => ({ kind: "identifier", env: a.env, name: a.bundleId, detail: () => identifierDetail(a) })),
+    ...apps.map((a) => ({ kind: "profile", env: a.env, name: `${teamId}.${a.bundleId}`, detail: () => profileDetail(a) })),
+  ];
   const rows = items.map((it, i) => {
     const tr = h("tr", null,
       h("td", null, h("a", { href: `#${i + 1}` }, String(i + 1))),
@@ -206,7 +207,7 @@ if (problems.length > 0) {
     title,
     h("p", { class: "sub" }, "Apple Developer のサイトで作る物の一覧。行を選ぶと、その 1 つの入力値と手順に切り替わる。枠の付いた値はクリックでコピーできる。"),
     h("div", { class: "scroll" }, h("table", { class: "items" },
-      h("thead", null, h("tr", null, ...["", "種類", "環境", "名前"].map((t) => h("th", null, t)))),
+      h("thead", null, h("tr", null, ...["", "種類", "環境", "値"].map((t) => h("th", null, t)))),
       h("tbody", null, ...rows),
     )),
     detail,

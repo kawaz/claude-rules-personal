@@ -96,7 +96,7 @@ for c in d.get("DeveloperCertificates", []):
 
 ## サイトでの手順
 
-手順の正本は本トピックの `assets/provisioning-profile-steps.html`。URL の query に入力値を入れて開くと、作る物の一覧 (種類・環境・名前) が出て、行を選ぶとその 1 つの入力値の表と、画面の画像つきの手順に切り替わる。rules リポジトリの artifacts (reference の `artifacts/workspace`) から配信されるので、kawaz にはこの URL を渡す。
+手順の正本は本トピックの `assets/provisioning-profile-steps.html`。URL の query に入力値を入れて開くと、作る物の一覧 (種類・環境・値) が出て、行を選ぶとその 1 つの入力値の表と、画面の画像つきの手順に切り替わる。rules リポジトリの artifacts (reference の `artifacts/workspace`) から配信されるので、kawaz にはこの URL を渡す。
 
 ```text
 https://artifacts-kawaz-claude-rules-personal.kawaz-mbp.tmpspace.net/reference/macos-signing/assets/provisioning-profile-steps.html?team_id=<Team ID>&cert=<証明書の持ち主の名前>&cert_expires=<期限>&app=<環境>:<Description>:<bundle ID>&app=<環境>:<Description>:<bundle ID>
