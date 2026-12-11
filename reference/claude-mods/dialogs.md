@@ -63,7 +63,7 @@ flowchart TD
 | `tool.check` 内で `$.ui.ask` | AskUserQuestion ダイアログ（header `Plugin`）が表示され、回答を decision に使える。デッドロックなし。呼び出した hook 自身は入れ子の `tool.check` に呼ばれない |
 | AskUserQuestion の permission 判定 | engine の `tool.check` 判定は `{ decision: 'ask', reason: 'Answer questions?' }` で、`classic.PermissionRequest` も発火する |
 
-`classic.PermissionRequest` の `e` が持つキーは `session_id` / `transcript_path` / `cwd` / `prompt_id` / `permission_mode` / `hook_event_name` / `tool_name` / `tool_input` / `permission_suggestions?`。`tool_use_id` は含まれない（`tool.call` / `tool.check` 側にはある）。`permission_suggestions` はダイアログの「今後聞かない」系選択肢に対応する（例: `Yes, and always allow access to <dir> from this project` に対し `[{ type: 'addDirectories', directories: [cwd], destination: 'session' }, { type: 'setMode', mode: 'acceptEdits', destination: 'session' }]`）。mod 由来の ask と AskUserQuestion の場合は key 自体が存在しない。
+`classic.PermissionRequest` の `e` が持つキーは `session_id` / `transcript_path` / `cwd` / `prompt_id` / `permission_mode` / `hook_event_name` / `tool_name` / `tool_input` / `permission_suggestions?` と、`effort?` / `model?` / `context_window?`（後 2 つは 2.1.345 から。値は [capabilities-ops-classic.md](capabilities-ops-classic.md) の共通欄）、subagent の call では `agent_id` / `agent_type`（2.1.345 実測）。`tool_use_id` は含まれない（`tool.call` / `tool.check` 側にはある）。`permission_suggestions` はダイアログの「今後聞かない」系選択肢に対応する（例: `Yes, and always allow access to <dir> from this project` に対し `[{ type: 'addDirectories', directories: [cwd], destination: 'session' }, { type: 'setMode', mode: 'acceptEdits', destination: 'session' }]`）。mod 由来の ask と AskUserQuestion の場合は key 自体が存在しない。
 
 ## AskUserQuestion の構造
 

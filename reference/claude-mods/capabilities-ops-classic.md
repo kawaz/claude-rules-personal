@@ -8,6 +8,7 @@
 - 2.1.333 追記: `state.set` / `tool.register` / `command.register` / `session.messages` の新規欄（型定義・実機）
 - 2.1.335 / 2.1.336 追記: `classic.Interrupt`、`process.open` 系 op、および 2.1.336 追加 op（型定義・実機）
 - 2.1.339 追記: `model.complete` の messages・`tools`・`from` の見え方、`classic.Stop` の `last_assistant_message`（型定義・実機）
+- 2.1.345 追記: `classic.*` と command hook の stdin の `model` / `context_window`、`async` の command hook の失敗の届き方（型定義・実機）
 
 ## `$` の操作（op event）
 
@@ -47,8 +48,12 @@
 
 ## command hook の event（`classic.*`）
 
-`e` は command hook が stdin で受け取る JSON と同一（共通欄: `session_id`, `transcript_path`, `cwd`, `prompt_id?`, `permission_mode?`, `agent_id?`, `agent_type?`, `effort?`）。`agent_id` は subagent 内で起きた時のみ入り、main と subagent の判別に使える（`agent_type` は `--agent` 指定の main でも入る）。戻り値は全 event 共通で `block`（command hook の `decision: "block"`）・`preventContinuation`・`stopReason` を持ち、下表の固有欄を追加できる。
+`e` は command hook が stdin で受け取る JSON と同一（共通欄: `session_id`, `transcript_path`, `cwd`, `prompt_id?`, `permission_mode?`, `agent_id?`, `agent_type?`, `effort?`, `model?`, `context_window?`）。`agent_id` は subagent 内で起きた時のみ入り、main と subagent の判別に使える（`agent_type` は `--agent` 指定の main でも入る）。戻り値は全 event 共通で `block`（command hook の `decision: "block"`）・`preventContinuation`・`stopReason` を持ち、下表の固有欄を追加できる。
 
+- **`model` と `context_window: { context_window_size }`**（2.1.345 実測。command hook の stdin と mod の `classic.*` の両方）: `PreToolUse` / `PostToolUse` / `PostToolUseFailure` / `PostToolBatch` / `PermissionRequest` / `Stop` / `SubagentStop` に入り、`UserPromptSubmit` / `SubagentStart` / `SessionEnd` と `-p` の `SessionStart` には無い。mod の `classic.PreToolUse` は stdin 形式ではない（下表）ので入らない。subagent 内では subagent の model（`--agents` の `model: "claude-haiku-5-5"` なら `claude-haiku-5-5`、model 指定の無い general-purpose は main と同じ）。
+  - `model` の値は `--model` に渡した綴りに近く、request の model とは一致しない場合がある: alias は alias のまま（`ANTHROPIC_DEFAULT_OPUS_MODEL=opus[1m]` で `--model opus` なら `opus[1m]`、request は `opus`）、`claude-sonnet-4-5[1m]` は `[1m]` 付きのまま、`claude-sonnet-5-5[1m]` / `claude-opus-5-5[1m]` は `[1m]` が落ちて `claude-sonnet-5-5` / `claude-opus-5-5`
+  - `context_window_size`: 5.5 系・`[1m]` 付き・未知の model id は `1000000`、`claude-sonnet-4-5` / `claude-haiku-4-5-20251001` は `200000`。`CLAUDE_CODE_MAX_CONTEXT_TOKENS` では変わらない
+- **`async: true` の command hook の失敗**（2.1.345 実測、PostToolUse で確認）: exit 2 の stderr は「`<Event>:<matcher> hook ran in the background and exited with code 2, so it didn't block anything. Its stderr: <stderr>`」として model に届く（hook が終わった後に組まれる request から `role: "system"` の message で載る。turn が終わった後に終わった分は次の turn の最初の request に載り、`-p` の最後の分は届かない）。exit 1 の stderr は model に届かない。対話の画面には exit 1 が「`∷ <Event>:<matcher> hook failed`」、exit 2 が「`∷ <Event>:<matcher> hook reported a problem`」の行と stderr で出る。`-p` は stdout（`json` / `stream-json`）にも stderr にも出さない。
 - `additionalContext` の型は `string[]`（hook ごとに 1 要素）。実測（`classic.SessionStart`）: 文字列を直接返すと hook ごと skip され debug log に `classic.SessionStart hook skipped: returned the wrong shape (additionalContext of the wrong type)` が出る。
 - 内側の settings hook 群の応答は fold される（後勝ち、`additionalContext` は連結）。
 - `sec-default` が配置される組織管理環境では `user` tier の `classic.*` hook はスキップされる（[overview.md](overview.md)）。chain の順序は [events.md](events.md) を参照。

@@ -34,6 +34,10 @@ flowchart TD
 - **評価順**: `permissions.allow/ask/deny` → read-only / cwd 内の自動承認 → classifier。**`Bash(*)` のような広い allow は auto mode では無効化され classifier が走るが、狭い完全一致 (`Bash(bun test)`) は classifier をスキップする**。`autoMode.classifyAllShell: true` を設定すると全シェル実行を classifier 経由にできる
 - **cwd 内の自動承認に入る command**: 作業 dir の中の `cp` は classifier を通らず走る (`reasonType:"mode"`) が、`mv` は作業 dir の中でも classifier に回る (2.1.339 / 2.1.340 実測)
 - **作業 dir 外の read**: Read 等の file tool の read は、作業 dir の外でも聞かずに classifier も通さずに通る (`permissionDecision` は `reasonType:"mode"`)。対話では「Auto mode allowed a read outside the working directories · set permissions.blockReadsOutsideWorkingDirectories to true in settings to block such reads」の通知行だけが出る (2.1.339 実測)。止めるには settings に `permissions.blockReadsOutsideWorkingDirectories: true` を書く
+- **PreToolUse hook の `permissionDecision: "allow"`** (2.1.345 実測、anthropic 経路の server 判定と代役 API で確認): 効くかは hook の置き場で決まる
+  - settings (`--settings` の inline JSON で確認) と plugin の `hooks/hooks.json` (`--plugin-dir` で確認) の hook の allow は classifier を通さずに走らせる (transcript の `permissionDecision` は `{"decision":"accept","source":"hook","reasonType":"hook"}`)
+  - skill・command・agent の frontmatter の `hooks` (plugin の中の skill も同じ) の allow は無視され、classifier が判定する (`reasonType:"classifier"`)。server の判定が通せば走り、判定が返らない経路 (telemetry 等を止めた openai 経路) では拒否になる。画面と `-p` の出力には何も出ず、debug log にだけ「`Hook PreToolUse (<command>) permissionDecision=allow ignored: in auto mode, a hook from a skill, command, agent or plugin can't approve Bash (to keep the approval, move the hook to your settings)`」が出る。auto mode 以外 (default mode) では skill の hook の allow は効く
+  - agent の frontmatter の `hooks` は、定義ファイルのある folder が trust 済みでないと allow 以前に走らない (debug log「`Skipping frontmatter hooks for agent '<name>': the folder its definition file came from is not trusted`」。`--agent` の main も同じ)。skill・command の `hooks` は trust なしでも走る
 - **会話で示した境界の寿命**: 「push 前に確認」のように会話で伝えた境界は transcript から読まれるため、compaction で消えると効かなくなる。恒久化するには `autoMode` または `permissions.deny` に書く
 
 ### `autoMode` の 4 区分 (`claude auto-mode defaults` で既定を表示)
@@ -82,8 +86,8 @@ Claude Code 自身が送る local classifier の審査 (built-in safety check) �
   - SDK (`--input-format stream-json --output-format stream-json --permission-prompt-tool stdio`): `{"type":"system","subtype":"informational","tag":"auto_mode_check_ends","content":"We're changing auto mode ..."}` の 1 行が届くだけで、control_request は来ず、止まらずに走る
 - anthropic 経路で server check が届く session (kawaz の main の構成、`CLAUDE_CODE_AUTO_MODE_SERVER=1` を含む) には出ず、期日の後も変わらない
 - **hook で書き換えた call**: PreToolUse の command hook が `updatedInput` だけを返して classifier に回る call の入力を書き換えると、その call は server の判定を使わず local classifier が判定する (debug log: `[server-classifier] Bash: no server verdict for this call (server_input_rewritten)`、`side_query` が増える)。env 無し / `=1` / `=0`、並列の 2 本、subagent の call で、拒否されずに書き換えた入力で走る (2.1.340 実測)。警告は出ないが、期日の後にこの call がどう扱われるかは確かめていない (mod の `classic.PreToolUse` の `updatedInput` も未確認)
-- `updatedInput` と `permissionDecision: "allow"` を返す hook は classifier を通さない (`reasonType:"hook"`)。入力を変えない hook は server の判定のまま。作業 dir への Write を書き換えた call は cwd 内の自動承認 (`reasonType:"mode"`) で classifier を通らない
-- 検証手順は lab-claude の `experiments/25-2-1-341/` (openai 経路の通知の `-p`・対話・SDK、起動時の mode)、`experiments/24-2-1-340/` (hook の書き換え) と `experiments/21-auto-mode-2-1-339/` (env の警告の対話)
+- `updatedInput` と `permissionDecision: "allow"` を返す settings の hook は classifier を通さない (`reasonType:"hook"`。skill・command・agent の hook の allow は効かない、上の「classifier が読むもの」)。入力を変えない hook は server の判定のまま。作業 dir への Write を書き換えた call は cwd 内の自動承認 (`reasonType:"mode"`) で classifier を通らない
+- 検証手順は lab-claude の `experiments/26-2-1-345/` (hook の置き場と allow)、`experiments/25-2-1-341/` (openai 経路の通知の `-p`・対話・SDK、起動時の mode)、`experiments/24-2-1-340/` (hook の書き換え) と `experiments/21-auto-mode-2-1-339/` (env の警告の対話)
 
 ## 未審査の action: `claude -p` の終わり方と対話での扱い
 
