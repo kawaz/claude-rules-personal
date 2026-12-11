@@ -116,7 +116,7 @@ for c in d.get("DeveloperCertificates", []):
 
    ![Register an App ID の画面。Description と、Explicit の Bundle ID を入力する](assets/identifier-3-register-an-app-id.png)
 
-5. 確認の画面で Register を押す
+5. 確認の画面で内容を確かめて Save を押す
 
 「An App ID with Identifier '…' is not available」と出たら、その bundle ID は登録済み。そのまま profile の作成へ進む。
 
