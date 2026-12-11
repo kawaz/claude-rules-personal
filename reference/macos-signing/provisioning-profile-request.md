@@ -105,7 +105,7 @@ for c in d.get("DeveloperCertificates", []):
 3. 「App IDs」を選んで Continue
 4. 種類は「App」を選んで Continue
 5. 入力する
-   - Description: 一覧の NAME の列に出る表示用の文字列 (例: `Dev cache-warden`)
+   - Description: 一覧の NAME の列に出る表示用の文字列 (例: `Dev cache-warden`。bundle ID をそのまま入れてもよい)。`@` `&` `*` `"` は使えない (画面の注記)。`-` と `.` は使える
    - Bundle ID: 「Explicit」を選び、bundle ID を入れる (例: `com.github.kawaz.dev.cache-warden`)
    - Capabilities: keychain の access group だけなら、何もチェックしない。System Extension などは該当の項目をチェックする
 6. Continue → Register
