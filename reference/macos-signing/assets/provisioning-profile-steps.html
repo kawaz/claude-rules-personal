@@ -130,7 +130,7 @@ const identifierDetail = (a) => [
 
 const profileDetail = (a) => {
   const appId = `${teamId}.${a.bundleId}`;
-  const fileName = `${appId.replace(/[^A-Za-z0-9-]/g, "")}.provisionprofile`;
+  const fileName = `${a.bundleId.replace(/[^A-Za-z0-9-]/g, "")}.provisionprofile`;
   return [
     kv([
       ["種類", "Developer ID の provisioning profile"],
@@ -138,7 +138,7 @@ const profileDetail = (a) => {
       ["Profile Type", "Mac"],
       ["App ID", `${a.description} (${appId})`],
       ["Certificate", `${cert} (Developer ID Application)${certExpires ? `、期限 ${certExpires}` : ""}`],
-      ["Provisioning Profile Name", val(appId)],
+      ["Provisioning Profile Name", val(a.bundleId)],
       ["ダウンロードされるファイル", val(fileName)],
     ]),
     h("h3", null, "手順"),
@@ -171,7 +171,7 @@ if (problems.length > 0) {
   // 同じ種類を続けて並べる (環境どうしで値を見比べられる。identifier が先なので、上から順に作れる)。
   const items = [
     ...apps.map((a) => ({ kind: "identifier", env: a.env, name: a.bundleId, detail: () => identifierDetail(a) })),
-    ...apps.map((a) => ({ kind: "profile", env: a.env, name: `${teamId}.${a.bundleId}`, detail: () => profileDetail(a) })),
+    ...apps.map((a) => ({ kind: "profile", env: a.env, name: a.bundleId, detail: () => profileDetail(a) })),
   ];
   const rows = items.map((it, i) => {
     const tr = h("tr", null,

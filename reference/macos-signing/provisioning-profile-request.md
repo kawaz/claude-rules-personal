@@ -33,11 +33,11 @@ profile の無いまま、これらの entitlement を付けて署名した実�
 
 | 用途 | bundle ID | Provisioning Profile Name |
 |---|---|---|
-| 公開版 | `com.github.kawaz.<name>` | `<Team ID>.com.github.kawaz.<name>` |
-| 開発版 | `com.github.kawaz.dev.<name>` | `<Team ID>.com.github.kawaz.dev.<name>` |
-| PoC (汎用。capability を足さなくて済むもの) | `com.github.kawaz.poc.shared` | `<Team ID>.com.github.kawaz.poc.shared` |
+| 公開版 | `com.github.kawaz.<name>` | `com.github.kawaz.<name>` |
+| 開発版 | `com.github.kawaz.dev.<name>` | `com.github.kawaz.dev.<name>` |
+| PoC (汎用。capability を足さなくて済むもの) | `com.github.kawaz.poc.shared` | `com.github.kawaz.poc.shared` |
 
-Provisioning Profile Name を `<Team ID>.<bundle ID>` にしておくと、ダウンロードしたファイルの名前 (記号が抜けて `<Team ID>comgithubkawaz<name>.provisionprofile` の形になる) から中身が分かる。
+Provisioning Profile Name を bundle ID と同じにしておくと、ダウンロードしたファイルの名前 (記号が抜けて `comgithubkawaz<name>.provisionprofile` の形になる) から中身が分かる。
 
 keychain の access group は profile が `<Team ID>.*` で許すので、identifier とは別に、署名する側が決める。製品は `<Team ID>.<bundle ID>`、汎用の PoC 用の identifier で署名する PoC は、PoC ごとに別の group (`<Team ID>.com.github.kawaz.poc.<PoC の名前>`) にして、PoC どうしで項目を共有させない。
 
@@ -86,9 +86,9 @@ for c in d.get("DeveloperCertificates", []):
 | | 環境 | 種類 | 入力する欄 | 値 | 必要な理由 |
 |---|---|---|---|---|---|
 | a | 開発用 | identifier | Bundle ID | `com.github.kawaz.dev.<name>` | b の profile を作る前提。本番用と別の bundle ID にして、開発用のビルドに本番の keychain の項目を読ませない |
-| b | 開発用 | Developer ID の profile | Provisioning Profile Name | `<Team ID>.com.github.kawaz.dev.<name>` | 開発用のビルドが、keychain の access group を名乗って起動するため |
+| b | 開発用 | Developer ID の profile | Provisioning Profile Name | `com.github.kawaz.dev.<name>` | 開発用のビルドが、keychain の access group を名乗って起動するため |
 | c | 本番用 | identifier | Bundle ID | `com.github.kawaz.<name>` | d の profile を作る前提 |
-| d | 本番用 | Developer ID の profile | Provisioning Profile Name | `<Team ID>.com.github.kawaz.<name>` | 配布する版が、keychain の access group を名乗って起動するため |
+| d | 本番用 | Developer ID の profile | Provisioning Profile Name | `com.github.kawaz.<name>` | 配布する版が、keychain の access group を名乗って起動するため |
 
 値の欄には値だけを書き、どの欄に入れる値かは、サイトの欄の名前 (Bundle ID、Description、Provisioning Profile Name) で書く。「名前」のような、どの欄か決まらない語を使わない。いつまでに要るかは書かず、行ごとに必要な理由を書く。
 
@@ -111,7 +111,7 @@ https://artifacts-kawaz-claude-rules-personal.kawaz-mbp.tmpspace.net/reference/m
 | `capabilities` | 「Register an App ID」でチェックする項目 (System Extension など)。無ければ「何もチェックしない」と出る | 任意 |
 
 - Description は一覧の NAME の列に出る表示用の文字列 (例: `PoC shared`、`Dev cache-warden`)。`@` `&` `*` `"` は使えない (画面の注記)。`-` と `.` は使える
-- Provisioning Profile Name は `<Team ID>.<bundle ID>` で出る。query の値は URL エンコードする (空白は `+`、環境の `開発用` などの日本語は `%E9…` の形。`python3 -I -c 'from urllib.parse import urlencode; print(urlencode([("app", "開発用:Dev findmy:com.github.kawaz.dev.findmy")], safe=":"))'` で作れる)
+- Provisioning Profile Name は bundle ID と同じ値で出る。query の値は URL エンコードする (空白は `+`、環境の `開発用` などの日本語は `%E9…` の形。`python3 -I -c 'from urllib.parse import urlencode; print(urlencode([("app", "開発用:Dev findmy:com.github.kawaz.dev.findmy")], safe=":"))'` で作れる)
 - 画面の表記は Apple が変えることがある。kawaz から「画面が違う」と聞いたら、この HTML と `assets/` の画像を直す
 - ダウンロードしたファイルは、Mac でダブルクリックすると `~/Library/Developer/Xcode/UserData/Provisioning Profiles/` に入る
 
