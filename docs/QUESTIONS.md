@@ -21,11 +21,6 @@
 
 出所はすべて [ecosystem-review-2026-09](issue/2026-09-10-ecosystem-review-2026-09.md) の「kawaz 裁定待ち群」。
 
-### ER-Q1: `model-effort-matrix` の主観評価・実測値の置き場 (R-4)
-
-- [ ] a: 現状維持（判定と根拠を同居させる。統括推し: 直近で kawaz 自身が同居形で更新しており、読む時に根拠が横にある方が選定しやすい）
-- [ ] b: 実測値・主観評価を `memory/` に分離し、matrix は判定表だけにする
-
 ### ER-Q2: 常時ロード rule（`for-all` / `for-me` の `rules/*.md`）を削除する基準を設けるか (R-13)
 
 外部レビューの指摘 R-13。`rules-authoring` には rule を追加・`reference/` へ降格する手順はあるが、使われなくなった rule を削除する基準が無い。特定の rule ではなく rule 全般の棚卸し方針を決める。

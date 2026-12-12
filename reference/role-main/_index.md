@@ -5,7 +5,7 @@
 ## 必読
 
 1. [main-role-playbook](../delegation/main-role-playbook.md) — 統括の 5 責務、立て直しの型、codex 委譲時のルール、開始時チェックリスト。
-2. [model-effort-matrix](../delegation/model-effort-matrix.md) — worker 選定 (課題の難易度で選ぶ、テンプレ選定の禁則、委譲プロンプト規約)。
+2. [model-effort-matrix](../delegation/model-effort-matrix.md) — worker 選定 (課題の難易度で選ぶ、テンプレ選定の禁則、各社モデルの tier)、委譲先には先回りの指示や分割を足さず任せる。
 3. [orchestration-phases](../delegation/orchestration-phases.md) — 中〜大規模タスクのオーケストレーション (Phase 0-4 と適用ゲート)。
 4. [docs-layout](../docs-authoring/docs-layout.md) — `docs/` の構成 (どこに何を置くか)。
 5. [questions-registry](../docs-authoring/questions-registry.md) — 裁定待ち (Q) / 確認待ち (C) の集約運用。
