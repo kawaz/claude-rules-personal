@@ -207,7 +207,7 @@ if (problems.length > 0) {
     title,
     h("p", { class: "sub" }, "Apple Developer のサイトで作る物の一覧。行を選ぶと、その 1 つの入力値と手順に切り替わる。枠の付いた値はクリックでコピーできる。"),
     h("div", { class: "scroll" }, h("table", { class: "items" },
-      h("thead", null, h("tr", null, ...["", "種類", "環境", "値"].map((t) => h("th", null, t)))),
+      h("thead", null, h("tr", null, ...["", "種類", "環境", "名前"].map((t) => h("th", null, t)))),
       h("tbody", null, ...rows),
     )),
     detail,
