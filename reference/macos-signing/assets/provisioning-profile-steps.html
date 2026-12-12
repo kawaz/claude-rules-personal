@@ -139,7 +139,7 @@ const profileDetail = (a) => {
       ["App ID", `${a.description} (${appId})`],
       ["Certificate", `${cert} (Developer ID Application)${certExpires ? `、期限 ${certExpires}` : ""}`],
       ["Provisioning Profile Name", val(a.bundleId)],
-      ["ダウンロードされるファイル", val(fileName)],
+      ["ダウンロードされるファイル", fileName],
     ]),
     h("h3", null, "手順"),
     h("ol", { class: "steps" },
