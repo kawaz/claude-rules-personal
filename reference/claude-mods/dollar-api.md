@@ -9,6 +9,7 @@ mod が engine と外界へアクセスする唯一のインターフェース�
 - 2.1.336 追記: `process.open` 系 6 動詞および表中の 2.1.336 明記メソッド
 - 2.1.337 追記: pane 描画要素（`overflowY`、card の `Button`、`Progress`、`Markdown` の path）
 - 2.1.339 追記: `model.complete` / `model.stream` の messages・`tools`・`from`、`model.fork` の tool 呼び出し（型定義・代役 API の body・実 API 5 本）
+- 2.1.346 追記: `session.repo()` の `remote` の扱い、`overflowY` の scrollbar（型定義のみ）
 
 ## noun とメソッド一覧
 
@@ -64,7 +65,7 @@ mod が engine と外界へアクセスする唯一のインターフェース�
 
 `$.ui.open` で開いた pane（`ui.render` の `Pane`）の要素挙動。2.1.337 と 2.1.336 を tmux fullscreen（pane は dock）で比較実測した結果である。これらを使う mod は `engines: { "claude-code": ">=2.1.337" }` を明記する（2.1.336 では描画時に拒否され pane が空になり、`any` で書いた module は validate をすり抜ける）。
 
-- **`Box` の `overflowY="scroll"`（2.1.337 から）**: pane 内でその Box のみスクロールし、上下の header や `Input` を固定できる。高さ未指定・横に要素を置かない・残りを pane より短くする・tree 内 1 つまで（型定義）。溢れ中は Box 下に `↓ 24 more` / `↑ 22 more · ↓ 2 more` が表示され、ホイール・page キーで移動し `ui.scroll` もその Box の行数を数える（2.1.337 実測、dock・classic inline 双方）。2.1.336 は `Box prop "overflowY" is not allowed` で hook ごとスキップ。
+- **`Box` の `overflowY="scroll"`（2.1.337 から）**: pane 内でその Box のみスクロールし、上下の header や `Input` を固定できる。高さ未指定・横に要素を置かない・残りを pane より短くする・tree 内 1 つまで（型定義）。溢れ中は Box 下に `↓ 24 more` / `↑ 22 more · ↓ 2 more` が表示され、ホイール・page キーで移動し `ui.scroll` もその Box の行数を数える（2.1.337 実測、dock・classic inline 双方）。2.1.336 は `Box prop "overflowY" is not allowed` で hook ごとスキップ。 2.1.346 から、Box に右 padding があれば hover 中にそこへ scrollbar が出る（型定義）。
 - **card の `Button`（2.1.337 から）**: 子に非 interactive な `Box` / `Image` / `Svg` を持つ Button は card になり、子を block として積む。`label` 省略時は子の text と `alt` が名前になる。端末では括弧を描かず左に 1 桁確保し、focus / pointer 時に `┃` を描く。スクロール Box や `position: "absolute"` Box は子に置けない（型定義）。実測（2.1.337）: Tab + Enter とクリックで `ui.press` が発火。2.1.336 は要素生成時に `JSX element <Button key="..."> holds strings and Text, not <Box>` を throw。
 - **`Progress` の running 表示（2.1.337 から）**: `value` 省略時、pane では spinner と label を描画し `color` が両方に適用される（2.1.336 は `<label> Running…` 文字列）。band（`AbovePrompt`）は 2.1.337 でも `Running…` のまま（実測）。
 - **`Markdown` 内の path クリック（2.1.337 から）**: fullscreen でクリックすると pane の位置にファイル表示（`← back` で復帰）が開く。実測で開いたのは `src/a.ts:3`（該当行に印）、code span の `` `hello.txt` ``、絶対 path。地の文の `hello.txt`、`./src/b.ts`、`[...](file://...)` リンクは開かなかった。`onLinkPress` 付き Markdown でも path クリックは `ui.press` にならない（実測 2.1.337。通常返信内の path も同じ挙動。判定規則の厳密仕様は未確認）。
@@ -92,7 +93,7 @@ mod が engine と外界へアクセスする唯一のインターフェース�
 - **`machine()`**: `{ sysname, release, machine, packageManagers, runtimes }`（`uname -s/-r/-m` と PATH 上の npm / yarn / pnpm / bun / deno / node。外部プログラムは実行しない。hosted では reject し得る。2.1.336 実測）。
 - **`redact(text)`**: engine のログ用規則で credential を `[REDACTED]` にマスク（10 万字まで。個人情報は対象外。2.1.336 実測: `api_key=sk-ant-...`・`password: ...`・`ghp_...` が置換され通常語は維持）。
 - **`waitUntil(work, { label? })`**: headless（`-p`・入力終了後 SDK）の終了を `work` settle まで最大 30 秒待機させる（全 plugin 合計、その後 `session.end`）。対話の終了・中断は待たない。最終 turn の hook 返却前に呼ぶ（2.1.336 `-p` 実測: `turn.complete` で 2 秒処理を渡すとファイル書き出し 40 ms 後に `session.end`）。
-- **`repo()`**: git リポジトリの root と origin remote（リポ外は `null`）。
+- **`repo()`**: git リポジトリの root と origin remote（リポ外は `null`）。2.1.346 から `remote` は credentials・query・fragment を除いた URL で、origin が無い時と URL が password を見せうる時は `null`。`vcs.detect` hook の答えは URL でないことがある（型定義）。
 - **`compact({ instructions? })`**: `/compact` 相当。turn 実行中は reject、hook 拒否で `{ skip }`。
 - **`append({ message: { type: 'user' | 'system', content, name?, data? }, agentId? })`**: 会話に行を追加する。`user` は人に打鍵として見えず model が読む行、`system` は model が読まない notice。`content` は text block のみ（notice は 1 つ）。door は `note`、上位 plugin 拒否時は `{ deny }` で保存されない。
   - **`name` と `data`（2.1.333 から）**: `name` は `<plugin名>.<小文字始まりの英数字64字まで>`（例: `notes.recap`）の文字列リテラル必須（validate が `rows named:` へ列挙し、自 plugin プレフィックス外は `$.session.append names a row other.mark, which is not under this plugin's name` で失敗）。`data` は JSON 値（10 万字・2 万値・32 階層まで。transcript に残り model が tool で読めるため秘密は置かない）。名前付き行は `content: []` も許容され即座に空 notice として記録される。text ありの名前付き行は端末で `ui.render`（`{ plugin, component: <名前後半> }`, props `{ text, data? }`）により描画され、hook 無しなら 1 行目を dim 表示（型定義）。実測（2.1.333）: 名前付き `user` 行は次 request 先頭の user message に載り端末にも 1 行目が出力、door は `note`（`e.message` に `name` / `data` が載る）。2.1.332 は `name` / `data` を黙って落とし、`content: []` は `refused: a notice that is not one text block` で reject。

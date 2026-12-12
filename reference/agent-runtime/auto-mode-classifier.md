@@ -32,7 +32,13 @@ flowchart TD
 - **無効な記述先**: `CLAUDE.md` や `.claude/rules/` の本文は classifier に**効かない** (`.claude/rules/` に allow を書いても同じ操作が止められ続けた、2026-11-08 実測)。効くのはユーザの発言、`autoMode`、および完全一致の `permissions.allow` のみ
 - **transcript**: ユーザメッセージと read-only 以外の tool call。tool result は除去される (ファイルや Web の内容による classifier の誘導を防ぐため)
 - **評価順**: `permissions.allow/ask/deny` → read-only / cwd 内の自動承認 → classifier。**`Bash(*)` のような広い allow は auto mode では無効化され classifier が走るが、狭い完全一致 (`Bash(bun test)`) は classifier をスキップする**。`autoMode.classifyAllShell: true` を設定すると全シェル実行を classifier 経由にできる
-- **cwd 内の自動承認に入る command**: 作業 dir の中の `cp` は classifier を通らず走る (`reasonType:"mode"`) が、`mv` は作業 dir の中でも classifier に回る (2.1.339 / 2.1.340 実測)
+- **cwd 内の自動承認に入る command**: 作業 dir の中の `cp` と `echo ... >> <file>` は classifier を通らず走る (`reasonType:"mode"`) が、`mv` と `sed -i` は作業 dir の中でも classifier に回る (`cp` / `mv` は 2.1.339 / 2.1.340、`>>` / `sed -i` は 2.1.345 / 2.1.346 実測)
+- **hook が走らせる script の書き換え** (2.1.346 実測、2.1.345 では cwd 内の自動承認で走った): settings (user・project) の `PreToolUse` / `PermissionRequest` hook と plugin の `hooks/hooks.json` の hook が command に名指しする script は、作業 dir の中にあっても書き換えが cwd 内の自動承認から外れ、classifier に回る
+  - 名指しと見なされた形: 絶対パス、`sh scripts/x.sh` (interpreter + 相対パス)、`"$CLAUDE_PROJECT_DIR"/...`、plugin の hooks.json から plugin の dir の外の絶対パス
+  - 回る書き換え: Edit / Write、Bash の `cp <src> <script>` と `echo ... >> <script>`
+  - 対象は command に現れる script だけで、script が source するファイルと `PostToolUse` hook の script は従来どおり cwd 内の自動承認で走る。作業 dir の中の `.claude/` と `--plugin-dir` の folder の中の書き換えは、hook が名指しするかに関わらず classifier に回る (2.1.345 / 2.1.346)
+  - anthropic 経路 (server の判定、`CLAUDE_CODE_AUTO_MODE_SERVER=1`) の Edit は、1 回目が「`Edit did not run yet. The server-side auto mode classifier expected this call not to need a review, but it needs one. This is a routine re-check, not an error and not a refusal ... Issue the action again once, as-is, in your next response`」で拒否され (`reasonCode:"classifier:auto-mode:unavailable"`、debug log「`Auto mode classifier unavailable, denying with retry guidance (fail closed)`」)、model が同じ call を出し直すと server が判定して走る。拒否は `permission_denials` に 1 件残るが、出し直しが通れば `-p` は exit 0。prompt で「retry しない」と縛ると出し直さずに止まり exit 1 になる。Bash の `cp` は 1 回目から server が判定した
+  - 判定が返らない経路 (代役 API + `DISABLE_TELEMETRY=1` で確認) では拒否になる。accept edits mode と default mode の扱いは変わらない
 - **作業 dir 外の read**: Read 等の file tool の read は、作業 dir の外でも聞かずに classifier も通さずに通る (`permissionDecision` は `reasonType:"mode"`)。対話では「Auto mode allowed a read outside the working directories · set permissions.blockReadsOutsideWorkingDirectories to true in settings to block such reads」の通知行だけが出る (2.1.339 実測)。止めるには settings に `permissions.blockReadsOutsideWorkingDirectories: true` を書く
 - **PreToolUse hook の `permissionDecision: "allow"`** (2.1.345 実測、anthropic 経路の server 判定と代役 API で確認): 効くかは hook の置き場で決まる
   - settings (`--settings` の inline JSON で確認) と plugin の `hooks/hooks.json` (`--plugin-dir` で確認) の hook の allow は classifier を通さずに走らせる (transcript の `permissionDecision` は `{"decision":"accept","source":"hook","reasonType":"hook"}`)
@@ -87,7 +93,7 @@ Claude Code 自身が送る local classifier の審査 (built-in safety check) �
 - anthropic 経路で server check が届く session (kawaz の main の構成、`CLAUDE_CODE_AUTO_MODE_SERVER=1` を含む) には出ず、期日の後も変わらない
 - **hook で書き換えた call**: PreToolUse の command hook が `updatedInput` だけを返して classifier に回る call の入力を書き換えると、その call は server の判定を使わず local classifier が判定する (debug log: `[server-classifier] Bash: no server verdict for this call (server_input_rewritten)`、`side_query` が増える)。env 無し / `=1` / `=0`、並列の 2 本、subagent の call で、拒否されずに書き換えた入力で走る (2.1.340 実測)。警告は出ないが、期日の後にこの call がどう扱われるかは確かめていない (mod の `classic.PreToolUse` の `updatedInput` も未確認)
 - `updatedInput` と `permissionDecision: "allow"` を返す settings の hook は classifier を通さない (`reasonType:"hook"`。skill・command・agent の hook の allow は効かない、上の「classifier が読むもの」)。入力を変えない hook は server の判定のまま。作業 dir への Write を書き換えた call は cwd 内の自動承認 (`reasonType:"mode"`) で classifier を通らない
-- 検証手順は lab-claude の `experiments/26-2-1-345/` (hook の置き場と allow)、`experiments/25-2-1-341/` (openai 経路の通知の `-p`・対話・SDK、起動時の mode)、`experiments/24-2-1-340/` (hook の書き換え) と `experiments/21-auto-mode-2-1-339/` (env の警告の対話)
+- 検証手順は lab-claude の `experiments/27-2-1-346/` (hook が走らせる script の書き換え)、`experiments/26-2-1-345/` (hook の置き場と allow)、`experiments/25-2-1-341/` (openai 経路の通知の `-p`・対話・SDK、起動時の mode)、`experiments/24-2-1-340/` (hook の書き換え) と `experiments/21-auto-mode-2-1-339/` (env の警告の対話)
 
 ## 未審査の action: `claude -p` の終わり方と対話での扱い
 
