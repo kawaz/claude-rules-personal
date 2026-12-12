@@ -47,7 +47,7 @@
 - [justfile](justfile/_index.md) — justfile の書き方・リリースパイプライン・`just watch` 運用。
 - [gh-ops](gh-ops/_index.md) — GitHub 画像添付 / 取得と Homebrew tap デプロイ鍵の運用。
 - [x-posts](x-posts/_index.md) — X (Twitter) 投稿原文・メディア・最新話題の取得手順。
-- [agent-runtime](agent-runtime/_index.md) — sleep 代替・Playwright Chrome プロファイル・auto mode classifier 設定。
+- [agent-runtime](agent-runtime/_index.md) — sleep 代替・Playwright Chrome プロファイル・画面操作 (Cua Driver)・auto mode classifier 設定。
 - [agy](agy/_index.md) — Antigravity CLI `agy` の非対話実行・権限・agent 運用。
 - [op-run-secret-injection](op-run-secret-injection.md) — 1Password の secret を `op run` で透過的に渡す手順。
 - [keychain-secrets](keychain-secrets/_index.md) — 無人実行ツール向け secret の macOS キーチェーン配置と読み出し。
