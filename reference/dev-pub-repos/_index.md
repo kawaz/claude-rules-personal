@@ -1,10 +1,10 @@
-# 開発版 (-dev) と公開版のリポ
+# 開発版 (-dev) と公開版のリポジトリ
 
-新しいプロダクトは `<name>-dev` (private) で開発し、公開する物だけを `<name>` (public) へ写して出す。全プロジェクトで揃える形として、いくつかのリポで試しながら直していくため、リポごとに途中の形が残っていてよい。各リポの issue などに残るこれより前の裁定は、途中の形として判断材料の 1 つにし、ここに書いた形より優先しない。
+新規プロダクトは `<name>-dev` (private) で開発し、公開対象だけを `<name>` (public) へ反映して公開する。全プロジェクト共通の標準形として複数リポジトリで試行しながら洗練しているため、各リポジトリに過渡期の構成が残っていてよい。各リポジトリの issue 等に残る過去の裁定は判断材料にとどめ、本トピックの記載を優先する。
 
-- [repo-split](repo-split.md) — 開発版と公開版のリポの分け方、bundle ID と build の設定、署名、秘密と暗号。
+- [repo-split](repo-split.md) — 開発版と公開版のリポジトリ分割、識別子とビルド設定の分離、署名、秘密情報と暗号。
   -dev を作る, 新しいプロダクト, bundle ID, com.github.kawaz.dev, identity.env, 開発版と公開版で識別子を分ける, Keychain の access group
-- [publish-scope](publish-scope.md) — 公開する物の決め方、docs の `-private` の置き場、種別ごとの扱い、書き始める時点、PoC、リポごとに決めてよい事。
-  公開してよいか, どこに置く, decisions-private, findings-private, runbooks-private, 公開しない文書を指している, PoC を出すか, AGENTS.md, CLAUDE.md
-- [publish-tooling](publish-tooling.md) — 公開版へ写す・検査する道具の実物 (hyoui-dev) と流れ、検査の語のリストの置き場。
-  公開版へ写す, 公開前の検査, 許可リスト, 検査が当たった, 語のリスト, 手元のホスト名が混ざった
+- [publish-scope](publish-scope.md) — 公開対象の範囲と基本原則、`docs/` の `-private` 配置、種別ごとの扱い、書き分け開始時期、PoC、リポジトリごとの裁量。
+  公開してよいか, どこに置く, decisions-private, findings-private, runbooks-private, 公開しない文書を指している, 非公開文書を参照, PoC を出すか, AGENTS.md, CLAUDE.md
+- [publish-tooling](publish-tooling.md) — 公開版への反映・公開前検査ツールの実体 (`hyoui-dev`) と手順、自動検査の検出対象、検出語リストの運用。
+  公開版へ反映, 公開版へ写す, 公開前の検査, 許可リスト, 検査が当たった, 検出語リスト, 語のリスト, ホスト名が混ざった
