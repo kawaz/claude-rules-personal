@@ -21,3 +21,4 @@
 - [teammate-resume-after-process-restart](teammate-resume-after-process-restart.md) — 再起動後の teammate は spawn 時の `agentId` 宛 `SendMessage` で再開できる。
 - [xdg-override-breaks-jj-ignore](xdg-override-breaks-jj-ignore.md) — `XDG_CONFIG_HOME` 上書きシェルで `jj` を叩くと ignore 対象が取り込まれる罠。
 - [mythos-for-defensive-security-projects](mythos-for-defensive-security-projects.md) — 防御的セキュリティ対策が要るプロジェクトでは fable の代わりに mythos を使う。
+- [session-loses-dns-and-keychain-after-relogin](session-loses-dns-and-keychain-after-relogin.md) — ログアウト・ログイン後に名前解決と Keychain が使えなくなったら、自分のセッションを再起動する。
