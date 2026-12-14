@@ -100,14 +100,40 @@ docs/
 - 公開する物は、公開しない物を指さない (逆向きは自由)
 - 公開するのは、挙げた物だけ。挙げていない物 (issue、journal、`-private` の付くディレクトリ、新しく増えた置き場) は出ない。挙げ忘れは「出ない」側に倒れる
 
-## 提案していて、まだ裁定を得ていない事
+## 9 つの -dev のリポへの聞き取りの後の状況 (2026-12-14)
 
-- 検査を、公開する時ではなく書いた時 (`just push` の gate) に回す。コードのコメントは置き場をどう決めても公開されるので、書いた時に止める
-- 写す・検査する道具をリポごとにコピーしない。道具は 1 か所に置き、各リポは設定 (公開する物の一覧、そのリポに固有の語、例外) だけを持つ。今は hyoui のリポの中に道具がある。置き場は比べていない
-- 12 月 7 日の時点の論点のうち、`docs/QUESTIONS.md` と `docs/issue/` を `.local.` 扱いで版管理から外す案、文書の種別ごとの想定読者をどこに規約として残すか
+hyoui、sockat、diskdrift、zuninput、findmy、cache-warden、pam-passkey、shhcast、voice-station の各 -dev のリポに意見を聞き、kawaz が判断した。決まった事は reference の `dev-pub-repos` (`repo-split`・`publish-scope`・`publish-tooling`) に書いた。
+
+### 提案のうち決まった事
+
+- 写す時に中身を変換しない。公開する物は普段から公開用と意識して書き、lint で確かめる
+- 写す・検査する道具の置き場は、hyoui の物をもう 1 つのリポ (sockat) に当ててみてから決める。それまでは `kawaz/hyoui-dev` の `scripts/public-branch/` にある。各リポが設定 (公開する物の一覧、固有の語、例外) だけを持つ形にするかも、そこで決まる
+- 検査の語のリスト (手元の道具と配置の名前) は privacy 側に置く。privacy のどのファイルにするかは決めていない。今の hyoui-dev の道具は、リポの中のファイルから読んでいる
+- 12 月 7 日の時点の論点のうち `docs/QUESTIONS.md` と `docs/issue/`: -dev を持つリポでは、名前を変えずに -dev に置き、公開しない形に決まった
+
+### まだ話している事
+
+- 検査を、公開する時ではなく書いた時 (`just push` の gate) に回す案の具体。コードのコメントは置き場をどう決めても公開されるので、書いた時に止めたい
+- 翻訳の鮮度の検査を、普段の push ではなく公開へ写す時だけにする案
+- macOS の検査は基本は手元で実行し、手元に無い環境で確かめたい時に、公開リポの CI 用の枝 (上書き前提) を使う案
+- 12 月 7 日の時点の論点のうち、-dev を持たない既存の public リポの扱い (`.local.` 扱いで版管理から外す案を含む) と、文書の種別ごとの想定読者をどこに規約として残すか
+
+### reference に書かなかった、各リポの事情
+
+- 聞き取りの依頼文に「版ごとに 1 commit で写す」と書いたが、決まりではなかった。写す単位は各リポで決める
+- zuninput-dev: IME の識別子 (bundle ID、入力ソースの ID、接続名、開発版と配布版の分け方) は、ほかの IME をもう少し広く調べてから決めるとよい
+- findmy-dev: 写す時の識別子の置き換えの表は作らない。`packaging/identity.env` の正本を公開版の値にし、開発版の値は別の env で被せる
+- voice-station-dev: 大きくて時間がかかるので、今は気にせず書いてよい。部屋・機器・家族の呼び方は設定値として設計する
+- cache-warden-dev: profile の決まりは reference の `macos-signing` に既にある。弱点の記述の時期と PoC 用の識別子は決まりにしない
+- sockat-dev: 公開リポに載せた物を一度全部見直す。hyoui の道具を当ててみて、足りなかった所を hyoui-dev に返す
+- 公開リポのファイルが外から URL で指されている件は、そのパスを動かさなければよい
+- diskdrift-dev、pam-passkey-dev、shhcast-dev: 担当のセッションが無い。次に触る時に reference の `dev-pub-repos` を読む
 
 ## 受け入れ条件
 
-- [ ] 上記の論点について kawaz の裁定を得る
-- [ ] 裁定内容を `reference/`（`dev-pub-repos` または `docs-authoring`）および必要な rule へ反映する
-- [ ] issue を `.local.` 化する場合は、`claude-local-issue` へ対応依頼の issue を起票する
+- [x] 置き場・公開の規則・識別子と build の設定・PoC・検査の語のリストについて kawaz の裁定を得る (2026-12-14)
+- [ ] 「まだ話している事」について kawaz の裁定を得る
+- [x] 決まった事を `reference/` の `dev-pub-repos` へ反映する
+- [ ] `docs-authoring` の `docs-layout` (`docs/` 構造標準) から、`-private` の置き場 (`dev-pub-repos/publish-scope`) を辿れるようにする
+- [ ] 道具の置き場が決まったら、`dev-pub-repos/publish-tooling` の実物の場所を書き換える
+- [ ] -dev を持たない public リポで issue を `.local.` 化すると決まった場合は、`claude-local-issue` へ対応依頼の issue を起票する
