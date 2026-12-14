@@ -13,9 +13,10 @@ flowchart LR
 
 ## 識別子
 
+- OS がプロダクトを見分ける識別子 (bundle ID、Keychain の access group、launchd の label など) は、開発版と公開版で必ず別にする。同じ識別子を使うと、開発版が公開版の Keychain 項目や TCC 許可を読み書きしてしまう
 - bundle ID は、公開版を `com.github.kawaz.<name>`、開発版を `com.github.kawaz.dev.<name>` にする
 - bundle ID ごとに identifier (App ID)・provisioning profile・entitlements が要るので、版ごとに用意する。手順は reference の `macos-signing/provisioning-profile-request` と `macos-signing/setup-certificates`
-- bundle ID 以外の識別子 (Keychain の access group、launchd の label など) と、config・state・runtime の置き場の分け方はリポごとに決める
+- どう分けるか (どの識別子まで要るか、config・state・runtime の置き場の分け方、env ファイルの持ち方) はリポごとに決める
 
 ## build の設定
 

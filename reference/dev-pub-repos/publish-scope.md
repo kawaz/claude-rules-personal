@@ -58,7 +58,7 @@ docs/
 ## リポごとに決めてよい事
 
 - 写す単位
-- bundle ID 以外の識別子と、config・state・runtime の置き場の分け方 (reference の `dev-pub-repos/repo-split`)
+- 開発版と公開版の識別子・config・state・runtime をどう分けるか (分ける事自体は必須。reference の `dev-pub-repos/repo-split`)
 - PoC 用の識別子の段を持つかどうか
 - 開発版と公開版を同じ機械で同時に動かした時の扱い
 - まだ直していない弱点の記述をいつ公開するか
