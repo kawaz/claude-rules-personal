@@ -10,7 +10,7 @@
 - [session-state](session-state/_index.md) — 新セッションへの作業引き継ぎ手順 (ライブ引き継ぎ・状態ファイル)。
 - [rules-authoring](rules-authoring/_index.md) — rule・skill・reference・memory の分類・構成・索引規約。
 - [findings-recording](findings-recording.md) — 調査・検証結果を `docs/findings/` へ残すテンプレートと委譲手順。
-- [dev-pub-repos](dev-pub-repos.md) — `<name>-dev` (private) から公開版 `<name>` への分離・移行方針。
+- [dev-pub-repos](dev-pub-repos/_index.md) — `<name>-dev` (private) と公開版 `<name>` の分け方、公開する物と `-private` の置き場、写す道具。
 - [role-main](role-main/_index.md) — 統括メインがセッション開始時に読むロードリスト。
 
 ## 成果物の書き方
