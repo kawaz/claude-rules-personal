@@ -2,6 +2,7 @@
 
 | date | category | status | issue | title | blocked_by |
 |---|---|---|---|---|---|
+| 2026-12-15 | bug | open | [keychain-access-group-hard-link-observation](./2026-12-15-keychain-access-group-hard-link-observation.md) | macos-process-protection の「hard link からも読めた」は、条件付きだった観測がある |  |
 | 2026-12-14 | task | open | [map-and-glossary-pattern](./2026-12-14-map-and-glossary-pattern.md) | MAP と用語集を各プロジェクトに置くパターンと、作り方のコツ |  |
 | 2026-12-14 | bug | open | [setup-certificates-script-stops-silently](./2026-12-14-setup-certificates-script-stops-silently.md) | macos-signing/setup-certificates の手順を実行して踏んだ 3 点 |  |
 | 2026-12-07 | task | open | [public-repo-content-policy](./2026-12-07-public-repo-content-policy.md) | public リポに置く中身と質の取り決めを決める |  |
