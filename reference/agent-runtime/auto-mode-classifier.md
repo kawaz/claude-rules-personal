@@ -44,6 +44,11 @@ flowchart TD
   - settings (`--settings` の inline JSON で確認) と plugin の `hooks/hooks.json` (`--plugin-dir` で確認) の hook の allow は classifier を通さずに走らせる (transcript の `permissionDecision` は `{"decision":"accept","source":"hook","reasonType":"hook"}`)
   - skill・command・agent の frontmatter の `hooks` (plugin の中の skill も同じ) の allow は無視され、classifier が判定する (`reasonType:"classifier"`)。server の判定が通せば走り、判定が返らない経路 (telemetry 等を止めた openai 経路) では拒否になる。画面と `-p` の出力には何も出ず、debug log にだけ「`Hook PreToolUse (<command>) permissionDecision=allow ignored: in auto mode, a hook from a skill, command, agent or plugin can't approve Bash (to keep the approval, move the hook to your settings)`」が出る。auto mode 以外 (default mode) では skill の hook の allow は効く
   - agent の frontmatter の `hooks` は、定義ファイルのある folder が trust 済みでないと allow 以前に走らない (debug log「`Skipping frontmatter hooks for agent '<name>': the folder its definition file came from is not trusted`」。`--agent` の main も同じ)。skill・command の `hooks` は trust なしでも走る
+- **ユーザの言葉が model に届く形** (2.1.346 / 2.1.347 実測、代役 API。server classifier が中で何を読むかは未確認):
+  - 確認を「No」+ 言葉で断ると、2.1.347 は tool_result の横に text block「`[Tool call refused by user] <言葉>`」を足す (2.1.346 は tool_result だけ)。local classifier の transcript には両版とも入らない
+  - 走行中の subagent に送った message は、2.1.347 は subagent の user message (「`The user sent a new message while you were working: <言葉>`」) で届く (2.1.346 は role `system`)。local classifier の transcript には両版とも `{"user":"<言葉>"}` で入る
+  - AskUserQuestion の答えは両版とも local classifier に `{"user":"[User answered AskUserQuestion]: <答え>"}` で入る
+  - server 経路の request の `text_provenance` は 2.1.347 で `{"typed":[...],"authors":[...]}` の形になり、subagent への message は枠の文だけが `app` と印される
 - **会話で示した境界の寿命**: 「push 前に確認」のように会話で伝えた境界は transcript から読まれるため、compaction で消えると効かなくなる。恒久化するには `autoMode` または `permissions.deny` に書く
 
 ### `autoMode` の 4 区分 (`claude auto-mode defaults` で既定を表示)
@@ -173,5 +178,6 @@ personal 面の例。業務面は org / remote を差し替えて別の config d
 
 - 止められた際にユーザへ許可を求める手順 (ccmsg の `permit` ツール、許可後は同じ操作を書き換えずに再実行、伝言による許可は無効、subagent の分は委譲元が代行) は `classifier-notes` rule が正本。本書では「なぜ止まったか」を読み解いて設定を直す手順を扱う
 - 拒否文言の `[...]` が該当した rule 名。`claude auto-mode defaults --label '<名前>'` で全文を確認できる
-- 対処先の切り分け: 同じ送り先 (host / remote / bucket) で繰り返し止まる → `environment`、面をまたいで同じ操作で止まる → `allow`、特定プロジェクトの同じ操作で止まる → `.claude/settings.local.json` の完全一致 allow、1 回きり → 次のメッセージで intent を明示して再試行 (`/permissions` の Recently denied で `r`)
+- 対処先の切り分け: 同じ送り先 (host / remote / bucket) で繰り返し止まる → `environment`、面をまたいで同じ操作で止まる → `allow`、特定プロジェクトの同じ操作で止まる → `.claude/settings.local.json` の完全一致 allow、1 回きり → 次のメッセージで intent を明示して再試行 (`/permissions` の Recently blocked タブで `r` が retry、Enter が承認。承認は rule を足さない。2.1.347 実測)
+- 2.1.347 の CHANGELOG にある「止められた action を許可する prompt (`ctrl+x y` で always、`ctrl+x o` で once)」は、代役 API (local classifier) と gateway (server 判定) の対話のどちらでも出せなかった (2.1.347 実測、出る条件は未確認)。拒否の tool_result には「`When you ask, say plainly that auto mode blocked the action and why, and show exactly what it would do and where.`」が足された
 - 「Blocked by fast classifier」は公式 docs にない文言 (server-side review による拒否と推測)。「no verdict」系 (`auto_mode_unchecked: "no_verdict"`) は classifier 自体の失敗であり、設定では直らない
