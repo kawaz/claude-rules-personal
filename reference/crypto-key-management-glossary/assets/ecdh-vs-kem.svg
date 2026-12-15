@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" width="920" height="420" font-family="sans-serif">
-<title>ECDH と KEM の違い (ECDH は両者が同じ値を計算し、KEM は送り手が作った暗号文を受け手が開ける)</title>
+<title>ECDH と KEM の違い (ECDH は双方が同じ値を計算し、KEM は送信側が生成した暗号文を受信側が開ける)</title>
 <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/></marker></defs>
 <rect x="0" y="0" width="920" height="420" fill="#ffffff"/>
 
@@ -20,46 +20,46 @@
 
 <rect x="20" y="190" width="190" height="56" rx="8" fill="#f0fff4" stroke="#38a169"/>
 <text x="115" y="214" font-size="12" text-anchor="middle" fill="#1a202c">ECDH(a, B)</text>
-<text x="115" y="234" font-size="12" text-anchor="middle" fill="#1a202c">= 共有の秘密</text>
+<text x="115" y="234" font-size="12" text-anchor="middle" fill="#1a202c">= 共有秘密</text>
 <rect x="240" y="190" width="190" height="56" rx="8" fill="#f0fff4" stroke="#38a169"/>
 <text x="335" y="214" font-size="12" text-anchor="middle" fill="#1a202c">ECDH(b, A)</text>
-<text x="335" y="234" font-size="12" text-anchor="middle" fill="#1a202c">= 同じ共有の秘密</text>
+<text x="335" y="234" font-size="12" text-anchor="middle" fill="#1a202c">= 同じ共有秘密</text>
 <line x1="115" y1="142" x2="115" y2="188" stroke="#4a5568" stroke-width="1.5" marker-end="url(#arr)"/>
 <line x1="335" y1="142" x2="335" y2="188" stroke="#4a5568" stroke-width="1.5" marker-end="url(#arr)"/>
 
 <text x="20" y="280" font-size="12" fill="#1a202c">・a と b が固定なら、何度計算しても同じ値</text>
-<text x="20" y="302" font-size="12" fill="#1a202c">・値を作るのに暗号文のやり取りは要らない</text>
+<text x="20" y="302" font-size="12" fill="#1a202c">・値の導出に暗号文のやり取りは不要</text>
 
 <line x1="460" y1="20" x2="460" y2="400" stroke="#cbd5e0" stroke-width="1"/>
 
 <text x="480" y="30" font-size="16" font-weight="bold" fill="#1a202c">KEM (鍵カプセル化)</text>
-<text x="480" y="52" font-size="13" fill="#4a5568">送り手が作った暗号文を、受け手が秘密鍵で開ける</text>
+<text x="480" y="52" font-size="13" fill="#4a5568">送信側が生成した暗号文を、受信側が秘密鍵で開ける</text>
 
 <rect x="480" y="72" width="190" height="70" rx="8" fill="#ebf8ff" stroke="#3182ce"/>
-<text x="575" y="98" font-size="14" text-anchor="middle" fill="#1a202c">送り手</text>
-<text x="575" y="122" font-size="12" text-anchor="middle" fill="#1a202c">受け手の公開鍵 pk だけ</text>
+<text x="575" y="98" font-size="14" text-anchor="middle" fill="#1a202c">送信側</text>
+<text x="575" y="122" font-size="12" text-anchor="middle" fill="#1a202c">受信側の公開鍵 pk のみ</text>
 
 <rect x="710" y="72" width="190" height="70" rx="8" fill="#ebf8ff" stroke="#3182ce"/>
-<text x="805" y="98" font-size="14" text-anchor="middle" fill="#1a202c">受け手</text>
+<text x="805" y="98" font-size="14" text-anchor="middle" fill="#1a202c">受信側</text>
 <text x="805" y="122" font-size="12" text-anchor="middle" fill="#1a202c">秘密鍵 sk、公開鍵 pk</text>
 
 <rect x="480" y="172" width="190" height="74" rx="8" fill="#fffaf0" stroke="#dd6b20"/>
 <text x="575" y="196" font-size="12" text-anchor="middle" fill="#1a202c">encapsulate(pk)</text>
 <text x="575" y="216" font-size="12" text-anchor="middle" fill="#1a202c">→ 暗号文 ct と</text>
-<text x="575" y="234" font-size="12" text-anchor="middle" fill="#1a202c">共有の秘密 ss</text>
+<text x="575" y="234" font-size="12" text-anchor="middle" fill="#1a202c">共有秘密 ss</text>
 <line x1="575" y1="142" x2="575" y2="170" stroke="#4a5568" stroke-width="1.5" marker-end="url(#arr)"/>
 
 <rect x="710" y="172" width="190" height="74" rx="8" fill="#fffaf0" stroke="#dd6b20"/>
 <text x="805" y="196" font-size="12" text-anchor="middle" fill="#1a202c">decapsulate(sk, ct)</text>
-<text x="805" y="216" font-size="12" text-anchor="middle" fill="#1a202c">→ 同じ共有の秘密 ss</text>
+<text x="805" y="216" font-size="12" text-anchor="middle" fill="#1a202c">→ 同じ共有秘密 ss</text>
 <line x1="805" y1="142" x2="805" y2="170" stroke="#4a5568" stroke-width="1.5" marker-end="url(#arr)"/>
 
 <line x1="670" y1="209" x2="708" y2="209" stroke="#4a5568" stroke-width="1.5" marker-end="url(#arr)"/>
-<text x="690" y="160" font-size="11" text-anchor="middle" fill="#4a5568">ct を届ける</text>
+<text x="690" y="160" font-size="11" text-anchor="middle" fill="#4a5568">ct を送信</text>
 
-<text x="480" y="280" font-size="12" fill="#1a202c">・ss は encapsulate の時の乱数で決まり、毎回変わる</text>
-<text x="480" y="302" font-size="12" fill="#1a202c">・送り手は自分の鍵ペアを持たない</text>
-<text x="480" y="324" font-size="12" fill="#1a202c">・ct を届けないと共有できない</text>
-<text x="480" y="356" font-size="12" fill="#c53030">→ 固定の 2 つの鍵から決まる値を作る</text>
-<text x="480" y="376" font-size="12" fill="#c53030">　 使い方 (固定の相手との ECDH) の代わりにならない</text>
+<text x="480" y="280" font-size="12" fill="#1a202c">・ss は encapsulate 時の乱数で決まり、毎回変わる</text>
+<text x="480" y="302" font-size="12" fill="#1a202c">・送信側は自分の鍵ペアを持たない</text>
+<text x="480" y="324" font-size="12" fill="#1a202c">・ct を受信側へ渡さないと共有できない</text>
+<text x="480" y="356" font-size="12" fill="#c53030">→ 固定の 2 鍵から決まる値を導出する用途</text>
+<text x="480" y="376" font-size="12" fill="#c53030">　 (固定相手との ECDH) の直接の代替にはならない</text>
 </svg>
