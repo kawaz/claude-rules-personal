@@ -1,14 +1,27 @@
 # 暗号と鍵管理の用語集
 
-暗号と鍵管理の用語を「鍵の生成・データの保護・鍵の配布と信頼・鍵の保管と実装」の 4 領域に分け、各用語の概要・仕組み・保証と保護対象・弱点と SPOF・新規開発での推奨 (選定判断基準日付き) を整理したリファレンス。全体像・適用例・略語一覧は [overview-and-abbreviations](overview-and-abbreviations.md) から辿る。
+暗号と鍵管理の基礎用語と新規開発での推奨選定 (選定判断基準日付き) を、4 つの設計領域に分けて整理したリファレンス。
 
-- [overview-and-abbreviations](overview-and-abbreviations.md) — 用語集の読み方、4 領域の用語の地図、cache-warden での適用例、暗号・認証の略語一覧 (辞書順)。
-  略語一覧, 用語の地図, 選定判断基準日, 旧方式, cache-warden, cw 鍵階層, 最新状態の記録, 巻き戻しの検出, prefix, PasskeyRegistry, K_sig, 信頼の根, D/S/P/F, AUK, BCP, CBOR, CFRG, CRYSTALS, KMS, LUKS, NIST, NSA, OWASP, PKCS, PKI, SPOF, SSO, TLS, W3C, XOR
-- [symmetric-and-kdf](symmetric-and-kdf.md) — 鍵の導出 (KDF・CSPRNG・salt・Argon2id・HKDF・PBKDF2・bcrypt)、共通鍵暗号と完全性 (AES・AEAD・AES-GCM・ChaCha20-Poly1305・nonce/IV・AAD・HMAC・AES-CBC)、鍵のラップと鍵階層 (エンベロープ暗号・DEK・KEK・keyslot)。
-  KDF, 鍵導出, CSPRNG, getrandom, OsRng, salt, Argon2id, RFC 9106, HKDF, RFC 5869, ドメイン分離, PBKDF2, bcrypt, AES, AES-256, AEAD, AES-GCM, AES-256-GCM, 2^32, GHASH, CTR, ChaCha20-Poly1305, XChaCha20-Poly1305, RFC 8439, XAES-GCM, nonce, IV, AES-GCM-SIV, RFC 8452, AAD, 追加認証データ, HMAC, AES-CBC, Encrypt-then-MAC, パディングオラクル, エンベロープ暗号, DEK, KEK, keyslot, 鍵スロット, 2 段階ラップ
-- [asymmetric-and-pqc](asymmetric-and-pqc.md) — 公開鍵暗号と署名 (HPKE・ECDH/X25519・Ed25519/ECDSA・ECIES・RSA-OAEP) と耐量子暗号 PQC (KEM・ML-KEM・ML-DSA・ハイブリッド KEM/署名・HNDL・CNSA 2.0・crypto agility)。
-  HPKE, RFC 9180, DHKEM, ECDH, X25519, P-256, P-384, 電子署名, Ed25519, EdDSA, ECDSA, ES256, COSE, JOSE, RFC 9864, ECIES, SecKeyCreateEncryptedData, RSA-OAEP, PQC, 耐量子暗号, KEM, encapsulate, decapsulate, ML-KEM, ML-KEM-1024, ML-KEM-768, FIPS 203, ML-DSA, ML-DSA-87, ML-DSA-65, FIPS 204, RFC 9964, AKP, ctx, ハイブリッド KEM, combiner, X-Wing, MLKEM1024-P384, Composite ML-DSA, RFC 10073, ハイブリッド署名, HNDL, CNSA 2.0, crypto agility, 格下げ攻撃, downgrade attack, RFC 8725, alg の増やし方
-- [trust-and-auth-protocols](trust-and-auth-protocols.md) — 鍵の表現と信頼 (JWK/JWKS・thumbprint・TOFU/ピン留め・Key Transparency・SRI)、パスワード認証プロトコル (PAKE・SRP・OPAQUE・2SKD)、FIDO (WebAuthn・passkey・rpId・PRF 拡張/hmac-secret・ハイブリッド認証)。
-  JWK, JWKS, RFC 7517, thumbprint, RFC 7638, 鍵の指紋, TOFU, ピン留め, known_hosts, Key Transparency, Merkle tree, SRI, Subresource Integrity, PAKE, SRP, verifier, OPAQUE, RFC 9807, OPRF, 2SKD, Secret Key, FIDO, WebAuthn, passkey, synced passkey, device-bound passkey, rpId, PRF 拡張, hmac-secret, CTAP, ハイブリッド認証, クロスデバイス認証, caBLE
-- [hardware-and-implementation](hardware-and-implementation.md) — ハードウェアによる鍵保護 (Secure Enclave・TPM・HSM・TEE・macOS キーチェーン・SecAccessControl) と実装パターン (SecretBytes/zeroize・single-flight・リフレッシュトークン ローテーション・原子的書き込み)。
-  Secure Enclave, SE, blob, LAError.notInteractive, biometryCurrentSet, 画面ロック, AfterFirstUnlock, WhenUnlocked, -25308, biometryAny, devicePasscode, SecAccessControl, TPM, PCR, Pass-ta-key, HSM, TEE, Confidential Computing, Nitro Enclaves, SGX, SEV, キーチェーン, data protection keychain, ファイル型キーチェーン, access group, ACL, designated requirement, SecretBytes, zeroize, secrecy, mlock, single-flight, リフレッシュトークン ローテーション, refresh token, RFC 9700, token family, 原子的書き込み, fsync, F_FULLFSYNC, rename
+```mermaid
+flowchart LR
+    GEN["1. 鍵の生成 (KDF・CSPRNG)"] --> PROT["2. データの保護 (AEAD・鍵階層)"]
+    DIST["3. 鍵の配布と信頼 (HPKE・署名・PQC・FIDO)"] --> PROT
+    STORE["4. 鍵の保管と実装 (SE・キーチェーン・実装パターン)"] -.->|"秘密鍵を保護・安全運用"| GEN
+    STORE -.->|"秘密鍵を保護・安全運用"| DIST
+```
+
+## 領域別の本文
+
+- [symmetric-and-kdf](symmetric-and-kdf.md) — **1. 鍵の生成 / 2. データの保護**: パスワードや乱数からの鍵導出、AEAD による暗号化と改ざん検知、鍵階層・keyslot 設計を判断するときに読む。
+  KDF, CSPRNG, salt, Argon2id, HKDF, PBKDF2, bcrypt, AEAD, AES-GCM, ChaCha20-Poly1305, XChaCha20-Poly1305, nonce, AAD, HMAC, エンベロープ暗号, DEK, KEK, keyslot
+- [asymmetric-and-pqc](asymmetric-and-pqc.md) — **3. 鍵の配布と信頼 (暗号・署名・PQC)**: 公開鍵暗号・電子署名の方式選定と、耐量子暗号 (ML-KEM / ML-DSA)・ハイブリッド構成への移行方針を判断するときに読む。
+  HPKE, ECDH, X25519, 電子署名, Ed25519, ECDSA, ES256, COSE, JOSE, PQC, KEM, ML-KEM, ML-DSA, X-Wing, MLKEM1024-P384, Composite ML-DSA, HNDL, CNSA 2.0, crypto agility, 格下げ攻撃
+- [trust-and-auth-protocols](trust-and-auth-protocols.md) — **3. 鍵の配布と信頼 (真正性・認証)**: 公開鍵の表現とすり替え検知、パスワードを送らない認証プロトコル (PAKE)、FIDO / passkey と鍵導出拡張を調べるときに読む。
+  JWK, JWKS, thumbprint, TOFU, Key Transparency, SRI, PAKE, SRP, OPAQUE, 2SKD, FIDO, WebAuthn, passkey, rpId, PRF 拡張, hmac-secret, クロスデバイス認証
+- [hardware-and-implementation](hardware-and-implementation.md) — **4. 鍵の保管と実装**: ハードウェアによる鍵保護 (SE・TPM・HSM・TEE)、macOS キーチェーンと画面ロック中の挙動、安全なメモリ・トークン・ファイル更新パターンを確認するときに読む。
+  Secure Enclave, SE blob, biometryCurrentSet, 画面ロック, AfterFirstUnlock, -25308, LAError.notInteractive, TPM, HSM, TEE, data protection keychain, ファイル型キーチェーン, SecAccessControl, zeroize, single-flight, リフレッシュトークン ローテーション, 原子的書き込み, F_FULLFSYNC
+
+## 凡例・適用例・略語辞書
+
+- [overview-and-abbreviations](overview-and-abbreviations.md) — 用語解説 5 項目の読み方、`cache-warden` での鍵階層・署名・巻き戻し対策の適用例、暗号・認証の略語一覧 (辞書順)。
+  略語一覧, 選定判断基準日, 旧方式, cache-warden, 鍵階層, 巻き戻し検出, PasskeyRegistry, K_sig
