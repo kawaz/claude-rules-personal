@@ -21,7 +21,7 @@ flowchart LR
 - [hardware-and-implementation](hardware-and-implementation.md) — **4. 鍵の保管と実装**: ハードウェアによる鍵保護 (SE・TPM・HSM・TEE)、macOS キーチェーンと画面ロック中の挙動、安全なメモリ・トークン・ファイル更新パターンを確認するときに読む。
   Secure Enclave, SE blob, biometryCurrentSet, 画面ロック, AfterFirstUnlock, -25308, LAError.notInteractive, TPM, HSM, TEE, data protection keychain, ファイル型キーチェーン, SecAccessControl, zeroize, single-flight, リフレッシュトークン ローテーション, 原子的書き込み, F_FULLFSYNC
 
-## 凡例・適用例・略語辞書
+## 凡例・体系・適用例・略語辞書
 
-- [overview-and-abbreviations](overview-and-abbreviations.md) — 用語解説 5 項目の読み方、`cache-warden` での鍵階層・署名・巻き戻し対策の適用例、暗号・認証の略語一覧 (辞書順)。
-  略語一覧, 選定判断基準日, 旧方式, cache-warden, 鍵階層, 巻き戻し検出, PasskeyRegistry, K_sig
+- [overview-and-abbreviations](overview-and-abbreviations.md) — 用語集の読み方、全キーワードのレイヤー構造と現役 / 旧方式の相関図・立ち位置サマリ、`cache-warden` の適用例、分類付き略語一覧 (辞書順)。
+  用語の体系, 相関図, 立ち位置, 旧方式, 略語一覧, 選定判断基準日, cache-warden, 鍵階層, 巻き戻し検出, PasskeyRegistry, K_sig
