@@ -6,13 +6,13 @@
 <rect x="590" y="30" width="340" height="425" rx="8" fill="#fafbfd" stroke="#a0aec0" stroke-width="1.2" stroke-dasharray="5,4"/>
 <rect x="50" y="30" width="360" height="425" rx="8" fill="#fafbfd" stroke="#a0aec0" stroke-width="1.2" stroke-dasharray="5,4"/>
 <rect x="172.5" y="54.0" width="115.0" height="32.0" rx="6" fill="#f4f6fa" stroke="#4a5568" stroke-width="1.4"/>
-<rect x="120.5" y="125.0" width="219.0" height="50.0" rx="6" fill="#f4f6fa" stroke="#4a5568" stroke-width="1.4"/>
-<rect x="138.8" y="215.0" width="182.3" height="50.0" rx="6" fill="#f4f6fa" stroke="#4a5568" stroke-width="1.4"/>
+<rect x="105.0" y="125.0" width="250.0" height="50.0" rx="6" fill="#f4f6fa" stroke="#4a5568" stroke-width="1.4"/>
+<rect x="120.0" y="215.0" width="220.0" height="50.0" rx="6" fill="#f4f6fa" stroke="#4a5568" stroke-width="1.4"/>
 <rect x="138.6" y="314.0" width="182.9" height="32.0" rx="6" fill="#f4f6fa" stroke="#4a5568" stroke-width="1.4"/>
 <rect x="115.0" y="404.0" width="50.0" height="32.0" rx="6" fill="#f4f6fa" stroke="#4a5568" stroke-width="1.4"/>
 <rect x="296.7" y="404.0" width="46.6" height="32.0" rx="6" fill="#f4f6fa" stroke="#4a5568" stroke-width="1.4"/>
 <rect x="702.5" y="54.0" width="115.0" height="32.0" rx="6" fill="#f4f6fa" stroke="#4a5568" stroke-width="1.4"/>
-<rect x="678.8" y="134.0" width="162.3" height="32.0" rx="6" fill="#f4f6fa" stroke="#4a5568" stroke-width="1.4"/>
+<rect x="650.0" y="134.0" width="220.0" height="32.0" rx="6" fill="#f4f6fa" stroke="#4a5568" stroke-width="1.4"/>
 <rect x="636.6" y="224.0" width="246.8" height="32.0" rx="6" fill="#f4f6fa" stroke="#4a5568" stroke-width="1.4"/>
 <rect x="681.6" y="314.0" width="156.9" height="32.0" rx="6" fill="#f4f6fa" stroke="#4a5568" stroke-width="1.4"/>
 <rect x="645.0" y="404.0" width="50.0" height="32.0" rx="6" fill="#f4f6fa" stroke="#4a5568" stroke-width="1.4"/>
@@ -27,19 +27,19 @@
 <path d="M320.0,404.0 L320.0,346.0" fill="none" stroke="#4a5568" stroke-width="1.4" marker-end="url(#arr)"/>
 <path d="M850.0,404.0 L850.0,346.0" fill="none" stroke="#4a5568" stroke-width="1.4" marker-end="url(#arr)"/>
 <path d="M670.0,346.0 L670.0,404.0" fill="none" stroke="#4a5568" stroke-width="1.4" marker-end="url(#arr)"/>
-<path d="M339.5,150.0 L678.8,150.0" fill="none" stroke="#4a5568" stroke-width="1.4" marker-end="url(#arr)"/>
+<path d="M355.0,150.0 L650.0,150.0" fill="none" stroke="#4a5568" stroke-width="1.4" marker-end="url(#arr)"/>
 <path d="M321.4,330.0 L681.6,330.0" fill="none" stroke="#4a5568" stroke-width="1.4" marker-end="url(#arr)"/>
 <text x="230.0" y="74.0" text-anchor="middle" font-size="13" fill="#1a202c">受信者の公開鍵</text>
-<text x="230.0" y="145.0" text-anchor="middle" font-size="13" fill="#1a202c">KEM: 使い捨ての共有秘密と</text>
+<text x="230.0" y="145.0" text-anchor="middle" font-size="13" fill="#1a202c">KEM: 使い捨ての共有シークレットと</text>
 <text x="230.0" y="163.0" text-anchor="middle" font-size="13" fill="#1a202c">カプセル化鍵 (enc) を生成</text>
-<text x="230.0" y="235.0" text-anchor="middle" font-size="13" fill="#1a202c">KDF: 共有秘密から</text>
+<text x="230.0" y="235.0" text-anchor="middle" font-size="13" fill="#1a202c">KDF: 共有シークレットから</text>
 <text x="230.0" y="253.0" text-anchor="middle" font-size="13" fill="#1a202c">AEAD 鍵と nonce を導出</text>
 <text x="230.0" y="334.0" text-anchor="middle" font-size="13" fill="#1a202c">AEAD: データ本体を暗号化</text>
 <text x="140.0" y="424.0" text-anchor="middle" font-size="13" fill="#1a202c">平文</text>
 <text x="320.0" y="424.0" text-anchor="middle" font-size="13" fill="#1a202c">AAD</text>
 <text x="60.0" y="47.0" text-anchor="start" font-size="12" fill="#4a5568" font-weight="bold">送信側 / 暗号化 (受信者の公開鍵を使用)</text>
 <text x="760.0" y="74.0" text-anchor="middle" font-size="13" fill="#1a202c">受信者の秘密鍵</text>
-<text x="760.0" y="154.0" text-anchor="middle" font-size="13" fill="#1a202c">KEM: 共有秘密を復元</text>
+<text x="760.0" y="154.0" text-anchor="middle" font-size="13" fill="#1a202c">KEM: 共有シークレットを復元</text>
 <text x="760.0" y="244.0" text-anchor="middle" font-size="13" fill="#1a202c">KDF: 同じ AEAD 鍵と nonce を導出</text>
 <text x="760.0" y="334.0" text-anchor="middle" font-size="13" fill="#1a202c">AEAD: 復号とタグ検証</text>
 <text x="670.0" y="424.0" text-anchor="middle" font-size="13" fill="#1a202c">平文</text>

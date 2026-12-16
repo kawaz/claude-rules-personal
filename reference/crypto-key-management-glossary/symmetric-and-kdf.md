@@ -8,7 +8,7 @@
 
 ```mermaid
 flowchart LR
-    PW["人が覚えるパスワード"] -->|"+ salt (16B 以上)"| A2["Argon2id (意図的に低速・メモリ重視)"]
+    PW["人が覚えるパスワード"] -->|"+ salt (16B 以上)"| A2["Argon2id (意図的に低速・大量メモリ消費)"]
     RAND["高エントロピーの秘密 (CSPRNG / ECDH 等)"] -->|"Extract → Expand (+ info)"| HK["HKDF-SHA256 (高速・ドメイン分離)"]
     A2 --> K1["暗号鍵 / KEK"]
     HK --> K2["用途別の独立した鍵"]

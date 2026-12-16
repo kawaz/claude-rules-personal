@@ -110,7 +110,7 @@ flowchart LR
 
 | 区分 | 現役・推奨 (第一候補) | 条件付き・ハイブリッド併用 | 旧方式 (新規非推奨) | 部品・基準・設計原則 |
 | --- | --- | --- | --- | --- |
-| 公開鍵暗号 | ハイブリッド KEM (`MLKEM1024-P384`) + HPKE | `X-Wing` (CryptoKit 等との相互運用)、`DHKEM(X25519)` / P-256 (従来側・SE 制約) | ECIES、RSA-OAEP | KEM (`encapsulate` / `decapsulate`)、ECDH、combiner |
+| 公開鍵暗号 | ハイブリッド KEM (`MLKEM1024-P384`) + HPKE | `X-Wing` (CryptoKit 等との相互運用)、`DHKEM(X25519)` / P-256 (従来側・SE 制約) | ECIES、RSA-OAEP | KEM (カプセル化 / デカプセル化)、ECDH、combiner |
 | 電子署名 | ML-DSA-87 + ES256 のハイブリッド署名 (RFC 10073 準拠構造) | ES256 単体 (passkey・外部 JWS)、ML-DSA-65 (RFC 10073 の P-256 標準組)、Ed25519 (非 SE 従来用途) | RS256 (RSA 署名)、JOSE の多義名 `"EdDSA"` | ECDSA、EdDSA、`ctx`、prefix、`AKP` |
 | 耐量子移行の指針 | CNSA 2.0 水準 (ML-KEM-1024 / ML-DSA-87)、暗号化を優先移行 | NIST 強度区分 3 (ML-KEM-768 / ML-DSA-65) | 従来楕円曲線・RSA 単独での長期秘匿 | PQC、HNDL、crypto agility、格下げ攻撃防止 |
 
@@ -164,7 +164,7 @@ flowchart LR
 
 | `cw` の部品 | 採用技術 | 役割 |
 | --- | --- | --- |
-| デバイス要素 D | Secure Enclave、ECDH、ML-KEM、HKDF | 認証なしの SE の P-256 鍵による ECDH と、SE の ML-KEM-1024 鍵で固定暗号文を `decapsulate` した値を HKDF へ入力し、ホスト上でしか計算できない値を作る |
+| デバイス要素 D | Secure Enclave、ECDH、ML-KEM、HKDF | 認証なしの SE の P-256 鍵による ECDH と、SE の ML-KEM-1024 鍵で固定暗号文をデカプセル化した値を HKDF へ入力し、ホスト上でしか計算できない値を作る |
 | パスフレーズ要素 P | Argon2id、AEAD、AAD | Argon2id の出力を D で暗号化して保存し、発行時刻と寿命を AAD で保護する |
 | Touch ID スロットの F | Secure Enclave、SecAccessControl、ECDH、ML-KEM | `biometry` 付きの SE の P-256 鍵と ML-KEM-1024 鍵を用い、D と同じ構成で導出する |
 | passkey スロットの F | WebAuthn、PRF 拡張、`rpId` | 複数の `rpId` に登録した passkey の PRF 出力 |

@@ -18,12 +18,12 @@
 - **概要**: Apple の SoC に内蔵された独立したセキュリティ用プロセッサ。秘密鍵を OS からも取り出せない領域に閉じ込めて使うために利用する。
 - **仕組み**: 鍵を SE 内で生成し、署名や鍵合意などの演算だけを SE が実行する。外に出るのはその端末の SE でのみ復号できる暗号化済み `blob` だけであり、Touch ID などのアクセス制御も SE 側で強制される。
   - **対応する鍵種**: 楕円曲線は P-256 のみ (ECDSA・ECDH)。macOS 26 / iOS 26 以降は CryptoKit から ML-KEM (768 / 1024) と ML-DSA (65 / 87) の鍵も SE に作成できる。**SE の鍵種 選定判断基準日: 2026-12-05** (選定を変えたらこの日付と根拠も一緒に更新する)
-  - **ML-KEM 鍵の制約**: SE の ML-KEM 鍵で実行できる操作は `decapsulate` のみで、ECDH に相当する操作はない。そのため固定相手の公開鍵との ECDH で決定的な値を導出する構造 (例: `cache-warden` のデバイス要素 D や Touch ID スロット) は、`alg` の差し替えだけでは移行できない。また SE の ML-KEM 鍵は CryptoKit の HPKE へ直接渡せない (CryptoKit の HPKE が持つ耐量子 KEM は X-Wing = ML-KEM-768 + X25519 のみで、SE 版 X-Wing は存在しない。一次資料: CryptoKit SDK interface・Apple 公式ドキュメント)。
+  - **ML-KEM 鍵の制約**: SE の ML-KEM 鍵で実行できる操作はデカプセル化 (`decapsulate`) のみで、ECDH に相当する操作はない。そのため固定相手の公開鍵との ECDH で決定的な値を導出する構造 (例: `cache-warden` のデバイス要素 D や Touch ID スロット) は、`alg` の差し替えだけでは移行できない。また SE の ML-KEM 鍵は CryptoKit の HPKE へ直接渡せない (CryptoKit の HPKE が持つ耐量子 KEM は X-Wing = ML-KEM-768 + X25519 のみで、SE 版 X-Wing は存在しない。一次資料: CryptoKit SDK interface・Apple 公式ドキュメント)。
   - **PQC 鍵のアクセス制御と画面ロック中の挙動**: ML-KEM・ML-DSA の SE 鍵も P-256 鍵と同じく `biometryCurrentSet` 付きで作成でき、保護クラスは `AfterFirstUnlock` / `WhenUnlocked` の両方に対応する。実測結果 (M1 Max、macOS 26.5.2、2026-12-05 および 2026-12-11) は次の通り。
 
 | 鍵の条件 (保護クラス / アクセス制御) | 対象鍵種 | 画面ロック中の挙動 (実測) |
 | --- | --- | --- |
-| `AfterFirstUnlockThisDeviceOnly` (認証不要、blob のキーチェーン項目も同 accessible) | P-256 (KeyAgreement / Signing)、ML-KEM-768 / 1024、ML-DSA-65 / 87 | 鍵の作成・blob 読み出し・復元・使用 (ECDH / decapsulate / 署名・検証) がすべて成功 (P-256 と PQC 鍵で差なし) |
+| `AfterFirstUnlockThisDeviceOnly` (認証不要、blob のキーチェーン項目も同 accessible) | P-256 (KeyAgreement / Signing)、ML-KEM-768 / 1024、ML-DSA-65 / 87 | 鍵の作成・blob 読み出し・復元・使用 (ECDH / デカプセル化 / 署名・検証) がすべて成功 (P-256 と PQC 鍵で差なし) |
 | `WhenUnlockedThisDeviceOnly` | 同上 | ロック中の鍵作成が `errSecInteractionNotAllowed` (`-25308`) で失敗 |
 | `biometryCurrentSet` 付き (非対話 `LAContext` 指定) | P-256、ML-KEM、ML-DSA | ロック中でも blob の読み出しと復元までは成功するが、鍵使用時に `LAError.notInteractive` (`-1004`、`User interaction is required.`) で失敗 (UI を出せない文脈一般でも同様) |
 

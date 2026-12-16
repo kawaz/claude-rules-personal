@@ -20,10 +20,10 @@
 
 <rect x="20" y="190" width="190" height="56" rx="8" fill="#f0fff4" stroke="#38a169"/>
 <text x="115" y="214" font-size="12" text-anchor="middle" fill="#1a202c">ECDH(a, B)</text>
-<text x="115" y="234" font-size="12" text-anchor="middle" fill="#1a202c">= 共有秘密</text>
+<text x="115" y="234" font-size="12" text-anchor="middle" fill="#1a202c">= 共有シークレット</text>
 <rect x="240" y="190" width="190" height="56" rx="8" fill="#f0fff4" stroke="#38a169"/>
 <text x="335" y="214" font-size="12" text-anchor="middle" fill="#1a202c">ECDH(b, A)</text>
-<text x="335" y="234" font-size="12" text-anchor="middle" fill="#1a202c">= 同じ共有秘密</text>
+<text x="335" y="234" font-size="12" text-anchor="middle" fill="#1a202c">= 同じ共有シークレット</text>
 <line x1="115" y1="142" x2="115" y2="188" stroke="#4a5568" stroke-width="1.5" marker-end="url(#arr)"/>
 <line x1="335" y1="142" x2="335" y2="188" stroke="#4a5568" stroke-width="1.5" marker-end="url(#arr)"/>
 
@@ -44,20 +44,21 @@
 <text x="805" y="122" font-size="12" text-anchor="middle" fill="#1a202c">秘密鍵 sk、公開鍵 pk</text>
 
 <rect x="480" y="172" width="190" height="74" rx="8" fill="#fffaf0" stroke="#dd6b20"/>
-<text x="575" y="196" font-size="12" text-anchor="middle" fill="#1a202c">encapsulate(pk)</text>
-<text x="575" y="216" font-size="12" text-anchor="middle" fill="#1a202c">→ 暗号文 ct と</text>
-<text x="575" y="234" font-size="12" text-anchor="middle" fill="#1a202c">共有秘密 ss</text>
+<text x="575" y="196" font-size="12" text-anchor="middle" fill="#1a202c">カプセル化 (encapsulate)</text>
+<text x="575" y="216" font-size="12" text-anchor="middle" fill="#1a202c">pk → 暗号文 ct と</text>
+<text x="575" y="234" font-size="12" text-anchor="middle" fill="#1a202c">共有シークレット ss</text>
 <line x1="575" y1="142" x2="575" y2="170" stroke="#4a5568" stroke-width="1.5" marker-end="url(#arr)"/>
 
 <rect x="710" y="172" width="190" height="74" rx="8" fill="#fffaf0" stroke="#dd6b20"/>
-<text x="805" y="196" font-size="12" text-anchor="middle" fill="#1a202c">decapsulate(sk, ct)</text>
-<text x="805" y="216" font-size="12" text-anchor="middle" fill="#1a202c">→ 同じ共有秘密 ss</text>
+<text x="805" y="196" font-size="12" text-anchor="middle" fill="#1a202c">デカプセル化 (decapsulate)</text>
+<text x="805" y="216" font-size="12" text-anchor="middle" fill="#1a202c">(sk, ct) → 同じ</text>
+<text x="805" y="234" font-size="12" text-anchor="middle" fill="#1a202c">共有シークレット ss</text>
 <line x1="805" y1="142" x2="805" y2="170" stroke="#4a5568" stroke-width="1.5" marker-end="url(#arr)"/>
 
 <line x1="670" y1="209" x2="708" y2="209" stroke="#4a5568" stroke-width="1.5" marker-end="url(#arr)"/>
 <text x="690" y="160" font-size="11" text-anchor="middle" fill="#4a5568">ct を送信</text>
 
-<text x="480" y="280" font-size="12" fill="#1a202c">・ss は encapsulate 時の乱数で決まり、毎回変わる</text>
+<text x="480" y="280" font-size="12" fill="#1a202c">・ss はカプセル化時の乱数で決まり、毎回変わる</text>
 <text x="480" y="302" font-size="12" fill="#1a202c">・送信側は自分の鍵ペアを持たない</text>
 <text x="480" y="324" font-size="12" fill="#1a202c">・ct を受信側へ渡さないと共有できない</text>
 <text x="480" y="356" font-size="12" fill="#c53030">→ 固定の 2 鍵から決まる値を導出する用途</text>
