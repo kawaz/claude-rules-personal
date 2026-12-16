@@ -20,9 +20,10 @@ reference の `macos-signing/setup-certificates` に沿って、あるリポへ�
 
 ## 2. 1Password の項目にある p12 が、同じ項目のパスワードで開けない
 
-- 「Apple Signing and Notarization」に `APPLE_CERTIFICATE_BASE64` と `APPLE_CERTIFICATE_PASSWORD` のフィールドがある。`op run` で渡して一時 keychain に `security import` したら `SecKeychainItemImport: The user name or passphrase you entered is not correct.` になった
+- 1Password の notarize の項目に `APPLE_CERTIFICATE_BASE64` と `APPLE_CERTIFICATE_PASSWORD` のフィールドがあった。`op run` で渡して一時 keychain に `security import` したら `SecKeychainItemImport: The user name or passphrase you entered is not correct.` になった
 - `APPLE_CERTIFICATE_PASSWORD` の値の長さは 1 文字だった (値は見ていない)
 - reference は「p12 は毎回エクスポートし直す」としているので手順としては困らないが、項目にこの 2 つのフィールドがあると、そちらを使えば Keychain のダイアログ無しで済むように見える。フィールドを消すか、使えない物だと reference に書くかを決めてほしい
+- 確かめた事実 (2026-12-16): `AppleDeveloper: Certificate: Developer ID Application: ZunSystem Inc. (3QMEVK549R)` の項目の `APPLE_CERTIFICATE_BASE64` と `APPLE_CERTIFICATE_PASSWORD` では p12 が開ける (`AppleDeveloper: Certificate: Developer ID Installer: …` の項目も同じ)
 
 ## 3. `op://` の参照に vault 名を書くと、非 ASCII の名前で失敗する
 

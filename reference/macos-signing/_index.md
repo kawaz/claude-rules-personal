@@ -8,8 +8,10 @@ kawaz の macOS 配布物 (CLI バイナリ / `.app` バンドル) を Apple Dev
 
 ## 索引
 
-- [setup-certificates](setup-certificates.md) — 初回セットアップ: AI が行う手順、GitHub Secrets 6 種とプロダクト別方針、専用 App-Specific Password 未発行時の共用フォールバックと依頼文。
-  APPLE_SIGNING_IDENTITY, APPLE_CERTIFICATE_BASE64, App-Specific Password, Developer ID Application, 署名 secrets が無くて CI が落ちた, p12 エクスポート
+- [setup-certificates](setup-certificates.md) — 初回セットアップ: AI が行う手順、GitHub Secrets 6 種 (`.pkg` も配布するなら Developer ID Installer の 3 種を足して 9 種) とプロダクト別方針、専用 App-Specific Password 未発行時の共用フォールバックと依頼文。
+  APPLE_SIGNING_IDENTITY, APPLE_CERTIFICATE_BASE64, APPLE_INSTALLER_SIGNING_IDENTITY, App-Specific Password, Developer ID Application, Developer ID Installer, .pkg に署名, pkgbuild --sign, 署名 secrets が無くて CI が落ちた, p12 エクスポート
+- [1password-items](1password-items.md) — 1Password の開発系項目 (Apple Developer の証明書・notarize・API キー・profile、deploy key) の題名と欄の名前の決まり、`op://` 参照を ID で書く理由と形。
+  1Password に保存, 項目の題名, AppleDeveloper:, 欄の名前, op://, invalid secret reference, invalid character in secret reference, 保管庫 ID, 項目 ID, op item get
 - [ci-release-pipeline](ci-release-pipeline.md) — `release.yml` の署名・Hardened Runtime 検査・notarize の手順と、`.app` あり / bare binary のみの 2 形態。
   release.yml に署名を入れる, codesign bottom-up, check_hardened, notarytool submit, stapler staple, Hardened Runtime, 一時 keychain
 - [tcc-app-bundle](tcc-app-bundle.md) — TCC と responsible process、Bundle ID と署名 requirement の組による許可管理、`.app` バンドル化での永続化、FDA、Homebrew Cask 配布。

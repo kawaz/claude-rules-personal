@@ -60,6 +60,7 @@
 - [kawaz-identity](~/.local/share/repos/github.com/kawaz/privacy-personal/main/reference/kawaz-identity.md) — kawaz 本人の表記・アカウント・連絡先。
 - [home-router-unifi](~/.local/share/repos/github.com/kawaz/privacy-personal/main/reference/home-router-unifi/_index.md) — 自宅ルータの設定ガイド。
 - [tailscale-exit-node](~/.local/share/repos/github.com/kawaz/privacy-personal/main/reference/tailscale-exit-node.md) — auditor の exit node 設定と DNS の注意点。
+- [1password-items](~/.local/share/repos/github.com/kawaz/privacy-personal/main/reference/1password-items.md) — 署名・notarize・deploy key の 1Password 項目の保管庫 ID と項目 ID。
 - [anthropic-agreements](~/.local/share/repos/github.com/kawaz/privacy-personal/main/reference/anthropic-agreements/_index.md) — Anthropic との個別規約控えと利用条件。
 - [family](~/.local/share/repos/github.com/kawaz/privacy-personal/main/reference/family.md) — 家族の呼び名と定例予定。
 - [contacts](~/.local/share/repos/github.com/kawaz/privacy-personal/main/reference/contacts/_index.md) — 取引先・関係者の名簿と連絡先 (メールを送る・宛先や担当者を確認する時に読む)。
