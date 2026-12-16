@@ -1,26 +1,29 @@
 # 証明書取得と GitHub Secrets 投入
 
-macOS の codesign / notarization に使う **6 種の GitHub Secrets** (`.pkg` も配布するなら Developer ID Installer の 3 種を足して 9 種) を投入する手順。投入した secrets を消費する CI 側の構成は [ci-release-pipeline.md](ci-release-pipeline.md) を参照。1Password の項目の題名・欄の名前・`op://` 参照の書き方は [1password-items.md](1password-items.md) を参照。
+macOS の codesign / notarization に使う **7 種の GitHub Secrets** (`.pkg` も配布するなら Developer ID Installer の 3 種を足して 10 種) を投入する手順。投入した secrets を消費する CI 側の構成は [ci-release-pipeline.md](ci-release-pipeline.md) を参照。1Password の項目の題名・欄の名前・`op://` 参照の書き方は [1password-items.md](1password-items.md) を参照。
 
-**AI がほぼすべて実行できる。** kawaz に依頼するのは、そのプロダクト専用の App-Specific Password を**新規発行するときだけ** (発行後は 1Password 経由で AI が受け取る)。
+notarize は App Store Connect の API キー (チームキー、役割 Developer) で行う。Apple ID と App 用パスワードは使わない。App 用パスワードは用途で区別されず、どれも Apple ID の全権 (iCloud のメール・連絡先・カレンダーへのログインを含む) を持つ。API キーは App Store Connect の権限だけを持ち、役割で絞れ、キーごとに無効にできる。
 
-**「Secrets は人間の手作業」として丸ごと差し戻さない。** 取得元は下の表で確定している。特に `APPLE_ID` は iCloud アカウントや証明書からは取れない (下の「`APPLE_ID` の探し方」を参照)。
+**AI がほぼすべて実行できる。** kawaz に依頼するのは、そのリポ用の API キーを**新規発行するときだけ** ([api-key-request.md](api-key-request.md))。発行後は 1Password 経由で AI が受け取る。
+
+**「Secrets は人間の手作業」として丸ごと差し戻さない。** 取得元は下の表で確定している。
 
 ```mermaid
 flowchart LR
-    S1["1. ローカル keychain から IDENTITY / TEAM_ID / p12 を作成"] --> S2["2. 1Password から APPLE_ID / App-Specific Password を取得"]
-    S2 --> Q{"専用パスワードは発行済みか?"}
-    Q -->|"はい"| Done["6 種を gh secret set で投入完了"]
-    Q -->|"いいえ"| Shared["共用の CICD Notarization on GitHub を仮投入し docs/issue/ に起票"]
-    Shared --> Ask["落ち着いたタイミングで依頼文から kawaz へ専用発行を依頼"]
-    Ask --> Done
+    S1["1. ローカル keychain から IDENTITY / TEAM_ID / p12 を作成"] --> S2["2. 1Password の APIKey の項目から API キーの 3 種を投入"]
+    S2 --> Q{"専用のキーが要るプロダクトか?"}
+    Q -->|"いいえ"| Done["notarize@gha: shared のキーで 7 種の投入完了"]
+    Q -->|"はい、発行済み"| Done2["notarize@gha: product のキーで 7 種の投入完了"]
+    Q -->|"はい、未発行"| Shared["shared のキーを仮投入し docs/issue/ に起票"]
+    Shared --> Ask["kawaz に専用のキーの発行を依頼"]
+    Ask --> Done2
 ```
 
 新規プロダクトに署名を入れるときの進め方:
 
-1. 下の「AI が先に済ませる」1〜3 を実行する (identity / Team ID / 証明書 / Apple ID / App-Specific Password)
+1. 下の「AI が先に済ませる」1〜3 を実行する (identity / Team ID / 証明書 / API キー)
 2. Homebrew tap へ配信するなら、reference の `gh-ops/homebrew-tap-deploy-key` に従い deploy key を作る (承認を 1 回取る)
-3. そのプロダクト用の App-Specific Password が未発行なら、共用の値で先に進めて記録を残す (下の「専用の App-Specific Password が無い時」)。専用の値は後で kawaz に依頼する
+3. 専用のキーが要るプロダクト (下の「notarize のキーの選び方」) でキーが未発行なら、`shared` のキーで先に進めて記録を残し、専用のキーを kawaz に依頼する
 
 ## 取得元
 
@@ -30,19 +33,14 @@ flowchart LR
 | `APPLE_TEAM_ID` | identity 名の末尾 `(TEAMID)`、または証明書の `UID` / `OU` |
 | `APPLE_CERTIFICATE_BASE64` | 一時 keychain 経由で p12 化 (Keychain ダイアログを kawaz が 1 回承認) |
 | `APPLE_CERTIFICATE_PASSWORD` | ランダム生成してそのまま投入 |
-| `APPLE_ID` | **1Password の `AppleDeveloper: Notarization: <product>`** の同名の欄 (無い間は `AppleDeveloper: Notarization: shared`) |
-| `APPLE_APP_SPECIFIC_PASSWORD` | 同上 (プロダクト別に発行。無い間は `shared` の項目にある共用の「CICD Notarization on GitHub」) |
+| `APPLE_API_KEY_ID` | **1Password の `AppleDeveloper: APIKey: notarize@gha: <product>`** の同名の欄 (専用のキーを持たないプロダクトは `AppleDeveloper: APIKey: notarize@gha: shared`) |
+| `APPLE_API_ISSUER_ID` | 同上 |
+| `APPLE_API_KEY_P8` | 同上 (`.p8` の中身。値は表示せずファイル経由で投入する) |
 | `APPLE_INSTALLER_SIGNING_IDENTITY` | `.pkg` を配布する時だけ。ローカル keychain の `Developer ID Installer: …` の identity 名 (下の「2b. `.pkg` 用の Developer ID Installer」) |
 | `APPLE_INSTALLER_CERTIFICATE_BASE64` | 同上。2 と同じ手順で Developer ID Installer だけを p12 化 |
 | `APPLE_INSTALLER_CERTIFICATE_PASSWORD` | 同上。ランダム生成してそのまま投入 |
 
 Homebrew tap へ配信する場合は `HOMEBREW_TAP_DEPLOY_KEY` も必要。これも AI がすべて実行できる (reference の `gh-ops/homebrew-tap-deploy-key`。承認を 1 回取ってから実行)。
-
-### `APPLE_ID` の探し方 (間違えやすい点)
-
-- **iCloud アカウントで代用しない**: `defaults read MobileMeAccounts` で取れるのは iCloud のアカウントであり、Developer Program のアカウントとは**別**のことがある (実踏で誤投入)
-- **証明書からは取れない**: Developer ID Application の subject は `UID=<TeamID>, CN=Developer ID Application: <組織名> (<TeamID>), OU=<TeamID>, O=<組織名>, C=US` で、メールアドレスは含まれない (`subjectAltName` にも無い、実測済み)。証明書が示すのは「配布元の組織」であり、「notarize に使うアカウント」ではないため
-- **正解は 1Password の `AppleDeveloper: Notarization: <product>` (無ければ `…: shared`) の `APPLE_ID` 欄**: 個人 Apple ID とは限らない
 
 ## AI が先に済ませる
 
@@ -132,73 +130,68 @@ op run --env-file="$ENV" -- sh -c '
 
 Developer ID Installer の項目なら、3 つの名前を `APPLE_INSTALLER_SIGNING_IDENTITY` / `APPLE_INSTALLER_CERTIFICATE_BASE64` / `APPLE_INSTALLER_CERTIFICATE_PASSWORD` に替える。
 
-### 3. Apple ID と App-Specific Password (1Password から)
+### 3. notarize の API キー (1Password から)
 
-そのプロダクトの `AppleDeveloper: Notarization: <product>` の項目 (無ければ `AppleDeveloper: Notarization: shared`) から `op run` で渡す。env ファイルには参照だけを書き、値は書かない。
+そのリポに置くキーの項目 `AppleDeveloper: APIKey: notarize@gha: <product>` (専用のキーを持たないプロダクトは `AppleDeveloper: APIKey: notarize@gha: shared`) から渡す。キー ID と Issuer ID は `op run` で、`.p8` の中身は `op read --out-file` で書いた一時ファイル (既定で 0600) から渡す。env ファイルには参照だけを書き、値は書かない。
 
 ```bash
-ENV="$(mktemp -d)/notarization.env"
-cat > "$ENV" <<'EOF'
-APPLE_ID=op://<保管庫ID>/<項目ID>/APPLE_ID
-APPLE_APP_SPECIFIC_PASSWORD=op://<保管庫ID>/<項目ID>/APPLE_APP_SPECIFIC_PASSWORD
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+cat > "$T/api-key.env" <<'EOF'
+APPLE_API_KEY_ID=op://<保管庫ID>/<項目ID>/APPLE_API_KEY_ID
+APPLE_API_ISSUER_ID=op://<保管庫ID>/<項目ID>/APPLE_API_ISSUER_ID
 EOF
-op run --env-file="$ENV" -- sh -c '
-  for n in APPLE_ID APPLE_APP_SPECIFIC_PASSWORD; do
+op run --env-file="$T/api-key.env" -- sh -c '
+  for n in APPLE_API_KEY_ID APPLE_API_ISSUER_ID; do
     printenv "$n" | tr -d "\n" | gh secret set "$n" --repo "$1"
   done' sh "$REPO"
+
+op read --out-file "$T/AuthKey.p8" "op://<保管庫ID>/<項目ID>/APPLE_API_KEY_P8"
+gh secret set APPLE_API_KEY_P8 --repo "$REPO" < "$T/AuthKey.p8"
 ```
 
-項目にどの欄があるかは、値を出さずに欄の名前だけで確かめる。
-
-```bash
-op item get <項目ID> --vault <保管庫ID> --format json | jq -r '.fields[].label'
-```
-
+- `.p8` は添付ファイルからでなく、欄 `APPLE_API_KEY_P8` から読む (添付ファイルは `op read` の参照で指せない)
+- 項目にどの欄があるかは、値を出さずに欄の名前だけで確かめる: `op item get <項目ID> --vault <保管庫ID> --format json | jq -r '.fields[].label'`
 - `op whoami` が `account is not signed in` なら、まず kawaz にサインインを頼む
-- **そのプロダクト用の項目がまだ無ければ**、`AppleDeveloper: Notarization: shared` (共用の「CICD Notarization on GitHub」) を入れて先に進む (次の節)
-- `op` が使えない状況で kawaz が手元にいるなら、クリップボード経由でも受け取れる。**形式検査だけを行い値は表示しない**:
-
-```bash
-V=$(pbpaste)
-printf '%s' "$V" | rg -q '^[a-z]{4}-[a-z]{4}-[a-z]{4}-[a-z]{4}$' \
-  && printf '%s' "$V" | gh secret set APPLE_APP_SPECIFIC_PASSWORD --repo "$REPO" \
-  || echo "App-Specific Password の形式ではありません"
-```
+- **専用のキーが要るのに項目がまだ無ければ**、`shared` の項目で先に進む (下の「notarize のキーの選び方」)
 
 ### 4. 確認
 
 ```bash
-gh secret list --repo "$REPO"    # 6 種 (.pkg も配布するなら 9 種) が並ぶ
+gh secret list --repo "$REPO"    # 7 種 (.pkg も配布するなら 10 種) が並ぶ
 ```
 
-## 専用の App-Specific Password が無い時
+## notarize のキーの選び方
 
-立ち上げ検証や初回リリースの足を止めないため、1Password の `AppleDeveloper: Notarization: shared` (Apple での名前は「CICD Notarization on GitHub」) を `APPLE_ID` / `APPLE_APP_SPECIFIC_PASSWORD` に入れて進めてよい。手順は「3. Apple ID と App-Specific Password」の `<項目ID>` に `shared` の項目の ID を入れるだけで同じ。
+キーの名前は `notarize@<置き場>: <対象>` にする。置き場は `gha` (GitHub Actions) か手元のマシン名 (`kawaz-mbp` 等)、対象は製品名か `shared`。どのキーもチームの全製品を notarize できるので、対象は「何を notarize できるか」ではなく「どのリポの secrets に置いたか」を表す。名前は 30 文字まで (`@`・`:`・空白は使える)。
 
-- 共用の値を入れたら、**忘れない場所へ記録する**: 対象リポの `docs/issue/` に「専用の App-Specific Password に差し替える」issue を起票する (セッション会話や memory だけに留めない)
-- 初回リリースが出て手作業の依頼が一段落したら、下の依頼文で kawaz に専用の値を作ってもらう。受け取ったら secret を差し替え、issue を閉じる
+| 対象 | 使うプロダクト |
+|---|---|
+| 製品名 (`notarize@gha: <product>`) | 秘密を扱う物、入力やシステムに深く入る物 (認証、入力メソッド、keychain の秘密を持つ常駐プロセス等)。漏れた時にそのリポのキーだけ無効にできるようにする |
+| `shared` (`notarize@gha: shared`) | それ以外。チームのアクティブなキーは最大 50 個なので、全プロダクトに専用のキーを作らない |
 
-## kawaz へ出す依頼文 (このまま提示する)
+手元で notarize する時は、そのマシンの `notarize@<マシン名>: shared` を使う (下の「ローカル署名」)。
 
-専用の App-Specific Password を作ってもらうときに提示する。**ログイン先・名前・保存先・受け渡し方まで明記し**、手順の説明や理由は添えず、依頼内容だけを書く。
+専用のキーが要るプロダクトでキーが未発行の時は、立ち上げ検証や初回リリースの足を止めないため `shared` の項目を入れて進めてよい。
 
-```markdown
-<product> 用の notarize のパスワードを、そろそろ作ってください (今は共用の「CICD Notarization on GitHub」で動かしています)。
+- `shared` を入れたら、**忘れない場所へ記録する**: 対象リポの `docs/issue/` に「専用の API キーに差し替える」issue を起票する (セッション会話や memory だけに留めない)
+- [api-key-request.md](api-key-request.md) の形で kawaz にキーの発行を頼む。受け取ったら「3. notarize の API キー」を専用の項目で再実行して secrets を差し替え、issue を閉じる
 
-- <https://account.apple.com/account/manage> に <署名用の Apple ID> でログイン (1Password の `AppleDeveloper: Notarization: shared` の `APPLE_ID` 欄のアカウント)
-- 「サインインとセキュリティ」→「App 用パスワード」に移動
-- 「<product> Notarization」という名前で新規作成
-- 1Password のチームの保管庫に `AppleDeveloper: Notarization: <product>` の題名で項目を作り、欄 `APPLE_ID`・`APPLE_TEAM_ID`・`APPLE_APP_SPECIFIC_PASSWORD` に入れて保存 (`shared` の項目を複製してパスワードだけ替えれば足ります)
-- op 経由で渡してもらえれば私が投入します。op が未サインインなら、コピーしてもらえれば pbpaste で受け取ります (値は表示しません)
+## App 用パスワードの secrets (API キーに移すまでの物)
 
-投入後、失敗している run を再開します: `gh run rerun <id> --failed --repo kawaz/<product>`
-```
+`APPLE_ID`・`APPLE_APP_SPECIFIC_PASSWORD` の secrets で `notarytool store-credentials --apple-id … --password …` を使うリポは、API キーに移すまでの物として扱う。新しい App 用パスワードは発行しない。1Password の `AppleDeveloper: Notarization: <product>` / `…: shared` の項目がその値を持つ。
 
-## secrets はプロダクト別 (方針)
+API キーへ移す手順:
 
-別プロダクトの secrets を流用しない。漏洩時の rotate 単位と影響範囲をプロダクト内に閉じるため。立ち上げ期間に共用の「CICD Notarization on GitHub」を使うのは例外であり、記録を残して後日専用の値へ差し替える (上の「専用の App-Specific Password が無い時」)。
+1. 「3. notarize の API キー」で 3 種を投入する
+2. workflow の notarize を `--key` の形に直す ([ci-release-pipeline.md](ci-release-pipeline.md))
+3. リリースで notarize が通ったら、`gh secret delete APPLE_ID --repo "$REPO"` と `gh secret delete APPLE_APP_SPECIFIC_PASSWORD --repo "$REPO"` を実行する
+4. その App 用パスワードを使うリポが無くなったら、kawaz に <https://account.apple.com/account/manage> の「App 用パスワード」で無効化してもらう (`shared` の「CICD Notarization on GitHub」は複数のリポが使うので、全リポを移した後)
 
-**rotate 単位の主対象は `APPLE_APP_SPECIFIC_PASSWORD`**。`APPLE_ID` / `APPLE_TEAM_ID` / `APPLE_SIGNING_IDENTITY` / `APPLE_INSTALLER_SIGNING_IDENTITY` は Team 共通値なので結果的に既存プロダクトと同一になるが、AI がローカルと 1Password から取り直すため値の転記は発生しない。証明書 (p12) も既存の Developer ID Application / Developer ID Installer を使うが、**p12 は毎回エクスポートし直す**。
+## secrets はリポ別 (方針)
+
+secrets はリポごとに投入し、別リポの secrets から値を写さない (AI がローカルと 1Password から取り直す)。`APPLE_TEAM_ID` / `APPLE_SIGNING_IDENTITY` / `APPLE_INSTALLER_SIGNING_IDENTITY` はチーム共通の値なので結果的に同一になる。証明書 (p12) も既存の Developer ID Application / Developer ID Installer を使うが、**p12 は毎回エクスポートし直す**。
+
+**rotate の単位は API キー**。漏洩時に無効にするのは、そのリポに置いたキー 1 つ。`shared` のキーが漏れた時は、`shared` を置いた全リポで差し替える。
 
 ## 証明書の種類
 
@@ -212,9 +205,9 @@ notarization には **Developer ID Application** が必須 ($99/年の Apple Dev
 
 ## ローテーション / 廃止
 
-- App-Specific Password の rotate: <https://account.apple.com/account/manage> で旧パスワードを無効化 → 上の依頼文を再提示 (`Invalid credentials` 等の診断は [troubleshooting.md](troubleshooting.md) を参照)
+- API キーの rotate: キーに有効期限は無い。漏洩や疑いがある時は、[api-key-request.md](api-key-request.md) の形で kawaz に新しいキーの発行と旧キーの無効化 (App Store Connect のキーの一覧で行う) を頼み、「3. notarize の API キー」で差し替える (`Invalid credentials` 等の診断は [troubleshooting.md](troubleshooting.md) を参照)
 - 証明書の入れ替え: 「AI が先に済ませる」の 2 (`.pkg` も配布するなら 2b も) を再実行して上書きし、1Password の `AppleDeveloper: Certificate: …` の項目も新しい p12 とパスワードに替える
-- プロダクト廃止: `gh secret delete <NAME> --repo "$REPO"` を投入した全種 (6 種、`.pkg` もあれば 9 種) 分実行。App-Specific Password は <https://account.apple.com/account/manage> でも無効化する
+- プロダクト廃止: `gh secret delete <NAME> --repo "$REPO"` を投入した全種 (7 種、`.pkg` もあれば 10 種) 分実行。そのリポ専用のキーなら、kawaz に App Store Connect で無効化してもらう (`shared` のキーは無効にしない)
 
 ## ローカル署名 (CI を待たず手元で試す)
 
@@ -227,4 +220,20 @@ spctl -a -vvv -t exec <app>        # Gatekeeper 判定 (.app のみ。-t install
 pkgbuild --root <root> --install-location <path> --sign "$INSTALLER_IDENTITY" --timestamp <out.pkg>
 pkgutil --check-signature <out.pkg>
 spctl -a -vvv -t install <out.pkg>
+```
+
+手元で notarize する時は、そのマシンのキー (`AppleDeveloper: APIKey: notarize@<マシン名>: shared`) を使う。`.p8` は `op read --out-file` で一時ファイル (既定で 0600) にし、終わったら消す。`--issuer` はチームキーに必須 (個人キーには付けない)。
+
+```bash
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+op read --out-file "$T/AuthKey.p8" "op://<保管庫ID>/<項目ID>/APPLE_API_KEY_P8"
+cat > "$T/api-key.env" <<'EOF'
+APPLE_API_KEY_ID=op://<保管庫ID>/<項目ID>/APPLE_API_KEY_ID
+APPLE_API_ISSUER_ID=op://<保管庫ID>/<項目ID>/APPLE_API_ISSUER_ID
+EOF
+op run --env-file="$T/api-key.env" -- sh -c '
+  xcrun notarytool submit "$1" --key "$2" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID" --wait
+' sh <out.pkg> "$T/AuthKey.p8"
+xcrun stapler staple <out.pkg>
+spctl -a -vv -t install <out.pkg>    # accepted / source=Notarized Developer ID
 ```

@@ -1,6 +1,6 @@
 # 1Password の開発系項目の題名・欄・参照
 
-署名・notarize・配信に使う秘密 (Apple Developer の証明書や App-Specific Password、GitHub の deploy key 等) を 1Password に置く時の題名と欄の名前の決まり、`op://` 参照の書き方。各項目の具体の保管庫 ID と項目 ID は private 層の reference `1password-items` にある。
+署名・notarize・配信に使う秘密 (Apple Developer の証明書や App Store Connect の API キー、GitHub の deploy key 等) を 1Password に置く時の題名と欄の名前の決まり、`op://` 参照の書き方。各項目の具体の保管庫 ID と項目 ID は private 層の reference `1password-items` にある。
 
 ## 題名
 
@@ -13,24 +13,26 @@ Apple Developer の物はサービスを `AppleDeveloper` にし、リソース�
 | 種類 | 対象 | 題名の例 |
 |---|---|---|
 | `Certificate` | 署名証明書 (p12) | `AppleDeveloper: Certificate: Developer ID Application: ZunSystem Inc. (3QMEVK549R)` |
-| `Notarization` | notarize 用の Apple ID と App-Specific Password | `AppleDeveloper: Notarization: <product>`、共用の物は `AppleDeveloper: Notarization: shared` |
-| `APIKey` | App Store Connect の API キー | `AppleDeveloper: APIKey: <キーの名前>` |
+| `APIKey` | App Store Connect の API キー (notarize に使う) | `AppleDeveloper: APIKey: notarize@gha: zuninput`、`AppleDeveloper: APIKey: notarize@kawaz-mbp: shared` |
+| `Notarization` | notarize 用の Apple ID と App 用パスワード (API キーに移すまでの物) | `AppleDeveloper: Notarization: <product>`、共用の物は `AppleDeveloper: Notarization: shared` |
 | `Key` | APNs などの `.p8` の鍵 | `AppleDeveloper: Key: <キーの名前>` |
 | `ProvisioningProfile` | provisioning profile | `AppleDeveloper: ProvisioningProfile: <profile の名前>: dev` |
 | `Account` | Apple Developer Program 専用のアカウント (会社の Apple ID と別に作った時だけ。会社の Apple ID をそのまま使うなら、その Apple ID のログインの項目で足りる) | `AppleDeveloper: Account: ZunSystem Inc. (3QMEVK549R)` |
 
-- 3 段目は Apple のサイトや keychain に出る名前をそのまま書く (証明書なら identity 名、App-Specific Password なら対象のプロダクト名)
+- 3 段目は Apple のサイトや keychain に出る名前をそのまま書く (証明書なら identity 名、API キーなら App Store Connect でのキーの名前、App 用パスワードなら対象のプロダクト名)
+- notarize の API キーの名前は `notarize@<置き場>: <対象>` (置き場は `gha` か手元のマシン名、対象は製品名か `shared`)。決め方は [setup-certificates.md](setup-certificates.md) の「notarize のキーの選び方」
 - `dev` / `release` は、開発用と公開用の両方がある物にだけ付ける
 - Apple 以外も同じ形にそろえる (例: `GitHub: DeployKey: kawaz/homebrew-tap`)
 
 ## 欄の名前
 
-欄の名前は、CI の secret の名前そのものにする (`APPLE_SIGNING_IDENTITY`、`APPLE_CERTIFICATE_BASE64`、`APPLE_APP_SPECIFIC_PASSWORD`、`HOMEBREW_TAP_DEPLOY_KEY` 等)。読み名の括弧書きや、欄ごとの説明のメモは付けない。secret へ投入する時に、欄の名前と secret の名前を突き合わせずに済むようにするため。
+欄の名前は、CI の secret の名前そのものにする (`APPLE_SIGNING_IDENTITY`、`APPLE_CERTIFICATE_BASE64`、`APPLE_API_KEY_P8`、`HOMEBREW_TAP_DEPLOY_KEY` 等)。読み名の括弧書きや、欄ごとの説明のメモは付けない。secret へ投入する時に、欄の名前と secret の名前を突き合わせずに済むようにするため。
 
 | 項目 | 欄 |
 |---|---|
 | `AppleDeveloper: Certificate: Developer ID Application: …` | `APPLE_SIGNING_IDENTITY`、`APPLE_TEAM_ID`、`APPLE_CERTIFICATE_PASSWORD`、`APPLE_CERTIFICATE_BASE64`、添付の p12 |
 | `AppleDeveloper: Certificate: Developer ID Installer: …` | `APPLE_INSTALLER_SIGNING_IDENTITY`、`APPLE_TEAM_ID`、`APPLE_INSTALLER_CERTIFICATE_PASSWORD`、`APPLE_INSTALLER_CERTIFICATE_BASE64`、添付の p12 |
+| `AppleDeveloper: APIKey: …` (種類 API Credential) | `APPLE_API_KEY_ID`、`APPLE_API_ISSUER_ID`、`APPLE_API_KEY_P8` (`.p8` の中身)、添付の `.p8` |
 | `AppleDeveloper: Notarization: …` | `APPLE_ID`、`APPLE_TEAM_ID`、`APPLE_APP_SPECIFIC_PASSWORD` |
 | `GitHub: DeployKey: <owner>/<repo>` | `HOMEBREW_TAP_DEPLOY_KEY` (tap の deploy key の場合) |
 

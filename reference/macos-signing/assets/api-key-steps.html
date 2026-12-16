@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>notarize の API キーの発行手順</title>
+<style>
+  :root { --fg: #1d1d1f; --sub: #6e6e73; --bg: #fff; --line: #d2d2d7; --card: #f5f5f7; --accent: #0071e3; --ok: #1a7f37; --warn: #b35c00; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg: #f5f5f7; --sub: #a1a1a6; --bg: #161617; --line: #424245; --card: #1d1d1f; --accent: #2997ff; --ok: #3fb950; --warn: #f0883e; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 96px; background: var(--bg); color: var(--fg); font: 16px/1.7 -apple-system, "Hiragino Sans", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 24px; line-height: 1.3; margin: 0 0 8px; }
+  h2 { font-size: 20px; margin: 40px 0 12px; padding-top: 16px; border-top: 2px solid var(--fg); }
+  p { margin: 8px 0; }
+  .sub { color: var(--sub); font-size: 14px; }
+  a { color: var(--accent); }
+  .scroll { overflow-x: auto; margin: 12px 0; }
+  table { border-collapse: collapse; font-size: 15px; }
+  th, td { border: 1px solid var(--line); padding: 8px 12px; text-align: left; vertical-align: middle; white-space: nowrap; }
+  th { background: var(--card); font-weight: 600; }
+  ol.steps { list-style: none; counter-reset: step; padding: 0; margin: 0; }
+  ol.steps > li { counter-increment: step; position: relative; padding: 0 0 8px 44px; margin: 24px 0; }
+  ol.steps > li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--fg); color: var(--bg); font-weight: 700; font-size: 15px; display: grid; place-items: center; }
+  ul.fields { margin: 8px 0; padding-left: 20px; }
+  .screen { font-weight: 700; }
+  .val { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0; padding: 2px 8px 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); cursor: pointer; font: 14px/1.5 ui-monospace, Menlo, monospace; color: var(--fg); white-space: nowrap; }
+  .val::before { content: "コピー"; flex: none; padding: 0 6px; border-radius: 4px; background: var(--accent); color: #fff; font: 11px/1.8 -apple-system, sans-serif; }
+  .val.copied::before { content: "コピー済"; background: var(--ok); }
+  .pick { font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--card); border: 1px solid var(--line); }
+  img { display: block; max-width: 100%; height: auto; margin: 10px 0 0; border: 1px solid var(--line); border-radius: 8px; }
+  .note { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--line); color: var(--sub); font-size: 14px; }
+  .warn { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--warn); font-size: 15px; font-weight: 600; }
+  .next { margin-top: 40px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .error { padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .error pre { overflow-x: auto; font-size: 13px; }
+</style>
+</head>
+<body>
+<main id="main"></main>
+<script>
+"use strict";
+// URL の query からキーの名前を受け取り、App Store Connect で作る API キーの表と手順を描く。
+//   key  キーの名前 (必須、繰り返せる)。例: notarize@gha: zuninput
+// 手順は全キーで同じなので 1 回だけ描き、キーごとの値は表から拾ってもらう。
+// query の値は textContent でだけ画面に出す (HTML として解釈させない)。
+
+const h = (tag, attrs, ...children) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs ?? {})) el.setAttribute(k, v);
+  el.append(...children);
+  return el;
+};
+
+const val = (text) => {
+  const el = h("button", { type: "button", class: "val", title: "クリックでコピー" }, text);
+  el.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(text);
+    el.classList.add("copied");
+    setTimeout(() => el.classList.remove("copied"), 1500);
+  });
+  return el;
+};
+const pick = (text) => h("span", { class: "pick" }, text);
+const screen = (text) => h("span", { class: "screen" }, `「${text}」`);
+const shot = (file, alt) => h("img", { src: file, alt });
+const link = (url) => h("a", { href: url, target: "_blank", rel: "noopener" }, url);
+const note = (text) => h("div", { class: "note" }, text);
+const warn = (text) => h("div", { class: "warn" }, text);
+const code = (text) => h("code", null, text);
+
+const keys = new URLSearchParams(location.search).getAll("key").map((k) => k.trim());
+
+const problems = [];
+if (keys.length === 0) problems.push("key (キーの名前) が 1 つも無い");
+keys.forEach((k, i) => {
+  if (k.length === 0 || k.length > 30) problems.push(`${i + 1} 個目の key が空か、30 文字を超えている`);
+});
+
+const main = document.getElementById("main");
+const title = h("h1", null, "notarize の API キーの発行手順");
+
+if (problems.length > 0) {
+  main.append(title, h("div", { class: "error" },
+    h("p", null, "URL の query にキーの名前が足りないので、手順を描けない。"),
+    h("ul", null, ...problems.map((p) => h("li", null, p))),
+    h("p", null, "query の形:"),
+    h("pre", null, "?key=<キーの名前>&key=<キーの名前>"),
+  ));
+} else {
+  const itemTitle = (k) => `AppleDeveloper: APIKey: ${k}`;
+  main.append(
+    title,
+    h("p", { class: "sub" }, "App Store Connect で作るキーの一覧。手順はどのキーも同じで、キーごとに 2〜5 を繰り返す。枠の付いた値はクリックでコピーできる。"),
+    h("div", { class: "scroll" }, h("table", null,
+      h("thead", null, h("tr", null, ...["", "名前", "アクセス", "1Password の題名"].map((t) => h("th", null, t)))),
+      h("tbody", null, ...keys.map((k, i) => h("tr", null,
+        h("td", null, String(i + 1)),
+        h("td", null, val(k)),
+        h("td", null, "Developer"),
+        h("td", null, val(itemTitle(k))),
+      ))),
+    )),
+    h("h2", null, "手順"),
+    h("ol", { class: "steps" },
+      h("li", null, link("https://appstoreconnect.apple.com/access/integrations/api"), " を開く。上のタブは ", pick("統合"), "、左の「キー」は ", pick("App Store Connect API"), "、その中のタブは ", pick("チームキー"), " (", pick("個人キー"), " ではない)",
+        shot("api-key-1-team-keys.png", "ユーザとアクセスの統合のタブ。左で App Store Connect API、中のタブでチームキーを選んだ画面"),
+        note("初めて使うチームでは、先に「アクセスをリクエスト」の画面が出ることがある。その時はリクエストを済ませてから進む。")),
+      h("li", null, screen("APIキーを生成"), " (キーが既にある時は ", screen("アクティブ"), " の横の「+」) を押す。ダイアログで ", screen("名前"), " に上の表の名前を入れ、", screen("アクセス"), " で ", pick("Developer"), " を選んで ", screen("生成"),
+        shot("api-key-2-generate.png", "APIキーを生成のダイアログ。名前は 30 文字まで、アクセスの役割の一覧から Developer を選ぶ"),
+        note("キーに有効期限は無いが、作った後で役割を足す変更はできない。")),
+      h("li", null, "一覧のそのキーの行の ", screen("ダウンロード"), " を押し、", code("AuthKey_<キーID>.p8"), " を保存する",
+        shot("api-key-3-keys-list.png", "キーの一覧。名前、生成した人、キーID、最終使用日、アクセスの列と、行ごとのダウンロード。キーIDと Issuer ID は黒く塗ってある"),
+        warn("ダウンロードは 1 回だけ。押すとリンクが消え、2 回目は落とせない。落とし損ねたら、そのキーを無効にして作り直す。")),
+      h("li", null, "ダウンロードしたキーの行からリンクが消えたことを確かめる。一覧の上の ", screen("Issuer ID"), " の ", screen("コピー"), " で Issuer ID を、行の ", screen("キーID"), " でキー ID を控える",
+        shot("api-key-4-after-download.png", "ダウンロードした後のキーの一覧。一番下の行だけにダウンロードが残り、他の行からは消えている。キーIDと Issuer ID は黒く塗ってある")),
+      h("li", null, "1Password のチームの保管庫に、種類 ", pick("API Credential"), " で項目を作る。題名は上の表の「1Password の題名」。次の欄を作って保存する",
+        h("ul", { class: "fields" },
+          h("li", null, val("APPLE_API_KEY_ID"), " … キー ID"),
+          h("li", null, val("APPLE_API_ISSUER_ID"), " … Issuer ID"),
+          h("li", null, val("APPLE_API_KEY_P8"), " … ", code(".p8"), " をテキストエディタで開いた中身 (", code("-----BEGIN PRIVATE KEY-----"), " から ", code("-----END PRIVATE KEY-----"), " まで全部)"),
+          h("li", null, code(".p8"), " のファイルも添付する"),
+        ),
+        note("保存したら、ダウンロードフォルダの .p8 は消してよい (1Password に残っている)。")),
+    ),
+    h("div", { class: "next" }, "これで全部。作った 1Password の項目の題名を、依頼した AI に伝える (キー ID や .p8 の中身は伝えなくてよい)。"),
+  );
+}
+</script>
+</body>
+</html>

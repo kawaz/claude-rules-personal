@@ -6,7 +6,7 @@ CI の macOS ジョブ (`Notarize ...` / `Sign ...` ステップ) が失敗し�
 flowchart TD
     Fail["CI の Sign / Notarize が失敗"] --> Q1{"エラー種別は?"}
     Q1 -->|"403 agreement missing or expired"| PLA["PLA 再同意 (コードは無変更): Account Holder で同意し 5 分後に rerun"]
-    Q1 -->|"Invalid credentials / auth failed"| Cred["App-Specific Password を再投入または再発行"]
+    Q1 -->|"Invalid credentials / auth failed"| Cred["API キーの 3 種を再投入、キーが無効なら再発行"]
     Q1 -->|"errSecInternalComponent"| KC["keychain unlock / -T / set-key-partition-list / sudo 除去"]
     Q1 -->|"secure timestamp / hardened runtime"| Flag["codesign に --timestamp / --options runtime を追加"]
     Q1 -->|"notarize OK だが spctl reject"| Spctl["staple 有無・-t exec 指定・CDHash 一致を確認"]
@@ -34,7 +34,7 @@ Error: HTTP status code: 403. A required agreement is missing or has expired.
 | エラー断片 | 真の原因 | 対処 |
 |---|---|---|
 | `A required agreement is missing or has expired` | **PLA 再同意 (本ケース)** | 下記の復旧手順 |
-| `Invalid credentials` / `authentication failed` | App-Specific Password の失効・タイポ | [setup-certificates.md](setup-certificates.md) の「3. Apple ID と App-Specific Password」で入れ直す。失効していれば同文書の「kawaz へ出す依頼文」で作り直してもらう |
+| `Invalid credentials` / `authentication failed` | API キーの無効化、secrets の取り違え (キー ID と `.p8` が別のキーの物等) | [setup-certificates.md](setup-certificates.md) の「3. notarize の API キー」で入れ直す。キーが無効になっていれば [api-key-request.md](api-key-request.md) で発行してもらう |
 | `The team you specified is not active` | Team / Membership 状態 | Membership 課金状況を確認 |
 | `Your account does not have permission` | Account Holder 以外で操作 | ロール確認 (Account Holder のみ可) |
 | `invalid Apple ID or password` | Apple ID 自体の問題 | Apple ID パスワードを再確認 |

@@ -2,7 +2,7 @@
 
 macOS ジョブ (matrix の `*-apple-darwin`) に組み込む署名・notarize ステップ。基準実装は `kawaz/cache-warden` / `kawaz/authsock-warden` (`.app` あり) と `kawaz/jj-worktree` (bare binary)。VERSION bump から tag / release 作成までの全体フローは reference の `justfile/release-pipeline` を参照。
 
-順序は **keychain セットアップ → codesign bottom-up → Hardened Runtime 検査 → `notarytool submit --wait` → (staple) → keychain クリーンアップ (`always`)**。6 種の secrets は [setup-certificates.md](setup-certificates.md) で投入済みの前提。署名・notarize 失敗時の切り分けは [troubleshooting.md](troubleshooting.md) を参照。
+順序は **keychain セットアップ → codesign bottom-up → Hardened Runtime 検査 → `notarytool submit --wait` → (staple) → keychain クリーンアップ (`always`)**。7 種の secrets は [setup-certificates.md](setup-certificates.md) で投入済みの前提。署名・notarize 失敗時の切り分けは [troubleshooting.md](troubleshooting.md) を参照。
 
 ![署名 → hardened runtime の検査 → notarize → 形態ごとの staple → keychain クリーンアップの流れ](assets/ci-release-signing-order.svg)
 
@@ -54,6 +54,14 @@ macOS ジョブ (matrix の `*-apple-darwin`) に組み込む署名・notarize �
     check_hardened target/${{ matrix.target }}/release/my-bin   # 形態 A なら MyApp.app/Contents/MacOS/my-bin
 ```
 
+## 共通: notarize の API キー
+
+notarize は App Store Connect の API キー (チームキー) で行う (キーの選び方は [setup-certificates.md](setup-certificates.md) の「notarize のキーの選び方」)。secret の `APPLE_API_KEY_P8` を `$RUNNER_TEMP` の一時ファイルに書き、`notarytool submit` の `--key` に渡す。
+
+- `printf` は shell の builtin なので、`.p8` の中身は argv に載らない。ファイルは `umask 077` で作って 0600 にする
+- `--issuer` はチームキーに必須 (個人キーには付けない)
+- `.p8` は notarize の後に消し、失敗した時もクリーンアップのステップで消す
+
 ## 形態 A: .app バンドルあり (staple 可)
 
 LaunchAgent 常駐サービス等で TCC の Bundle ID 永続化が必要なプロダクト ([tcc-app-bundle.md](tcc-app-bundle.md))。`.app` を作成 → bottom-up 署名 → zip で notarize → **staple 可能**。
@@ -74,21 +82,20 @@ LaunchAgent 常駐サービス等で TCC の Bundle ID 永続化が必要なプ�
 - name: Notarize (macOS)
   if: runner.os == 'macOS'
   env:
-    APPLE_ID: ${{ secrets.APPLE_ID }}
-    APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-    APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+    APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+    APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
   run: |
-    xcrun notarytool store-credentials "notary-profile" \
-      --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID" \
-      --keychain "$RUNNER_TEMP/app-signing.keychain-db"
+    KEY_PATH="$RUNNER_TEMP/AuthKey_$APPLE_API_KEY_ID.p8"
+    (umask 077 && printf '%s\n' "$APPLE_API_KEY_P8" > "$KEY_PATH")
 
     cd target/${{ matrix.target }}/release
     ditto -c -k --keepParent MyApp.app notarize.zip
     xcrun notarytool submit notarize.zip \
-      --keychain-profile "notary-profile" --keychain "$RUNNER_TEMP/app-signing.keychain-db" \
+      --key "$KEY_PATH" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID" \
       --wait --timeout 10m
     xcrun stapler staple MyApp.app    # .app には ticket を埋め込める
-    rm notarize.zip
+    rm notarize.zip "$KEY_PATH"
 ```
 
 ## 形態 B: bare binary のみ (staple 不可)
@@ -108,25 +115,24 @@ LaunchAgent 常駐サービス等で TCC の Bundle ID 永続化が必要なプ�
 - name: Notarize binary (macOS)
   if: runner.os == 'macOS'
   env:
-    APPLE_ID: ${{ secrets.APPLE_ID }}
-    APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-    APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+    APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+    APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
   run: |
-    xcrun notarytool store-credentials "notary-profile" \
-      --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID" \
-      --keychain "$RUNNER_TEMP/app-signing.keychain-db"
+    KEY_PATH="$RUNNER_TEMP/AuthKey_$APPLE_API_KEY_ID.p8"
+    (umask 077 && printf '%s\n' "$APPLE_API_KEY_P8" > "$KEY_PATH")
 
     cd target/${{ matrix.target }}/release
     zip notarize.zip my-bin
     xcrun notarytool submit notarize.zip \
-      --keychain-profile "notary-profile" --keychain "$RUNNER_TEMP/app-signing.keychain-db" \
+      --key "$KEY_PATH" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID" \
       --wait --timeout 10m
-    rm notarize.zip       # staple なし (bare binary は ticket 埋め込み不可)
+    rm notarize.zip "$KEY_PATH"   # staple なし (bare binary は ticket 埋め込み不可)
 ```
 
 ## 共通: keychain クリーンアップ (always)
 
-署名や notarize が失敗しても一時 keychain を必ず削除する。
+署名や notarize が失敗しても一時 keychain と `.p8` を必ず削除する。
 
 ```yaml
 - name: Clean up keychain (macOS)
@@ -135,6 +141,7 @@ LaunchAgent 常駐サービス等で TCC の Bundle ID 永続化が必要なプ�
     if [ -f "$RUNNER_TEMP/app-signing.keychain-db" ]; then
       security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db"
     fi
+    rm -f "$RUNNER_TEMP"/AuthKey_*.p8
 ```
 
 ## 形態の選び方
