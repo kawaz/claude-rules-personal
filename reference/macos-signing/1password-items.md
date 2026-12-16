@@ -17,7 +17,7 @@ Apple Developer の物はサービスを `AppleDeveloper` にし、リソース�
 | `APIKey` | App Store Connect の API キー | `AppleDeveloper: APIKey: <キーの名前>` |
 | `Key` | APNs などの `.p8` の鍵 | `AppleDeveloper: Key: <キーの名前>` |
 | `ProvisioningProfile` | provisioning profile | `AppleDeveloper: ProvisioningProfile: <profile の名前>: dev` |
-| `Account` | Apple Developer Program のログイン | `AppleDeveloper: Account: ZunSystem Inc. (3QMEVK549R)` |
+| `Account` | Apple Developer Program 専用のアカウント (会社の Apple ID と別に作った時だけ。会社の Apple ID をそのまま使うなら、その Apple ID のログインの項目で足りる) | `AppleDeveloper: Account: ZunSystem Inc. (3QMEVK549R)` |
 
 - 3 段目は Apple のサイトや keychain に出る名前をそのまま書く (証明書なら identity 名、App-Specific Password なら対象のプロダクト名)
 - `dev` / `release` は、開発用と公開用の両方がある物にだけ付ける
