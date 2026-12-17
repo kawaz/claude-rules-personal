@@ -2,6 +2,7 @@
 
 | date | category | status | issue | title | blocked_by |
 |---|---|---|---|---|---|
+| 2026-12-17 | task | open | [apple-signing-dev-release-split](./2026-12-17-apple-signing-dev-release-split.md) | Apple の署名を開発用 (手元) と公開用 (CI だけ) に分け、各製品の CI を API キーの notarize に移す |  |
 | 2026-12-16 | idea | open | [apple-team-member-practice](./2026-12-16-apple-team-member-practice.md) | Apple Developer のチームに別の Apple ID を Developer の役割で招いて、見え方と個人キーでの notarize を試す |  |
 | 2026-12-15 | bug | open | [keychain-access-group-hard-link-observation](./2026-12-15-keychain-access-group-hard-link-observation.md) | macos-process-protection の「hard link からも読めた」は、条件付きだった観測がある |  |
 | 2026-12-14 | task | open | [map-and-glossary-pattern](./2026-12-14-map-and-glossary-pattern.md) | MAP と用語集を各プロジェクトに置くパターンと、作り方のコツ |  |
