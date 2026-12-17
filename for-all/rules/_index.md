@@ -75,7 +75,7 @@
 ## メタ (ルール・docs 運用)
 
 - [[work-principles]] — 指示遵守・サブエージェント委譲
-- [[language-settings]] — 書く・話す・考えるとき (日本語思考、造語禁止、相手の語を言い換えない)
+- [[language-settings]] — 書く・話す・考えるとき (日本語思考、術語を言い直さない、造語禁止、相手の語を言い換えない)
 - [[rule-writing-guidelines]] — rule / skill / 参照知識を編集・改廃するとき
 - [[no-hard-wrap]] — 行長揃えの改行禁止
 - [[no-md-html-comments]] — Markdown の HTML コメント禁止
