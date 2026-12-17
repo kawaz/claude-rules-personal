@@ -36,3 +36,40 @@ ER-Q3 は `a`（`根拠:` 行は必須化しない）で裁定済みのため、
 - [ ] b: 定める（禁則 / 対極 / reference 誘導の 3 節を `rules-authoring` に記載する）
 
 ## 確認待ち
+
+### AS-C1: Apple のサイトで用意してほしい物 (公開用の証明書、API キー、identifier と profile)
+
+署名と notarize を使うリポを洗い出した結果、今足りない物の全部。背景と、後で要る物は [issue](issue/2026-12-17-apple-signing-dev-release-split.md)。サイトでは 1 → 3 → 4 の順に進める (4 は 1 の証明書を選ぶため)。2 は別のサイトなので、いつでもよい。
+
+**1. 公開用の証明書** (Certificates の「+」→ Software の Developer ID → 中間の CA を聞かれたら `G2 Sub-CA (Xcode 11.4.1 or later)`。手順の正本は Apple の [help](https://developer.apple.com/help/account/certificates/create-developer-id-certificates))
+
+| | 種類 | アップロードする CSR |
+|---|---|---|
+| a | Developer ID Application | `~/.local/share/repos/github.com/kawaz/zuninput-dev/main/tmp.local/78f13f44-8e76-468d-b5b4-fe3fcb2bfbf6/release-csr/release-application.csr` |
+| b | Developer ID Installer | 同じディレクトリの `release-installer.csr` |
+
+ダウンロードした `.cer` はダブルクリックしない (手元のキーチェーンに公開用の証明書を入れないため)。
+
+**2. notarize の API キー** (手順: [api-key-steps](https://artifacts-kawaz-claude-rules-personal.kawaz-mbp.tmpspace.net/reference/macos-signing/assets/api-key-steps.html?key=notarize%40gha%3A+authsock-warden&key=notarize%40gha%3A+hyoui&key=notarize%40gha%3A+llm-gateway&key=notarize%40gha%3A+findmy&key=notarize%40gha%3A+shhcast))。アクセスはどれも Developer
+
+| | キーの名前 | 必要な理由 |
+|---|---|---|
+| c | `notarize@gha: authsock-warden` | SSH agent の鍵を扱う |
+| d | `notarize@gha: hyoui` | web の認証情報を持ち、端末へ入力を送る |
+| e | `notarize@gha: llm-gateway` | LLM の API の認証情報を持つ |
+| f | `notarize@gha: findmy` | Apple Account の認証情報を keychain に持つ (配る段で使う) |
+| g | `notarize@gha: shhcast` | keychain の access group に秘密を持つ予定 (配る段で使う) |
+
+**3・4. identifier と Developer ID の profile** (keychain の access group を名乗るため。cache-warden の値の正本は cache-warden-dev の CW-C1、hyoui は hyoui-dev の DR-0046)
+
+| | 環境 | 製品 | 選ぶ証明書 | 手順 |
+|---|---|---|---|---|
+| h | 開発用 | cache-warden、hyoui | 今の Developer ID Application (期限 2030-10-25) | [開発用](https://artifacts-kawaz-claude-rules-personal.kawaz-mbp.tmpspace.net/reference/macos-signing/assets/provisioning-profile-steps.html?team_id=3QMEVK549R&cert=ZunSystem+Inc.&cert_expires=2030-10-25&app=%E9%96%8B%E7%99%BA%E7%94%A8:Dev+cache-warden:com.github.kawaz.dev.cache-warden&app=%E9%96%8B%E7%99%BA%E7%94%A8:Dev+hyoui:com.github.kawaz.dev.hyoui) |
+| i | 本番用 | cache-warden、hyoui | 1-a で作った公開用 (期限が 1 年後の方) | [本番用](https://artifacts-kawaz-claude-rules-personal.kawaz-mbp.tmpspace.net/reference/macos-signing/assets/provisioning-profile-steps.html?team_id=3QMEVK549R&cert=ZunSystem+Inc.&app=%E6%9C%AC%E7%95%AA%E7%94%A8:cache-warden:com.github.kawaz.cache-warden&app=%E6%9C%AC%E7%95%AA%E7%94%A8:hyoui:com.github.kawaz.hyoui) |
+
+- [ ] a: 公開用の Developer ID Application を作り、`.cer` をダウンロードした
+- [ ] b: 公開用の Developer ID Installer を作り、`.cer` をダウンロードした
+- [ ] c〜g: API キー 5 つを作り、1Password の `AppleDeveloper: APIKey: <キーの名前>` に入れた
+- [ ] h: 開発用の identifier 2 つと profile 2 つを作った
+- [ ] i: 本番用の identifier 2 つと profile 2 つを作った
+- [ ] j: ダウンロードした `.cer` 2 つと `.provisionprofile` 4 つのパスを教える (`.cer` は公開用の p12 にして 1Password に入れた後、手元の鍵と一緒に消す)
