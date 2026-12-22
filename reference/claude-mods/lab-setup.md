@@ -71,7 +71,7 @@ tmux -S /tmp/mods-lab/tmux.sock send-keys -t mods-lab Enter              # キ�
   - `customApiKeyResponses.approved` にダミー鍵の末尾 20 文字
   - `projects.<作業ディレクトリの realpath>` に `hasTrustDialogAccepted: true`
 - **ToolSearch の挙動**: 代役 URL は first-party host でないため ToolSearch が無効になり、deferred tool も全文で載る。通常と同じ tool 構成で検証したい場合は `ENABLE_TOOL_SEARCH=true` を足す（[dollar-api.md](dollar-api.md) の `tool` 節）。
-- **auto mode での制限**: auto mode では `Agent` や permission が必要な tool が classifier に回り、代役サーバーでは判定できず拒否される。tool 呼び出しを試す場合は `--permission-mode default --allowedTools Agent` 等で起動する。subagent の SubagentHandback は auto mode の subagent にしか出ないので、handback を伴う検証は実 model の auto mode (gateway 経由) で回す（2.1.353 実測）
+- **auto mode での制限**: auto mode では `Agent` や permission が必要な tool が classifier に回り、代役サーバーでは判定できず拒否される。tool 呼び出しを試す場合は `--permission-mode default --allowedTools Agent` 等で起動する。subagent の SubagentHandback は auto mode の subagent にしか出ない。代役サーバーでも、local classifier の request に許可を返す代役を足して auto mode を通せば出る（2.1.353 / 2.1.354 実測）
 - **background Agent の出力先**: background で起動した `Agent` は `TMPDIR` を変えても `/private/tmp/claude-<uid>/<cwd を変形した名前>/<session id>/tasks/` に出力を作るため、後始末で削除する。
 
 ## 起動直後の確認
