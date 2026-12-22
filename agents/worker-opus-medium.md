@@ -1,7 +1,7 @@
 ---
 name: worker-opus-medium
 description: Opus (medium) ワーカー
-model: claude-opus-5-5[1m]
+model: claude-opus-5-6[1m]
 effort: medium
 ---
 

@@ -1,7 +1,7 @@
 ---
 name: worker-opus-high
 description: Opus (high) ワーカー
-model: claude-opus-5-5[1m]
+model: claude-opus-5-6[1m]
 effort: high
 ---
 
