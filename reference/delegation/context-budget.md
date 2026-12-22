@@ -15,7 +15,7 @@ model × effort の選定と同時に、「タスクが運ぶ入力量」と「�
 
 - **subagent 側の注入 (~67k)**: 正体はツールスキーマとハーネス機構であり、`CLAUDE.md` ではない。frontmatter で削る手段は無い (`omitClaudeMd` はユーザ agent では無効)
 - **未知モデル ID の context window**: Claude Code が知らないモデル ID (gateway の openai 経路の `gpt-6-sol` / `gpt-6.1-terra`、`claude-haiku` の alias 等) は context window 1M として扱われる (2.1.323 で実測: `-p --output-format json` の `modelUsage.<model>.contextWindow` が `1000000`、autocompact の `effectiveWindow` が `980000`)
-- **gateway の alias (`opus[1m]` / `sonnet[1m]`) は未知モデル扱い** (2.1.353 / 2.1.354 実測): 個人の面の `ANTHROPIC_DEFAULT_*_MODEL=<alias>[1m]` では、gateway が 5.5 / 5.6 のどちらに解決しても `max_tokens` は 32000、effort は settings の `effortLevel` がそのまま効く (無ければ `high`)。`claude-opus-5-6` / `claude-opus-5-5` のように Claude Code が知っている ID を名指しすると `max_tokens` は 128000、effort は settings の `effortLevel` に関わらず `medium` (変えるには `--effort` か `CLAUDE_CODE_EFFORT_LEVEL`)、autocompact の window は 380000 になる
+- **gateway の alias (`opus[1m]` / `sonnet[1m]`) は未知モデル扱い** (2.1.353 / 2.1.354 実測): 個人の面の `ANTHROPIC_DEFAULT_*_MODEL=<alias>[1m]` では、gateway が 5.5 / 5.6 のどちらに解決しても `max_tokens` は 32000、effort は settings の `effortLevel` がそのまま効く (無ければ `high`)。`claude-opus-5-6` / `claude-opus-5-5` のように Claude Code が知っている ID を名指しすると `max_tokens` は 128000、effort は settings の `effortLevel` に関わらず `medium` (変えるには `--effort` か `CLAUDE_CODE_EFFORT_LEVEL`)、autocompact の window は `[1m]` なしの名指しで 380000 になる (`claude-opus-5-6[1m]` は context window 1M・`max_tokens` 128000、autocompact の window は未確認)
 - **`CLAUDE_CODE_DISABLE_1M_CONTEXT=1`**: 200K (`effectiveWindow` `180000`) に戻る
 - **残量表示の注意**: window を分母にする残量の表示・通知は、モデルの実際の上限が 1M 未満だと残量を過大に見せる (gateway が openai 経路に実際に何 token 通すかは未確認)
 
