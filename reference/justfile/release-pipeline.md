@@ -18,7 +18,7 @@ kawaz リポでは **tag の作成と GitHub Release の作成は CI/CD の責�
 
 ## 自動化の標準ループ
 
-基準実装は `kawaz/bump-semver/.github/workflows/release.yml`。
+基準実装は `kawaz/bump-semver` の `.github/workflows/release.yml` (全体の流れと公開) と `.github/workflows/build.yml` (ビルドと attestation)。
 
 ```mermaid
 flowchart TD
@@ -29,7 +29,8 @@ flowchart TD
     D --> E["release workflow 起動 (on: push main + paths: VERSION 等)"]
     E --> F{"既存 tag より大きい semver か?"}
     F -- "いいえ" --> G["スキップ / 失敗終了"]
-    F -- "はい" --> H["build -> gh release create vVERSION (tag も自動作成)"]
+    F -- "はい" --> K["build.yml: ビルド -> .sha256 -> attestation"]
+    K --> H["gh release create vVERSION (tag も自動作成)"]
     H --> I["後段 job (Homebrew tap 更新など)"]
 ```
 
@@ -38,8 +39,46 @@ flowchart TD
 3. `bump-version` task が `VERSION` (または `Cargo.toml` の `[package].version`、`package.json` の `$.version` 等) を更新して commit する。
 4. `main` に push されると、VERSION ファイルの変更をトリガーに release workflow が起動する (`on: push: branches: [main]` + `paths: [VERSION]` など)。
 5. workflow 内で「既存 tag より大きい semver か」を検証する。
-6. 検証を通過したら build し、`gh release create "v${VERSION}"` を実行する (`gh release create` は tag が無ければ自動で作るため、workflow 自身が tag + GitHub Release を作成する)。
+6. 検証を通過したら `build.yml` を呼んでビルドと attestation を済ませ、`gh release create "v${VERSION}"` を実行する (`gh release create` は tag が無ければ自動で作るため、workflow 自身が tag + GitHub Release を作成する)。
 7. 後段 job (Homebrew tap 更新など) が release artifact を参照して配布を完了する。
+
+## 成果物の attestation
+
+GitHub Release でファイルを配るリポは、成果物に `actions/attest` で build provenance を付ける。どの commit からどの workflow がビルドしたかを、利用者が `gh attestation verify` で確かめられるようになる。証明するのはビルド元だけで、コードが安全かどうかは保証しない。
+
+### 構成
+
+- **`build.yml`** (`on: workflow_call`): ビルド job と `attest` job を持つ。`attest` job が成果物を集め、`.sha256` を作り、全部に attestation を付ける
+- **`release.yml`**: `build.yml` を呼び、終わった成果物を `gh release create` に全部渡す
+
+守れるのは SLSA Build Level 2 まで。reusable workflow への分離は Level 3 の構成だが、同じリポの 2 ファイルは同じ権限で書き換えられるので、形式としての意味しか無い。`build.yml` の冒頭にこの限界を書いておく (文面は基準実装を写す)。
+
+### 決まり
+
+- **`actions/attest@v4` を直接使う**: `actions/attest-build-provenance` は、これを呼ぶだけの wrapper
+- **`gh release create` より前に付ける**: attestation を付けられなかった成果物を公開しない
+- **配る形になってから付ける**: 署名・notarize・圧縮でファイルのハッシュが変わるため、全部終わった後のファイルを対象にする
+- **権限は `attest` job だけで使う**: `contents: read`、`id-token: write`、`attestations: write`。呼び出し側の `release.yml` の job にも同じ 3 つを書く (呼ばれる側は、渡された権限を減らすことしかできない)
+- **private リポでは飛ばす**: step に `if: ${{ !github.event.repository.private }}` を付ける。user 所有の private リポでは attestation を作れず、job ごと落ちる
+- **公開した後に成果物を足さない**: `gh release create` は下書きに添付し終えてから公開するので、ファイルを全部渡せば immutable releases が有効でも通る。後から `gh release upload` する step は通らなくなる
+
+### 既存のリポに入れる手順
+
+1. `release.yml` のビルドの job を `build.yml` に移し、`attest` job を足す (基準実装から写し、ビルドの中身だけそのリポの物にする)
+2. `actionlint` を通す
+3. README のインストールの節に検証コマンドを書く。`--signer-workflow` は付けず `--repo` だけにする (署名元のファイルが変わっても同じコマンドで通る)
+4. 次のリリースに合わせて push する。`build.yml` は version を上げた push でしか動かないので、リリースせずに入れて終わりにしない
+5. 公開された成果物を全部検証する
+
+```bash
+d=$(mktemp -d) && gh release download "v$V" -R "kawaz/$REPO" -D "$d"
+for f in "$d"/*; do
+  gh attestation verify "$f" --repo "kawaz/$REPO" \
+    --signer-workflow "kawaz/$REPO/.github/workflows/build.yml" >/dev/null 2>&1 || echo "NG: $f"
+done
+```
+
+Homebrew の formula がバイナリをそのまま置くリポでは、`brew upgrade` 後のファイルも同じコマンドで検証できる。
 
 ## 初めて触るリポで確認する観点
 
