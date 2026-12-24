@@ -102,7 +102,7 @@ docs/
 
 ### `issue/`
 
-- issue は `docs/issue/YYYY-MM-DD-<slug>.md` を Read / Write / Edit で直接読み書きする。**[claude-local-issue plugin](https://github.com/kawaz/claude-local-issue)** (mod 1 つ) がツール実行後に frontmatter の正規化、`INDEX.md` の生成、close した issue の `archive/` 移動を行う。本節は運用方針のみを扱い、frontmatter の欄・status・archive の機械的詳細は plugin の `README-ja.md` と DR-0006 が正本。`INDEX.md` は手で編集しない。
+- issue は `docs/issue/YYYY-MM-DD-<slug>.md` を Read / Write / Edit で直接読み書きする。**[claude-local-issue plugin](https://github.com/kawaz/claude-local-issue)** (mod 1 つ) がツール実行後に frontmatter の正規化、`INDEX.md` の生成、close した issue の `archive/` 移動を行う。本節は運用方針のみを扱い、frontmatter の欄・status・archive の機械的詳細は plugin の `README-ja.md` と DR-0006 を参照する。`INDEX.md` は手で編集しない。
 - 用途は (a) 自リポの TODO、(b) **他プロジェクトから受けた依頼・要望** (自リポを依頼受付窓口として運用)、(c) **ゆるいメモ置き場・セッション跨ぎ議論記録**の 3 方向。
 - **GitHub flow のような厳密な issue 管理ではなく、一段ゆるい運用**を想定する。今すぐ着手しない大きな改修アイデアのメモ、後回しにしたいタスク、別リポジトリへの非同期メッセージ、セッションを跨いで議論を追記して育てるメモとして使える。
 - 起票の重さに幅を持たせてよい:

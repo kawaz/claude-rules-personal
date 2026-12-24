@@ -32,7 +32,7 @@ curl -sL --post302 https://bark.kawaz-mbp.kawaz.jp/bark-admin/push \
 | `icon` / `image` | 画像 URL |
 | `isArchive` | `"0"` で通知履歴へ残さない |
 
-全項目と型は `GET https://bark.<host>/bark-admin/api/schema` で取得できる (正本は `bark-admin` の `src/schema/push-params.ts`)。
+全項目と型は `GET https://bark.<host>/bark-admin/api/schema` で取得できる (`bark-admin` の `src/schema/push-params.ts` の定義をそのまま返す)。
 
 ## 端末の管理
 

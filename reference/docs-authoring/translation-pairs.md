@@ -17,13 +17,13 @@ flowchart LR
     EDIT["*-ja.md を編集・commit"] --> PUSH["just push"]
     PUSH --> GATE["check-outdated-translations (bump-semver vcs outdated)"]
     GATE -->|英訳が最新| OK["push 実行"]
-    GATE -->|正本 ja の方が新しい| ERR["エラーで停止"]
+    GATE -->|日本語版の方が新しい| ERR["エラーで停止"]
     ERR --> TRANS["英語版 *.md を翻訳更新・commit"]
     TRANS --> PUSH
 ```
 
 1. ローカル作業中は `*-ja.md` のみ編集する。
-2. `just push` 実行時に `check-outdated-translations` (justfile recipe) が「翻訳先 (en) が正本 (ja) より古い」状態を検出してエラー終了する。
+2. `just push` 実行時に `check-outdated-translations` (justfile recipe) が「英語版 (`*.md`) が日本語版 (`*-ja.md`) より古い」状態を検出してエラー終了する。
 3. その時点で英語版を翻訳更新・commit し、push を再試行する。
 
 ## 相互リンクの書式
@@ -49,8 +49,8 @@ flowchart LR
 
 翻訳ペアの検証は `bump-semver vcs outdated` を justfile recipe (例: `check-outdated-translations`) として組み込み、`push` recipe の依存に置く。
 
-- **正本は `*-ja.md`** (kawaz 慣習)、翻訳先は同 basename の `*.md` (en)。glob + proxy 規則で 1:1 に対応する。
-- 正本 commit > 翻訳先 commit を翻訳遅れ (lag) として検出し、失敗させる。
+- **内容の変更は `*-ja.md` に入れ** (kawaz 慣習)、同 basename の `*.md` (en) はそこから翻訳して更新する。glob + proxy 規則で 1:1 に対応する。
+- `*-ja.md` の最終 commit が `*.md` の最終 commit より新しければ翻訳遅れ (lag) として検出し、失敗させる。
 - timestamp は **jj/git log** から取得する (`stat` の mtime は jj workspace 切替で揺れるため使わない)。
 - 未コミット状態で timestamp 比較しても意味がないため、`ensure-clean` を依存に挟む。
 - 冒頭 5 行の相互リンク存在チェックを併用したいリポジトリでは別 recipe を立てる。

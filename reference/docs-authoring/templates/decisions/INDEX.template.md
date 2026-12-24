@@ -1,6 +1,6 @@
 # Decision Records 一覧
 
-Status は各 DR ファイルの `Status:` 行が正本。ここに載るのは現役の DR だけで、置き換えられた DR は [archive/INDEX.md](archive/INDEX.md) にある。
+状態を変える時は DR ファイルの `Status:` 行と下の表を同じ commit で直す。食い違っていたら表を `Status:` 行に合わせる。ここに載るのは現役の DR だけで、置き換えられた DR は [archive/INDEX.md](archive/INDEX.md) にある。
 
 状態は絵文字とラベルだけを書く。日付・Phase・裁定の内訳は各 DR 本文に書く。
 

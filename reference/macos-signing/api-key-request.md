@@ -62,7 +62,7 @@ op item list --format json \
 
 ## サイトでの手順
 
-手順の正本は本トピックの `assets/api-key-steps.html`。URL の query にキーの名前を入れて開くと、作るキーの表 (名前・アクセス・1Password の題名) と、画面の画像つきの手順が出る。rules リポジトリの artifacts (reference の `artifacts/workspace`) から配信されるので、kawaz にはこの URL を渡す。
+手順は本トピックの `assets/api-key-steps.html` に書いてあり、変更もこの HTML に入れる (本書には写さない)。URL の query にキーの名前を入れて開くと、作るキーの表 (名前・アクセス・1Password の題名) と、画面の画像つきの手順が出る。rules リポジトリの artifacts (reference の `artifacts/workspace`) から配信されるので、kawaz にはこの URL を渡す。
 
 ```text
 https://artifacts-kawaz-claude-rules-personal.kawaz-mbp.tmpspace.net/reference/macos-signing/assets/api-key-steps.html?key=<キーの名前>&key=<キーの名前>

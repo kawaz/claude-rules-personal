@@ -362,7 +362,7 @@ check-versions:
     @bump-semver get .claude-plugin/plugin.json .claude-plugin/marketplace.json --no-hint >/dev/null
 
 # plugin cache は各 $CLAUDE_CONFIG_DIR 配下に独立しているため、全環境で update が必要。
-# 環境一覧は repos_mapping.local.json を正本とする。
+# 対象の環境は repos_mapping.local.json の repos[].home から読む (増減はこのファイルを編集する)。
 # push 成功後の処理なので、update 失敗時も exit 0 (warn) に留め、push 失敗と誤認させない。
 # リリース後に全 CLAUDE_CONFIG_DIR の plugin cache を更新 (単独再実行可)
 [script]

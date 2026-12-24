@@ -2,7 +2,7 @@
 
 構造定義 (どこに何を置くか) は [docs-layout](docs-layout.md) を参照。ここでは**いつ何を書くか**のタイミングと習慣を扱う。
 
-issue 運用は **[claude-local-issue plugin](https://github.com/kawaz/claude-local-issue)** が正本で、issue ファイルを直接読み書きすると plugin の mod が frontmatter の正規化、`INDEX.md` の生成、`archive/` への移動を行う。ここでは plugin が前提とする運用上の判断軸 (何をどこへ昇華するか) を定める。status / frontmatter / archive の機械的詳細は plugin 側の `README-ja.md` と DR-0006 を参照。
+issue ファイルの管理には **[claude-local-issue plugin](https://github.com/kawaz/claude-local-issue)** を使い、issue ファイルを直接読み書きすると plugin の mod が frontmatter の正規化、`INDEX.md` の生成、`archive/` への移動を行う。ここでは plugin が前提とする運用上の判断軸 (何をどこへ昇華するか) を定める。status / frontmatter / archive の機械的詳細は plugin 側の `README-ja.md` と DR-0006 を参照。
 
 ## issue 解決時のフロー
 
@@ -33,7 +33,7 @@ flowchart TD
 
 ## issue 運用の原則 (機械的処理は plugin に委譲)
 
-- **frontmatter 正規化・`INDEX.md`・`archive/`** の機械的詳細は plugin に任せる (正本は plugin の `README-ja.md` と DR-0006)。`INDEX.md` は手で編集しない。
+- **frontmatter 正規化・`INDEX.md`・`archive/`** の機械的詳細は plugin に任せる (仕様は plugin の `README-ja.md` と DR-0006)。`INDEX.md` は手で編集しない。
 - 仕掛中の issue は本文に `## TODO` チェックボックスを置いて進捗を可視化し、frontmatter の `status` を `wip` にする。
 - `status` 値は plugin のスキーマで `idea` / `open` / `wip` / `blocked` / `resolved` / `discarded` に固定されている。状態遷移はユーザ意図なので、自由記述せず frontmatter の `status` を書き換えて明示する。
 - 完了時は `status` を `resolved` か `discarded` にして `close_reason` を書くと、plugin が `archive/` へ移動する。

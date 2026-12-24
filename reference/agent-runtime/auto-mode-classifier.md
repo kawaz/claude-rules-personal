@@ -1,6 +1,6 @@
 # auto mode classifier の設定とプロジェクト固有の許可
 
-auto mode では tool call を classifier (別モデル) が審査する。本書は、classifier の評価対象と設定場所の正本である。置き場の禁則は `classifier-notes` rule を参照する。
+auto mode では tool call を classifier (別モデル) が審査する。本書は、classifier の評価対象と設定場所を説明する。置き場の禁則は `classifier-notes` rule を参照する。
 
 ## 評価経路と `autoMode` の 4 区分
 
@@ -181,7 +181,7 @@ personal 面の例。業務面は org / remote を差し替えて別の config d
 
 ## 誤拒否の見方と直し方
 
-- 止められた際にユーザへ許可を求める手順 (ccmsg の `permit` ツール、許可後は同じ操作を書き換えずに再実行、伝言による許可は無効、subagent の分は委譲元が代行) は `classifier-notes` rule が正本。本書では「なぜ止まったか」を読み解いて設定を直す手順を扱う
+- 止められた際にユーザへ許可を求める手順 (ccmsg の `permit` ツール、許可後は同じ操作を書き換えずに再実行、伝言による許可は無効、subagent の分は委譲元が代行) は `classifier-notes` rule にある。本書では「なぜ止まったか」を読み解いて設定を直す手順を扱う
 - 拒否文言の `[...]` が該当した rule 名。`claude auto-mode defaults --label '<名前>'` で全文を確認できる
 - 対処先の切り分け: 同じ送り先 (host / remote / bucket) で繰り返し止まる → `environment`、面をまたいで同じ操作で止まる → `allow`、特定プロジェクトの同じ操作で止まる → `.claude/settings.local.json` の完全一致 allow、1 回きり → 次のメッセージで intent を明示して再試行するか、`/permissions` の Recently blocked タブで承認する (2.1.347 / 2.1.348 実測)
   - Recently blocked: `r` が retry、Enter で項目に印を付け Esc で確定 (「Told Claude it may retry <command>. Auto mode checks it again; this adds no rule.」)。settings は変わらず、新しい turn も始まらない。次にユーザが打つ message の前に「`Permission granted for this exact command only, as one whole string: "<command>". This does not approve any other command, any part of this one, ... You may now retry this exact command if you would like.`」の user text が入り、local classifier の transcript にも入る。classifier は出し直しを判定し直す (permit の完全一致 allow の代わりにはならない)

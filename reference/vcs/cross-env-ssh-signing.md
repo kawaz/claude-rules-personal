@@ -66,7 +66,7 @@ cd /path/to/env-Y/<repo>
 SSH_AUTH_SOCK=~/.ssh/agent-env-Y.sock jj config set --repo signing.key "$(SSH_AUTH_SOCK=~/.ssh/agent-env-Y.sock ssh-add -L | head -1 | awk '{print $1, $2}')"
 ```
 
-- **デフォルト環境 (個人面) のリポは `signing.key` を上書きしない** (global config が正本で、default agent が正しい鍵を持つ)。
+- **デフォルト環境 (個人面) のリポは `signing.key` を上書きしない** (global config の `signing.key` がそのまま使われ、対応する鍵は default agent が持つ)。
 - **別アカウント鍵で署名すべきリポ**で global `signing.key` が個人鍵を指している場合は、初回に repo-local の上書きを行う。
 
 ## その他の注意点

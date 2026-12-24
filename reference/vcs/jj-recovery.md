@@ -61,7 +61,7 @@ jj op restore <push前のop-id>  # 復元してから正しい手順で push し
 
 ### "stale info" エラー / tag が jj 側に見えない
 
-git bare + jj workspace 方式のセットアップ直後に起きやすい、fetch refspec や `tagOpt` 不足による 2 症状。原因と対処コマンドは reference の `vcs/jj-bare-workspace-setup` のトラブルシューティング節が正本。
+git bare + jj workspace 方式のセットアップ直後に起きやすい、fetch refspec や `tagOpt` 不足による 2 症状。原因と対処コマンドは reference の `vcs/jj-bare-workspace-setup` のトラブルシューティング節にある。
 
 ### リモートブックマーク (ブランチ) の削除
 

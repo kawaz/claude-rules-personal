@@ -1,6 +1,6 @@
 # Claude Mods の設計指針
 
-mod を設計するときの判断軸をまとめる。event の仕様や `$` の制限の正本は [capabilities.md](capabilities.md) / [capabilities-ops-classic.md](capabilities-ops-classic.md) / [dollar-api.md](dollar-api.md) / [dollar-api-limits.md](dollar-api-limits.md) を参照。本稿は 2026-10-14 に Claude Code 2.1.299 で作成した（`lasts: 'transcript'` は 2.1.333、描画拒否の挙動は 2.1.336 で追記）。Mods の API はバージョン進行で変わり得るため、記載の日付とバージョンを鮮度の目安とする。
+mod を設計するときの判断軸をまとめる。event の仕様や `$` の制限は [capabilities.md](capabilities.md) / [capabilities-ops-classic.md](capabilities-ops-classic.md) / [dollar-api.md](dollar-api.md) / [dollar-api-limits.md](dollar-api-limits.md) を参照。本稿は 2026-10-14 に Claude Code 2.1.299 で作成した（`lasts: 'transcript'` は 2.1.333、描画拒否の挙動は 2.1.336 で追記）。Mods の API はバージョン進行で変わり得るため、記載の日付とバージョンを鮮度の目安とする。
 
 ## リクエストの単位
 

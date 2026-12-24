@@ -17,7 +17,7 @@
 
 ## テンプレート
 
-`docs/QUESTIONS.md` が無い・空のときは `~/.local/share/repos/github.com/kawaz/claude-rules-personal/main/reference/docs-authoring/templates/QUESTIONS.template.md` をそのままコピーして使う (運用規約は同ファイルの `<details>` 節が正本)。
+`docs/QUESTIONS.md` が無い・空のときは `~/.local/share/repos/github.com/kawaz/claude-rules-personal/main/reference/docs-authoring/templates/QUESTIONS.template.md` をそのままコピーして使う (運用規約は同ファイルの `<details>` 節に書いてある)。
 
 ## 統括固有の観点
 

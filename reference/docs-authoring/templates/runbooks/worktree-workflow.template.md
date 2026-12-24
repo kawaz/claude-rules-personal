@@ -139,5 +139,5 @@ bump-semver vcs is on-default-branch && echo on-default || echo not-on-default
 ## 関連
 
 - bump-semver `docs/decisions/DR-0038-vcs-worktree-promote-sync.md` — 3 verb の設計と Adoption pattern (gate predicate の選択)
-- `bump-semver vcs {is,get,sync,promote} --help` — 引数・exit code の正本
+- `bump-semver vcs {is,get,sync,promote} --help` — 引数・exit code の説明
 - {自リポの journal / findings}

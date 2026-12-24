@@ -15,5 +15,5 @@ push の前提は固定された commit である。**自分が修正したフ�
 ## push 経路と後処理
 
 - `jj git push` / `git push` を直接実行せず、リポジトリの push タスク (`justfile` 等) を使う (直接 push しても push-guard plugin の hook がブロックする)
-- rules リポジトリでは push の依存タスクで `just lint-rules` が自動実行される (規約の正本は [[rule-writing-guidelines]])
+- rules リポジトリでは push の依存タスクで `just lint-rules` が自動実行される (検査される禁則は [[rule-writing-guidelines]])
 - push 後に会話へ `Monitor で 'just watch' を起動して` が届いたら (ccmsg の `notify --self` が module 経由で注入)、タスク名そのまま Monitor (`persistent=true`) で起動する。watch 運用の詳細と手動手順は reference の `justfile/push-watch` を参照

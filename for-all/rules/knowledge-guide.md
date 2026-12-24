@@ -8,4 +8,4 @@
 | memory | `~/.local/share/repos/github.com/kawaz/claude-rules-personal/main/memory/` | rule 化するほど一般化していないが別プロジェクトでも効く横断メモ |
 | privacy | `~/.local/share/repos/github.com/kawaz/privacy-personal/main/` (`reference/` + `memory/`、同構造) | 個人情報系 (本人の表記・アカウント名・連絡先、private git)。業務面は各 overlay の rule が案内する `privacy-<面>` リポジトリ |
 
-索引はどの層・リポジトリでも `reference/_index.md` と `memory/_index.md` に置く。書き先の判定・分割・索引更新・commit 手順の正本は reference の `rules-authoring` を読む。
+索引はどの層・リポジトリでも `reference/_index.md` と `memory/_index.md` に置く。書き先の判定・分割・索引更新・commit 手順は reference の `rules-authoring` を読む。

@@ -1,6 +1,6 @@
 # ルール群の編集規約
 
-rule・skill・参照知識 (`reference/` / `memory/` / privacy) を書く・移す・消すときの正本。まず [classification](classification.md) で置き場を決め、書式は [index-conventions](index-conventions.md)、`reference/` 内の構成は [reference-layout](reference-layout.md)、既存のものを動かすなら [migration](migration.md) を読む。
+rule・skill・参照知識 (`reference/` / `memory/` / privacy) を書く・移す・消すときの規約と手順。まず [classification](classification.md) で置き場を決め、書式は [index-conventions](index-conventions.md)、`reference/` 内の構成は [reference-layout](reference-layout.md)、既存のものを動かすなら [migration](migration.md) を読む。
 
 - [classification](classification.md) — 常時ロード / skill / 参照知識の判定、3 層の書き先、本文の書き方、commit・push までの完結手順。
   rule を書く, skill を作る, どこに書く, 常時ロードが重い, skill か reference か, memory に書く, 知識を残す

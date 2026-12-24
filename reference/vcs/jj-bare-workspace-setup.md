@@ -68,7 +68,7 @@ jj -R "$REPO_PARENT/{main}" git fetch --remote upstream
 jj git clone <url> "$REPO_PARENT/{main-branch}"
 ```
 
-jj 側の制限として `--git-repo` と `--colocate` は併用できないため、本方式とは両立しない (colocate を使うリポは reference の `vcs/jj-colocate-setup` が正本)。
+jj 側の制限として `--git-repo` と `--colocate` は併用できないため、本方式とは両立しない (colocate を使うリポは reference の `vcs/jj-colocate-setup` に従う)。
 
 ## ワークスペース
 

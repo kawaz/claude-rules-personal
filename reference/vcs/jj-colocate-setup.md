@@ -79,7 +79,7 @@ cd ../artifacts && printf '*\n' > .gitignore && jj file track --include-ignored 
 
 ## artifacts workspace (ブラウザで見る生成物の置き場)
 
-`{repo}/artifacts/` は、生成物を `artifacts-{owner}-{repo}.<host>.tmpspace.net` で閲覧するための workspace である。運用 (選択的追跡・URL 対応・sandbox の意味) の正本は reference の `artifacts/workspace`。
+`{repo}/artifacts/` は、生成物を `artifacts-{owner}-{repo}.<host>.tmpspace.net` で閲覧するための workspace である。運用 (選択的追跡・URL 対応・sandbox の意味) は reference の `artifacts/workspace` にある。
 
 既存リポへ追加する場合も「新規リポジトリ作成」の 3 行をそのまま使える (`root()+ & ::main` が `main` の最初の commit を指す。旧方式リポでは `root()` 直下に `default` workspace の空 `@` が居るため、`root()+` 単独だとマージ親になる)。同じ処理を reference の `artifacts/scripts/artifacts-setup` が冪等に実行できる (履歴の先頭が空 commit のリポでのみ作成)。
 

@@ -1,6 +1,6 @@
 # 失敗テストへの対処手順と flaky 認定の説明責任
 
-テスト改変で green を作らない禁則そのものは `for-all/rules/test-integrity.md` が正本。ここでは**その禁則に触れる具体形**、**失敗時に踏む順序**、**flaky 認定や timeout 延長で埋めるべき項目**を扱う。
+テスト改変で green を作らない禁則そのものは `for-all/rules/test-integrity.md` にある。ここでは**その禁則に触れる具体形**、**失敗時に踏む順序**、**flaky 認定や timeout 延長で埋めるべき項目**を扱う。
 
 ## 偽 green の具体形
 

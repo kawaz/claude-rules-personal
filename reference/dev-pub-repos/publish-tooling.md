@@ -5,7 +5,7 @@
 ## ツールの実体
 
 - スクリプト本体は `kawaz/hyoui-dev` の `scripts/public-branch/`、手順書は同リポジトリの `docs/runbooks/release.md` にある。`hyoui-dev` は private リポジトリのため、参照はローカル clone (`~/.local/share/repos/github.com/kawaz/hyoui-dev/main/`) から行う
-- 共通ツールとしての最終的な配置先は、別リポジトリ (`sockat`) へ適用して検証したうえで決定する。それまでは `hyoui-dev` の実装を正本とし、適用時に見つかった不足は `hyoui-dev` へフィードバックする
+- 共通ツールとしての最終的な配置先は、別リポジトリ (`sockat`) へ適用して検証したうえで決定する。それまでは `hyoui-dev` のスクリプトを直接編集し、別リポジトリへの適用時に見つかった不足も `hyoui-dev` 側で直す
 
 ## 公開フロー
 
@@ -36,7 +36,7 @@ flowchart TD
 
 ## 自動検査の検出対象
 
-- **業務の固有名詞**: 各 overlay リポジトリの `identifiers-*.md` を正本とし、検査時に読み込む (`sanitize-work-identifiers` rule)
+- **業務の固有名詞**: 各 overlay リポジトリの `identifiers-*.md` の単語リストを検査時に読み込む。語の追加・削除はそちらに入れる (`sanitize-work-identifiers` rule)
 - **個人環境のツール・構成名**: 検出語リストに登録された語
 - **ローカルのホームパス**: 実行ユーザのホームディレクトリを含むパス
 - **認証情報らしい文字列**: トークンや秘密鍵のパターン

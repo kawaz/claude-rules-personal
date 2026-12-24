@@ -59,7 +59,7 @@ loaded_by:
 6. Worker & Peer Topology — worker ハンドルは clear で失効するので「再 spawn 手順」として書く (agent 定義名・使い分けの実績・委譲プロンプトの型)。
                             連携中の別セッション (ccmsg peer) は「sid + cwd + 交わした約束」だけを列挙する。後継は相手に「{cwd} の新セッションです、前任の約束を引き継ぎます」と名乗って再連携する
 7. Skills Invoked         — 使った skill と、その中で得た運用知見 (罠・定石)
-8. Editing Files          — 主要ファイルと設計正本の所在。**意図的にリポ外へ置いた生成物**
+8. Editing Files          — 主要ファイルと設計文書 (DR・spec・DESIGN) のパス。**意図的にリポ外へ置いた生成物**
                             (例: 業務 cwd を含むレポートを `~/.cache` へ) はパスと理由を列挙する (後継が「消して良いか / 参照すべきか」を判断できるように)
 9. Failed Attempts        — 試して駄目だった事と理由 (要約が残らないので厚く書く)
 10. Recovery Notes        — 一次資料を読む順序 (立ち上げの最短経路)、Monitor の再起動要否、各 workspace の @ 位置。

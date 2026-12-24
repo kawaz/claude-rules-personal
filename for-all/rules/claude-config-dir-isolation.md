@@ -8,8 +8,8 @@ Claude Code の親ディレクトリ走査による設定汚染を防ぐため�
 
 - **`~/.claude` をディレクトリとして作らない**: `~/.claude` は汚染防止のため意図的に通常ファイルとして置いてある。`mkdir ~/.claude` やディレクトリとしての再作成は禁止。`~/.claude/foo` を作ろうとするツールを見つけたら、そのツールを修正するかオプションで無効化する
 - **`~/.claude` を symlink にしない**: `~/.claude -> ~/.claude-personal` のように symlink を置くと、walk-up 探索でヒットし `$HOME` 配下全域へ個人ルールが意図せず読み込まれる
-- **環境一覧を rule に複製しない**: 環境ごとの `CLAUDE_CONFIG_DIR` の正本は `~/.zshrc` (個人面のデフォルト) と各 overlay の `.envrc` (direnv)、一覧は `repos_mapping.local.json` とする
+- **環境一覧を rule に複製しない**: 環境ごとの `CLAUDE_CONFIG_DIR` は `~/.zshrc` (個人面のデフォルト) と各 overlay の `.envrc` (direnv) で設定し、一覧は `repos_mapping.local.json` に書く
 
 ## 越境作業
 
-別環境のリポジトリを触る場合は `(cd /path/to/env-Y/<repo> && direnv exec . <command>)` を基本形とする (正本は [[tooling-tips]])。rules は全環境に注入されるが、memory は越境しない。push や commit signing を伴う越境では認証経路が 2 つあるため、reference の `vcs/cross-env-ssh-signing` ([[knowledge-guide]] のパス) を読む。
+別環境のリポジトリを触る場合は `(cd /path/to/env-Y/<repo> && direnv exec . <command>)` を基本形とする (`direnv exec` を付ける・付けないの使い分けは [[tooling-tips]])。rules は全環境に注入されるが、memory は越境しない。push や commit signing を伴う越境では認証経路が 2 つあるため、reference の `vcs/cross-env-ssh-signing` ([[knowledge-guide]] のパス) を読む。

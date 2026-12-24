@@ -1,6 +1,6 @@
 # sleep / polling の代替と例外
 
-症状と自警の正本は `sloppy-ai-patterns` rule (常時ロード)。本書は「代わりに何を使うか」と「いつなら許されるか」の詳細をまとめる。
+症状と自警は `sloppy-ai-patterns` rule (常時ロード) にある。本書は「代わりに何を使うか」と「いつなら許されるか」の詳細をまとめる。
 
 ## sleep / polling の代替 (言語・環境別の高レベル primitive)
 

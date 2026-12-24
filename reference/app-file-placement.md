@@ -1,6 +1,6 @@
 # アプリのファイル置き場
 
-新しいファイルを書き出すコードを書く前に、そのファイルがどのカテゴリに属するかを決める。正本は XDG Base Directory Specification v0.8 (2021-05)。なお、リポジトリ内の `docs/` 配置は reference の `docs-authoring/docs-layout` を参照し、ここでは実行時にアプリが読み書きするファイルを扱う。
+新しいファイルを書き出すコードを書く前に、そのファイルがどのカテゴリに属するかを決める。カテゴリの定義と環境変数の既定値は XDG Base Directory Specification v0.8 (2021-05) に従う。なお、リポジトリ内の `docs/` 配置は reference の `docs-authoring/docs-layout` を参照し、ここでは実行時にアプリが読み書きするファイルを扱う。
 
 ## 5 カテゴリの判断軸
 
