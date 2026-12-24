@@ -3,17 +3,6 @@ title: auto mode classifier 向けのプロジェクト固有の環境説明の�
 status: open
 category: design
 created: 2026-10-01T13:35:35+09:00
-last_read:
-open_entered: 2026-10-01T13:35:35+09:00
-wip_entered:
-blocked_entered:
-pending_entered:
-discarded_entered:
-resolved_entered:
-discard_reason:
-pending_reason:
-close_reason:
-blocked_by:
 origin: llm-gateway
 ---
 
