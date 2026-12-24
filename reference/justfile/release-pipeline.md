@@ -58,7 +58,7 @@ GitHub Release でファイルを配るリポは、成果物に `actions/attest`
 - **`actions/attest@v4` を直接使う**: `actions/attest-build-provenance` は、これを呼ぶだけの wrapper
 - **`gh release create` より前に付ける**: attestation を付けられなかった成果物を公開しない
 - **同じファイルをレジストリにも出すなら、publish より前に付ける**: publish は取り消せないので、後に置くと attestation に失敗した版がレジストリにだけ出る
-- **publish の job が元から `id-token: write` を持ち、同じ job でビルドする小さなリポは、`build.yml` に分けず `actions/attest` の step を足すだけでよい**: 分けても署名の権限を依存のコードから切り離せない (実例: `kawaz/ccmsg` の publish.yml)
+- **publish の job が元から `id-token: write` を持ち、同じ job でビルドする小さなリポは、`build.yml` に分けず `actions/attest` の step を足すだけでよい**: 分けても署名の権限を依存のコードから切り離せない
 - **配る形になってから付ける**: 署名・notarize・圧縮でファイルのハッシュが変わるため、全部終わった後のファイルを対象にする
 - **権限は `attest` job だけで使う**: `contents: read`、`id-token: write`、`attestations: write`。呼び出し側の `release.yml` の job にも同じ 3 つを書く (呼ばれる側は、渡された権限を減らすことしかできない)
 - **private リポでは飛ばす**: step に `if: ${{ !github.event.repository.private }}` を付ける。user 所有の private リポでは attestation を作れず、job ごと落ちる
