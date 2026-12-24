@@ -67,8 +67,8 @@ GitHub Release でファイルを配るリポは、成果物に `actions/attest`
 1. `release.yml` のビルドの job を `build.yml` に移し、`attest` job を足す (基準実装から写し、ビルドの中身だけそのリポの物にする)
 2. `actionlint` を通す
 3. README のインストールの節に検証コマンドを書く。`--signer-workflow` は付けず `--repo` だけにする (署名元のファイルが変わっても同じコマンドで通る)
-4. 次のリリースに合わせて push する。`build.yml` は version を上げた push でしか動かないので、リリースせずに入れて終わりにしない
-5. 公開された成果物を全部検証する
+4. リリースの予定を待たずに push する。`build.yml` は version を上げた push でしか動かないので、動作は未確認だと issue に残す (壊れていても tag を作る前に止まる)
+5. 次のリリースで、公開された成果物を全部検証して issue を閉じる
 
 ```bash
 d=$(mktemp -d) && gh release download "v$V" -R "kawaz/$REPO" -D "$d"
