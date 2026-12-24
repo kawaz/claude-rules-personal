@@ -21,8 +21,8 @@ auto mode classifier 向けのプロジェクト固有の環境説明につい�
 
 ## 運用案
 
-- 正本は `privacy-personal/classifier/classifier-<repo>.md` に置き、private リポで版管理する
-- 各リポの `.claude/rules/classifier.local.md` は正本への相対 symlink とし、`.gitignore` に `.claude/rules/*.local.md` を追加する
+- 本文の実体は `privacy-personal/classifier/classifier-<repo>.md` に置いて編集し、private リポで版管理する
+- 各リポの `.claude/rules/classifier.local.md` は `classifier-<repo>.md` への相対 symlink とし、`.gitignore` に `.claude/rules/*.local.md` を追加する
 - `classifier.local.md` を他用途に流用しない
 
 ## 書式案

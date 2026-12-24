@@ -122,7 +122,7 @@ hyoui、sockat、diskdrift、zuninput、findmy、cache-warden、pam-passkey、sh
 
 - 聞き取りの依頼文に「版ごとに 1 commit で写す」と書いたが、決まりではなかった。写す単位は各リポで決める
 - zuninput-dev: IME の識別子 (bundle ID、入力ソースの ID、接続名、開発版と配布版の分け方) は、ほかの IME をもう少し広く調べてから決めるとよい
-- findmy-dev: 写す時の識別子の置き換えの表は作らない。`packaging/identity.env` の正本を公開版の値にし、開発版の値は別の env で被せる
+- findmy-dev: 写す時の識別子の置き換えの表は作らない。`packaging/identity.env` には公開版の値を書き、開発版の値は別の env で被せる
 - voice-station-dev: 大きくて時間がかかるので、今は気にせず書いてよい。部屋・機器・家族の呼び方は設定値として設計する
 - cache-warden-dev: profile の決まりは reference の `macos-signing` に既にある。弱点の記述の時期と PoC 用の識別子は決まりにしない
 - sockat-dev: 公開リポに載せた物を一度全部見直す。hyoui の道具を当ててみて、足りなかった所を hyoui-dev に返す

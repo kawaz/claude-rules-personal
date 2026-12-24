@@ -36,7 +36,7 @@
    rg -n '{旧プラグイン名の候補}' ~/.local/share/repos/github.com/kawaz/*/main/.claude-plugin/marketplace.json \
       ~/.local/share/repos/github.com/kawaz/claude-rules-personal/main/for-all/plugins.json
    ```
-   バンドル配布か独立リポ配布かを区別し、marketplace 名・plugin 名が各リポの `.claude-plugin/plugin.json` の `name`（正本）と一致しているか確認する。
+   バンドル配布か独立リポ配布かを区別し、marketplace 名・plugin 名が各リポの `.claude-plugin/plugin.json` の `name` と一致しているか確認する（違っていれば参照している側を `plugin.json` の `name` に合わせる）。
 
 4. **`homebrew-tap` のローカルと GitHub の同期確認**
    ```bash

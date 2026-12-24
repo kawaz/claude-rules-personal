@@ -41,7 +41,7 @@ ER-Q3 は `a`（`根拠:` 行は必須化しない）で裁定済みのため、
 
 署名と notarize を使うリポを洗い出した結果、今足りない物の全部。背景と、後で要る物は [issue](issue/2026-12-17-apple-signing-dev-release-split.md)。サイトでは 1 → 3 → 4 の順に進める (4 は 1 の証明書を選ぶため)。2 は別のサイトなので、いつでもよい。
 
-**1. 公開用の証明書** (Certificates の「+」→ Software の Developer ID → 中間の CA を聞かれたら `G2 Sub-CA (Xcode 11.4.1 or later)`。手順の正本は Apple の [help](https://developer.apple.com/help/account/certificates/create-developer-id-certificates))
+**1. 公開用の証明書** (Certificates の「+」→ Software の Developer ID → 中間の CA を聞かれたら `G2 Sub-CA (Xcode 11.4.1 or later)`。手順は Apple の [help](https://developer.apple.com/help/account/certificates/create-developer-id-certificates))
 
 | | 種類 | アップロードする CSR |
 |---|---|---|
@@ -60,7 +60,7 @@ ER-Q3 は `a`（`根拠:` 行は必須化しない）で裁定済みのため、
 | f | `notarize@gha: findmy` | Apple Account の認証情報を keychain に持つ (配る段で使う) |
 | g | `notarize@gha: shhcast` | keychain の access group に秘密を持つ予定 (配る段で使う) |
 
-**3・4. identifier と Developer ID の profile** (keychain の access group を名乗るため。cache-warden の値の正本は cache-warden-dev の CW-C1、hyoui は hyoui-dev の DR-0046)
+**3・4. identifier と Developer ID の profile** (keychain の access group を名乗るため。入力する値は、cache-warden は cache-warden-dev の CW-C1、hyoui は hyoui-dev の DR-0046 に書いてある)
 
 | | 環境 | 製品 | 選ぶ証明書 | 手順 |
 |---|---|---|---|---|

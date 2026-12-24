@@ -12,7 +12,7 @@ created: 2026-12-17
 - 公開版の署名の証明書は CI の secrets にだけ置き、手元のキーチェーンには開発用だけを置く。開発用と公開用は Apple 側の名前がまったく同じになるので、置き場で分け、ビルドの設定では SHA-1 の指紋で指す
 - notarize は App Store Connect の API キー (役割 Developer) で行う。キーの名前は `notarize@<置き場>: <対象>`。秘密を扱う物・入力やシステムに深く入る物だけ専用のキー、それ以外は `shared` (チームのアクティブなキーは最大 50)
 - 1Password の題名と欄の決まり、参照は ID で書くこと: reference の `macos-signing/1password-items`。API キーの手順: `macos-signing/setup-certificates`、依頼の手順: `macos-signing/api-key-request`
-- GitHub の secrets はリポごとに置き、1Password を正本にして道具で配る
+- GitHub の secrets はリポごとに置く。値は 1Password の項目に保管し、そこからツールで各リポに配る
 
 ## 済んでいる物 (2026-12-16)
 
