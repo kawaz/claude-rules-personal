@@ -44,6 +44,7 @@
   .shot { position: relative; container-type: inline-size; margin: 10px 0 0; }
   .shot img { margin: 0; }
   .shot .over { position: absolute; transform: translateY(-50%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #0071e3; font-weight: 600; line-height: 1.3; pointer-events: none; }
+  .shot .over.shown { color: #1d1d1f; font-weight: 400; }
   .note { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--line); color: var(--sub); font-size: 14px; }
   .next { margin-top: 40px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
   .error { padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
@@ -87,10 +88,11 @@ const shot = (file, alt) => h("img", { src: file, alt });
 const inputs = (rows) => h("ul", { class: "inputs" },
   ...rows.map(([k, v]) => h("li", null, h("span", { class: "key" }, `${k}:`), v)));
 // 画像の入力欄は白く塗ってあり、そこへ今回の値を重ねる。位置と文字の大きさは、画像の px で書く。
-//   size: 画像の [幅, 高さ]、values: [左端, 上下の中央, 最大の幅, 文字の大きさ, 値] の並び
+//   size: 画像の [幅, 高さ]、values: [左端, 上下の中央, 最大の幅, 文字の大きさ, 値, 表示だけか] の並び
+//   入力する・選ぶ値は青い太字、サイトが表示するだけの値 (shown) は画面と同じ黒にする
 const shotWith = (file, alt, [w, ht], values) => h("div", { class: "shot" }, shot(file, alt),
-  ...values.map(([x, y, max, font, text]) => h("span", {
-    class: "over", "aria-hidden": "true",
+  ...values.map(([x, y, max, font, text, shown]) => h("span", {
+    class: shown ? "over shown" : "over", "aria-hidden": "true",
     style: `left:${x / w * 100}%;top:${y / ht * 100}%;max-width:${max / w * 100}%;font-size:${font / w * 100}cqw`,
   }, text)));
 const link = (url) => h("a", { href: url, target: "_blank", rel: "noopener" }, url);
@@ -146,7 +148,7 @@ const identifierDetail = (a) => [
         ["Bundle ID", val(a.bundleId)],
       ]),
       shotWith("identifier-3-register-an-app-id.png", "Register an App ID の画面。Description と、Explicit の Bundle ID を入力する", [1041, 498], [
-        [474, 128, 400, 12, `${teamId} (Team ID)`],
+        [474, 128, 400, 12, `${teamId} (Team ID)`, true],
         [14, 188.5, 394, 13.5, a.description],
         [482, 188.5, 394, 13.5, a.bundleId],
       ])),
@@ -192,12 +194,12 @@ const profileDetail = (a) => {
         inputs([["Provisioning Profile Name", val(a.bundleId)]]),
         shotWith("profile-4-review-name-and-generate.png", "Review, Name and Generate. の画面。Provisioning Profile Name を入れる", [1400, 1004], [
           [145, 584, 915, 30, a.bundleId],
-          [126, 840, 1140, 26, `${a.description} (${appId})`],
+          [126, 840, 1140, 26, `${a.description} (${appId})`, true],
         ])),
       h("li", null, screen("Download and Install"), " で Download を押す",
         shotWith("profile-5-download.png", "Download and Install の画面。Download を押す", [1400, 711], [
-          [452, 455, 820, 26, a.bundleId],
-          [452, 583, 820, 26, appId],
+          [452, 455, 820, 26, a.bundleId, true],
+          [452, 583, 820, 26, appId, true],
         ]),
         note("iPhone や iPad で作った時は、ファイルを Mac に送る。")),
     ),
@@ -249,7 +251,7 @@ if (problems.length > 0) {
 
   main.append(
     title,
-    h("p", { class: "sub" }, "Apple Developer のサイトで作る物の一覧。行を選ぶと、その 1 つの入力値と手順に切り替わる。枠の付いた値はクリックでコピーできる。画像の中の青い太字は、今回の入力値を重ねて表示したもの。"),
+    h("p", { class: "sub" }, "Apple Developer のサイトで作る物の一覧。行を選ぶと、その 1 つの入力値と手順に切り替わる。枠の付いた値はクリックでコピーできる。画像の中の青い太字は、今回入力する・選ぶ値を重ねて表示したもの。"),
     h("div", { class: "scroll" }, h("table", { class: "items" },
       h("thead", null, h("tr", null, ...["", "種類", "環境", "名前"].map((t) => h("th", null, t)))),
       h("tbody", null, ...rows),
