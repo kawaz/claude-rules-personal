@@ -62,7 +62,7 @@ op item list --format json \
 
 ## サイトでの手順
 
-手順は本トピックの `assets/api-key-steps.html` に書いてあり、変更もこの HTML に入れる (本書には写さない)。URL の query にキーの名前を入れて開くと、作るキーの表 (名前・アクセス・1Password の題名) と、画面の画像つきの手順が出る。rules リポジトリの artifacts (reference の `artifacts/workspace`) から配信されるので、kawaz にはこの URL を渡す。
+手順は本トピックの `assets/api-key-steps.html` に書いてあり、変更もこの HTML に入れる (本書には写さない)。URL の query にキーの名前を入れて開くと、作るキーの一覧が出て、行を選ぶとその 1 つの入力値の表と、画面の画像つきの手順に切り替わる。rules リポジトリの artifacts (reference の `artifacts/workspace`) から配信されるので、kawaz にはこの URL を渡す。
 
 ```text
 https://artifacts-kawaz-claude-rules-personal.kawaz-mbp.tmpspace.net/reference/macos-signing/assets/api-key-steps.html?key=<キーの名前>&key=<キーの名前>
@@ -74,7 +74,7 @@ https://artifacts-kawaz-claude-rules-personal.kawaz-mbp.tmpspace.net/reference/m
 
 - query の値は URL エンコードする (`@` は `%40`、`:` は `%3A`、空白は `+`。`python3 -I -c 'from urllib.parse import urlencode; print(urlencode([("key", "notarize@gha: findmy")]))'` で作れる)
 - 画面の表記は Apple が変えることがある。kawaz から「画面が違う」と聞いたら、この HTML と `assets/` の画像を直す
-- 画像はキー ID と Issuer ID を黒く塗った物を置く。撮り直した時も、公開のリポに置く前に同じく塗る
+- 画像はキー ID と Issuer ID を黒く塗った物を置く。入力欄は空欄にする (今回の値は HTML で重ねる)。撮り直した時も、公開のリポに置く前に同じく塗る
 
 ## 受け取った後に AI が確かめること
 
