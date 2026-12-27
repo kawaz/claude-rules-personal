@@ -89,7 +89,7 @@ const inputs = (rows) => h("ul", { class: "inputs" },
   ...rows.map(([k, v]) => h("li", null, h("span", { class: "key" }, `${k}:`), v)));
 // 画像の入力欄は白く塗ってあり、そこへ今回の値を重ねる。位置と文字の大きさは、画像の px で書く。
 //   size: 画像の [幅, 高さ]、values: [左端, 上下の中央, 最大の幅, 文字の大きさ, 値, 表示だけか] の並び
-//   入力する・選ぶ値は青い太字、サイトが表示するだけの値 (shown) は画面と同じ黒にする
+//   入力欄に入る値は青い太字、サイトが表示する値 (shown。ラジオボタンの横の文字も含む) は画面と同じ黒にする
 const shotWith = (file, alt, [w, ht], values) => h("div", { class: "shot" }, shot(file, alt),
   ...values.map(([x, y, max, font, text, shown]) => h("span", {
     class: shown ? "over shown" : "over", "aria-hidden": "true",
@@ -186,9 +186,9 @@ const profileDetail = (a) => {
           [149, 824, 785, 26, `${a.description} (${appId})`],
         ])),
       h("li", null, screen("Select Certificates"), " で、次の証明書を選んで Continue",
-        inputs([["Certificate", pick(certLabel)]]),
+        inputs([["Certificate", certLabel]]),
         shotWith("profile-3-select-certificates.png", "Select Certificates の画面。Developer ID Application の証明書を選ぶ", [1400, 628], [
-          [186, 552, 1080, 26, certLabel],
+          [186, 552, 1080, 26, certLabel, true],
         ])),
       h("li", null, screen("Review, Name and Generate."), " で、次の値を入れて Generate",
         inputs([["Provisioning Profile Name", val(a.bundleId)]]),
@@ -251,7 +251,7 @@ if (problems.length > 0) {
 
   main.append(
     title,
-    h("p", { class: "sub" }, "Apple Developer のサイトで作る物の一覧。行を選ぶと、その 1 つの入力値と手順に切り替わる。枠の付いた値はクリックでコピーできる。画像の中の青い太字は、今回入力する・選ぶ値を重ねて表示したもの。"),
+    h("p", { class: "sub" }, "Apple Developer のサイトで作る物の一覧。行を選ぶと、その 1 つの入力値と手順に切り替わる。枠の付いた値はクリックでコピーできる。画像の中の青い太字は、今回入力欄に入る値を重ねて表示したもの。"),
     h("div", { class: "scroll" }, h("table", { class: "items" },
       h("thead", null, h("tr", null, ...["", "種類", "環境", "名前"].map((t) => h("th", null, t)))),
       h("tbody", null, ...rows),
