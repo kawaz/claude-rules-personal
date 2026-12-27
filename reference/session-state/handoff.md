@@ -69,7 +69,7 @@ ccmsg の `session` (`op: "launch"`) で起こす。
 
 ### 5. worker を渡すか止める
 
-- 渡す worker には、旧が `SendMessage` で「新しい統括のセッション id は `<新の session_id>`。以後の報告は `mcp__ccmsg-v1__send` (`session_id` に新の id) で送る」と伝える (worker の `SendMessage` は旧の統括にしか届かない)
+- 渡す worker には、旧が `SendMessage` で「新しい統括のセッション id は `<新の session_id>`。以後の報告は `mcp__ccmsg__send` (`session_id` に新の id) で送る」と伝える (worker の `SendMessage` は旧の統括にしか届かない)
 - 渡さない worker は `TaskStop` で止める。走らせたまま旧が止まると、ccmsg 上で誰の worker か分からないものが残る
 
 ### 6. 答え切って止まる
@@ -123,7 +123,7 @@ ccmsg の `session` (`op: "launch"`) で起こす。
 3. **鮮度を見る**: 本文の「現在地」の head を実機 (`jj log -r main` / `git log`) と照合する。旧の閉じる範囲の commit 以外で進んでいたら、別セッションが消化した可能性が高いため、継続作業指示は失効扱いにして実行せず、実機確認の結果と次アクション候補の提示に降格する
 4. **継続作業指示をラベルで分岐する** (下の節)
 5. **不明点は旧に聞く**: 推測で埋めず、旧に `send` で聞く (宛先は本文の封筒の `from` の id)。旧が生きているうちに聞かないと取り戻せない
-6. **渡された worker には ccmsg で話す**: 本文に書かれた `session_id` (旧) + `agent_id` を `mcp__ccmsg-v1__send` に付けて送る。`agent_id` は spawn 結果の内部値で `peers` には載らないため、本文の記述だけが手掛かりになる。worker からの返事は新の会話に `ccmsg:<旧の session_id> から:` の印付きで届く
+6. **渡された worker には ccmsg で話す**: 本文に書かれた `session_id` (旧) + `agent_id` を `mcp__ccmsg__send` に付けて送る。`agent_id` は spawn 結果の内部値で `peers` には載らないため、本文の記述だけが手掛かりになる。worker からの返事は新の会話に `ccmsg:<旧の session_id> から:` の印付きで届く
 7. **旧の閉じる範囲は待つ**: その範囲のファイル・worker・issue に触らない。旧から完了の連絡が来たら hash 等を実機で確かめて引き継ぎ、終わらせられなかった分が送られてきたら自分の作業として引き継ぐ
 8. **旧が居なくなった時**: `peers` から旧が消えた、または質問に返事が無いまま旧が落ちた時は、[load](load.md) の手順で状態ファイルを探す。無ければ journal・メモリ・リポの実機確認から立ち上がる。旧の閉じる範囲が完了連絡なしに残ったら、実機 (`jj status`、issue、worker の出力) で現状を確かめ、引き継ぐかをユーザに確認する
 

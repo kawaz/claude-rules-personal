@@ -20,10 +20,10 @@
       "name": "bare",
       "home": "~/.claude-bare",
       "plugins": [
-        "ccmsg-v1@ccmsg-v1"
+        "ccmsg@ccmsg"
       ],
       "marketplaces": {
-        "ccmsg-v1": "kawaz/claude-ccmsg"
+        "ccmsg": "kawaz/ccmsg-dev"
       }
     }
   ]
