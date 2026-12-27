@@ -60,7 +60,7 @@
 //   cert          証明書の持ち主の名前 (必須)。「Select Certificates」の選択肢の、括弧の前の部分
 //   cert_expires  証明書の期限 (任意)。同じ名前の証明書が複数ある時の見分け用
 //   app           <環境>:<Description>:<bundle ID> (必須、繰り返せる)。1 つにつき identifier と profile を 1 つずつ作る
-//   capabilities  「Register an App ID」でチェックする項目 (任意)。無ければ「何もチェックしない」
+//   capabilities  「Register an App ID」でチェックする項目 (任意、コンマ区切りか繰り返しで複数)。無ければ「チェック不要」
 // 開いている物は URL の # 以降の番号で決まる (#2 なら一覧の 2 行目)。
 // query の値は textContent でだけ画面に出す (HTML として解釈させない)。
 
@@ -104,7 +104,7 @@ const params = new URLSearchParams(location.search);
 const teamId = params.get("team_id") ?? "";
 const cert = params.get("cert") ?? "";
 const certExpires = params.get("cert_expires") ?? "";
-const capabilities = params.get("capabilities") ?? "";
+const capabilities = params.getAll("capabilities").flatMap((c) => c.split(",")).map((c) => c.trim()).filter((c) => c !== "");
 const apps = params.getAll("app").map((raw) => {
   const first = raw.indexOf(":");
   const last = raw.lastIndexOf(":");
@@ -124,6 +124,9 @@ apps.forEach((a, i) => {
 const main = document.getElementById("main");
 const title = h("h1", null, "identifier と provisioning profile の作成手順");
 
+const capabilitiesValue = () => capabilities.length === 0 ? "チェック不要" : h("span", null,
+  ...capabilities.flatMap((c, i) => i === 0 ? [pick(c)] : [", ", pick(c)]), ` (全部で ${capabilities.length} 箇所をチェック)`);
+
 const identifierDetail = (a) => [
   kv([
     ["種類", "identifier (App ID)"],
@@ -131,7 +134,7 @@ const identifierDetail = (a) => [
     ["Description", val(a.description)],
     ["Bundle ID", val(a.bundleId)],
     ["Bundle ID の種類", "Explicit"],
-    ["Capabilities", capabilities || "何もチェックしない"],
+    ["Capabilities", capabilitiesValue()],
   ]),
   h("h3", null, "手順"),
   h("ol", { class: "steps" },
@@ -140,13 +143,14 @@ const identifierDetail = (a) => [
       shot("identifier-1-register-a-new-identifier.png", "Register a new identifier の画面。一番上の App IDs を選ぶ")),
     h("li", null, screen("Select a type"), " で ", pick("App"), " を選んで Continue",
       shot("identifier-2-select-a-type.png", "Select a type の画面。App と App Clip のうち App を選ぶ")),
-    h("li", null, screen("Register an App ID"), " で、次の値を入れ、Capabilities / App Services / Capability Requests は",
-      capabilities ? h("span", null, " ", pick(capabilities), " をチェックして") : "何もチェックせずに", " Continue",
+    h("li", null, screen("Register an App ID"), " で、次のとおりに入力・選択して Continue",
       inputs([
         ["Description", val(a.description)],
         ["Bundle ID の種類", pick("Explicit")],
         ["Bundle ID", val(a.bundleId)],
+        ["Capabilities", capabilitiesValue()],
       ]),
+      note(capabilities.length === 0 ? "App Services と Capability Requests のタブも、チェック不要。" : "Capabilities のタブに無い項目は、App Services か Capability Requests のタブにある。"),
       shotWith("identifier-3-register-an-app-id.png", "Register an App ID の画面。Description と、Explicit の Bundle ID を入力する", [1041, 498], [
         [474, 128, 400, 12, `${teamId} (Team ID)`, true],
         [14, 188.5, 394, 13.5, a.description],

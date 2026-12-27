@@ -108,7 +108,7 @@ https://artifacts-kawaz-claude-rules-personal.kawaz-mbp.tmpspace.net/reference/m
 | `cert` | Developer ID Application の証明書の持ち主の名前 (`security find-identity` の `Developer ID Application: <ここ> (<Team ID>)`) | 必須 |
 | `cert_expires` | 証明書の期限。同じ名前の証明書が複数ある時の見分け用 | 任意 |
 | `app` | `<環境>:<Description>:<bundle ID>`。1 つにつき、作る物の一覧に identifier と profile が 1 行ずつ出る。繰り返せる (開発用と本番用なら 2 つ) | 必須 |
-| `capabilities` | 「Register an App ID」でチェックする項目 (System Extension など)。無ければ「何もチェックしない」と出る | 任意 |
+| `capabilities` | 「Register an App ID」でチェックする項目 (System Extension など)。複数あればコンマ区切りか、繰り返しで渡す。画面には項目の名前と全部の箇所の数が出て、無ければ「チェック不要」と出る | 任意 |
 
 - Description は一覧の NAME の列に出る表示用の文字列 (例: `PoC shared`、`Dev cache-warden`)。`@` `&` `*` `"` は使えない (画面の注記)。`-` と `.` は使える
 - Provisioning Profile Name は bundle ID と同じ値で出る。query の値は URL エンコードする (空白は `+`、環境の `開発用` などの日本語は `%E9…` の形。`python3 -I -c 'from urllib.parse import urlencode; print(urlencode([("app", "開発用:Dev findmy:com.github.kawaz.dev.findmy")], safe=":"))'` で作れる)
