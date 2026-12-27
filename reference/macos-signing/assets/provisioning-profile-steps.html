@@ -29,6 +29,7 @@
   table.kv th { width: 1%; }
   ol.steps { list-style: none; counter-reset: step; padding: 0; margin: 0; }
   ol.steps > li { counter-increment: step; position: relative; padding: 0 0 8px 44px; margin: 24px 0; }
+  ol.steps a { overflow-wrap: anywhere; }
   ol.steps > li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--fg); color: var(--bg); font-weight: 700; font-size: 15px; display: grid; place-items: center; }
   .screen { font-weight: 700; }
   .val { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0; padding: 2px 8px 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); cursor: pointer; font: 14px/1.5 ui-monospace, Menlo, monospace; color: var(--fg); white-space: nowrap; }
@@ -36,6 +37,13 @@
   .val.copied::before { content: "コピー済"; background: var(--ok); }
   .pick { font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--card); border: 1px solid var(--line); }
   img { display: block; max-width: 100%; height: auto; margin: 10px 0 0; border: 1px solid var(--line); border-radius: 8px; }
+  ul.inputs { list-style: none; margin: 8px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; }
+  ul.inputs > li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 4px 0; }
+  ul.inputs .key { font-weight: 600; }
+  ul.inputs .val { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+  .shot { position: relative; container-type: inline-size; margin: 10px 0 0; }
+  .shot img { margin: 0; }
+  .shot .over { position: absolute; transform: translateY(-50%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #0071e3; font-weight: 600; line-height: 1.3; pointer-events: none; }
   .note { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--line); color: var(--sub); font-size: 14px; }
   .next { margin-top: 40px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
   .error { padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
@@ -75,6 +83,16 @@ const val = (text) => {
 const pick = (text) => h("span", { class: "pick" }, text);
 const screen = (text) => h("span", { class: "screen" }, `「${text}」`);
 const shot = (file, alt) => h("img", { src: file, alt });
+// その手順で入れる・選ぶ値を、手順の中に並べる (上の表まで戻らずにコピーできるようにする)。
+const inputs = (rows) => h("ul", { class: "inputs" },
+  ...rows.map(([k, v]) => h("li", null, h("span", { class: "key" }, `${k}:`), v)));
+// 画像の入力欄は白く塗ってあり、そこへ今回の値を重ねる。位置と文字の大きさは、画像の px で書く。
+//   size: 画像の [幅, 高さ]、values: [左端, 上下の中央, 最大の幅, 文字の大きさ, 値] の並び
+const shotWith = (file, alt, [w, ht], values) => h("div", { class: "shot" }, shot(file, alt),
+  ...values.map(([x, y, max, font, text]) => h("span", {
+    class: "over", "aria-hidden": "true",
+    style: `left:${x / w * 100}%;top:${y / ht * 100}%;max-width:${max / w * 100}%;font-size:${font / w * 100}cqw`,
+  }, text)));
 const link = (url) => h("a", { href: url, target: "_blank", rel: "noopener" }, url);
 const note = (text) => h("div", { class: "note" }, text);
 const kv = (rows) => h("div", { class: "scroll" }, h("table", { class: "kv" },
@@ -120,9 +138,18 @@ const identifierDetail = (a) => [
       shot("identifier-1-register-a-new-identifier.png", "Register a new identifier の画面。一番上の App IDs を選ぶ")),
     h("li", null, screen("Select a type"), " で ", pick("App"), " を選んで Continue",
       shot("identifier-2-select-a-type.png", "Select a type の画面。App と App Clip のうち App を選ぶ")),
-    h("li", null, screen("Register an App ID"), " で、Description と Bundle ID (", pick("Explicit"), " を選ぶ) に上の表の値を入れ、Capabilities / App Services / Capability Requests は",
+    h("li", null, screen("Register an App ID"), " で、次の値を入れ、Capabilities / App Services / Capability Requests は",
       capabilities ? h("span", null, " ", pick(capabilities), " をチェックして") : "何もチェックせずに", " Continue",
-      shot("identifier-3-register-an-app-id.png", "Register an App ID の画面。Description と、Explicit の Bundle ID を入力する")),
+      inputs([
+        ["Description", val(a.description)],
+        ["Bundle ID の種類", pick("Explicit")],
+        ["Bundle ID", val(a.bundleId)],
+      ]),
+      shotWith("identifier-3-register-an-app-id.png", "Register an App ID の画面。Description と、Explicit の Bundle ID を入力する", [1041, 498], [
+        [474, 128, 400, 12, `${teamId} (Team ID)`],
+        [14, 188.5, 394, 13.5, a.description],
+        [482, 188.5, 394, 13.5, a.bundleId],
+      ])),
     h("li", null, "確認の画面で内容を確かめて Save を押す",
       note("「An App ID with Identifier '…' is not available」と出たら、その bundle ID は登録済み。そのまま次の profile の作成へ進む。")),
   ),
@@ -130,6 +157,7 @@ const identifierDetail = (a) => [
 
 const profileDetail = (a) => {
   const appId = `${teamId}.${a.bundleId}`;
+  const certLabel = `${cert} (Developer ID Application)${certExpires ? `、期限 ${certExpires}` : ""}`;
   const fileName = `${a.bundleId.replace(/[^A-Za-z0-9-]/g, "")}.provisionprofile`;
   return [
     kv([
@@ -137,7 +165,7 @@ const profileDetail = (a) => {
       ["環境", a.env],
       ["Profile Type", "Mac"],
       ["App ID", `${a.description} (${appId})`],
-      ["Certificate", `${cert} (Developer ID Application)${certExpires ? `、期限 ${certExpires}` : ""}`],
+      ["Certificate", certLabel],
       ["Provisioning Profile Name", val(a.bundleId)],
       ["ダウンロードされるファイル", fileName],
     ]),
@@ -147,14 +175,30 @@ const profileDetail = (a) => {
       h("li", null, screen("Register a New Provisioning Profile"), " で、Distribution の一番下の ", pick("Developer ID"), " を選んで Continue",
         shot("profile-1-register-a-new-provisioning-profile.png", "Register a New Provisioning Profile の画面。Distribution の一番下の Developer ID を選ぶ"),
         note("Development の macOS App Development を選ぶと、後の画面で「No Certificates are available.」と出て進めないことがある。その時は戻って Developer ID を選び直す (証明書を作る必要は無い)。")),
-      h("li", null, screen("Select an App ID"), " で、Profile Type は ", pick("Mac"), "、App ID は上の表の物を選んで Continue",
-        shot("profile-2-select-an-app-id.png", "Select an App ID の画面。Profile Type は Mac、App ID に登録した identifier を選ぶ")),
-      h("li", null, screen("Select Certificates"), " で、上の表の Certificate を選んで Continue",
-        shot("profile-3-select-certificates.png", "Select Certificates の画面。Developer ID Application の証明書を選ぶ")),
-      h("li", null, screen("Review, Name and Generate."), " で、Provisioning Profile Name に上の表の値を入れて Generate",
-        shot("profile-4-review-name-and-generate.png", "Review, Name and Generate. の画面。Provisioning Profile Name を入れる")),
+      h("li", null, screen("Select an App ID"), " で、次の物を選んで Continue",
+        inputs([
+          ["Profile Type", pick("Mac")],
+          ["App ID", val(`${a.description} (${appId})`)],
+        ]),
+        shotWith("profile-2-select-an-app-id.png", "Select an App ID の画面。Profile Type は Mac、App ID に登録した identifier を選ぶ", [1400, 900], [
+          [149, 824, 785, 26, `${a.description} (${appId})`],
+        ])),
+      h("li", null, screen("Select Certificates"), " で、次の証明書を選んで Continue",
+        inputs([["Certificate", pick(certLabel)]]),
+        shotWith("profile-3-select-certificates.png", "Select Certificates の画面。Developer ID Application の証明書を選ぶ", [1400, 628], [
+          [186, 552, 1080, 26, certLabel],
+        ])),
+      h("li", null, screen("Review, Name and Generate."), " で、次の値を入れて Generate",
+        inputs([["Provisioning Profile Name", val(a.bundleId)]]),
+        shotWith("profile-4-review-name-and-generate.png", "Review, Name and Generate. の画面。Provisioning Profile Name を入れる", [1400, 1004], [
+          [145, 584, 915, 30, a.bundleId],
+          [126, 840, 1140, 26, `${a.description} (${appId})`],
+        ])),
       h("li", null, screen("Download and Install"), " で Download を押す",
-        shot("profile-5-download.png", "Download and Install の画面。Download を押す"),
+        shotWith("profile-5-download.png", "Download and Install の画面。Download を押す", [1400, 711], [
+          [452, 455, 820, 26, a.bundleId],
+          [452, 583, 820, 26, appId],
+        ]),
         note("iPhone や iPad で作った時は、ファイルを Mac に送る。")),
     ),
   ];
@@ -205,7 +249,7 @@ if (problems.length > 0) {
 
   main.append(
     title,
-    h("p", { class: "sub" }, "Apple Developer のサイトで作る物の一覧。行を選ぶと、その 1 つの入力値と手順に切り替わる。枠の付いた値はクリックでコピーできる。"),
+    h("p", { class: "sub" }, "Apple Developer のサイトで作る物の一覧。行を選ぶと、その 1 つの入力値と手順に切り替わる。枠の付いた値はクリックでコピーできる。画像の中の青い太字は、今回の入力値を重ねて表示したもの。"),
     h("div", { class: "scroll" }, h("table", { class: "items" },
       h("thead", null, h("tr", null, ...["", "種類", "環境", "名前"].map((t) => h("th", null, t)))),
       h("tbody", null, ...rows),
