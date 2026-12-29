@@ -23,7 +23,7 @@ created: 2026-12-17
 
 今足りない物は `docs/QUESTIONS.md` の AS-C1 で依頼した (2026-12-17)。
 
-- [ ] 公開用の Developer ID Application と Developer ID Installer の証明書 (AS-C1 の a・b)。CSR と秘密鍵 (RSA 2048) は zuninput-dev の `tmp.local/78f13f44-8e76-468d-b5b4-fe3fcb2bfbf6/release-csr/` に作った。`.cer` を受け取ったら p12 にして 1Password に入れ、鍵と `.cer` を消す
+- [ ] 公開用の Developer ID Application と Developer ID Installer の証明書 (AS-C1 の a・b)。CSR と秘密鍵 (RSA 2048) は zuninput-dev の `tmp.local/78f13f44-8e76-468d-b5b4-fe3fcb2bfbf6/release-csr/` に作った。`.cer` を受け取ったら p12 にして 1Password に入れ、鍵と `.cer` を消す。この置き場はセッションが終わって 10 日で自動で消えるので、依頼主がサイトで使う前に無くなっていたら、同じ種類の鍵と CSR を作り直し、AS-C1 のパスを直す
 - [ ] 専用の API キー 5 つ (AS-C1 の c〜g: authsock-warden、hyoui、llm-gateway、findmy、shhcast)
 - [ ] 開発用と本番用の identifier と Developer ID の profile (AS-C1 の h・i: cache-warden、hyoui)
 - [ ] 各製品の CI を API キーに移し終えた後の、App 用パスワード 3 つ (CICD Notarization on GitHub、llm-gateway、LaserGuide) の無効化 (Apple ID の管理画面)
